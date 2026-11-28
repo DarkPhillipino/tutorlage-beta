@@ -49,6 +49,8 @@ interface Setup {
   // The made-up answer for the card check on the Worker.
   verify?: { status: string };
   onRpc?: (fn: string, body: string | null) => void;
+  // What my_cancel_terms answers (absent = a database that does not know the question).
+  cancelTerms?: () => Row[];
 }
 interface Seen { supabase: string[]; requestReads: number; sessionReads: number; rpcs: Array<{ fn: string; body: string | null }>; referenceReads: number }
 
@@ -63,6 +65,7 @@ async function mock(page: Page, setup: Setup = {}): Promise<Seen> {
     if (/\/rpc\/my_date_of_birth/.test(url)) return route.fulfill(json('2000-01-01'));
     if (/\/rpc\/my_pending_acceptances/.test(url) || /\/rest\/v1\/(policy_acceptances|parent_student_links)/.test(url)) return route.fulfill(json([]));
     if (/\/rpc\/wallet_open/.test(url)) return route.fulfill(json(false));
+    if (/\/rpc\/my_cancel_terms/.test(url) && setup.cancelTerms) return route.fulfill(json(setup.cancelTerms()));
     if (/\/rpc\/(cancel_waiting_request|cancel_session)/.test(url)) {
       const fn = /\/rpc\/([a-z_]+)/.exec(url)![1];
       seen.rpcs.push({ fn, body: request.postData() });
@@ -291,6 +294,57 @@ test('Cancel session asks first with the wallet wording, uses the existing door,
   expect(seen.rpcs.map((c) => c.fn)).toEqual(['cancel_session']);
   expect(JSON.parse(seen.rpcs[0].body ?? '{}')).toEqual({ p_session_id: SES, p_reason: null });
   expect(problems.pageErrors).toEqual([]);
+});
+
+// THE DAY OF THE LESSON (CEO, 28 Nov 2026): a family is told there is no refund before it can cancel, and only that confirmation is sent as such.
+const LATE_QUESTION = /Cancel today\? There is no refund: R252 is not returned, because it is the day of the lesson\./;
+
+test('on the day of the lesson: the question says nothing is refunded; confirming says so to the database; the screen says it was not refunded (axe clean)', async ({ page, problems }) => {
+  let phase: 'booked' | 'cancelled' = 'booked';
+  const seen = await open(page, {
+    request: () => (phase === 'booked' ? acceptedRow() : acceptedRow({ status: 'cancelled' })),
+    session: () => sessionRow({ status: phase === 'booked' ? 'scheduled' : 'cancelled_by_student' }),
+    cancelTerms: () => [{ session_id: SES, rule_applies: true, no_refund_now: true, price_rand: 252 }],
+    onRpc: () => { phase = 'cancelled'; },
+  }, WALLET_URL);
+  await page.getByRole('button', { name: 'Cancel session' }).click({ timeout: 15_000 });
+  await expect(page.getByText(LATE_QUESTION)).toBeVisible();
+  await expect(page.getByText('Cancel this session? The payment goes back into your credit.')).toHaveCount(0);
+  await axeClean(page, 'the no-refund question');
+  await noHorizontalScroll(page, 'the no-refund question');
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  expect(seen.rpcs).toEqual([]);
+  await page.getByRole('button', { name: 'Cancel session' }).click();
+  await page.getByRole('button', { name: 'Cancel without a refund' }).click();
+  await expect(page.getByText('This session was cancelled. It was cancelled on the day of the lesson, so R252 is not refunded.')).toBeVisible({ timeout: 15_000 });
+  expect(JSON.parse(seen.rpcs[0].body ?? '{}')).toEqual({ p_session_id: SES, p_reason: null, p_no_refund_ok: true });
+  expect(problems.pageErrors).toEqual([]);
+});
+
+test('before the day: the ordinary question adds that the day itself gives no refund, and nothing extra is sent', async ({ page }) => {
+  const seen = await open(page, { request: () => acceptedRow(), session: () => sessionRow(), cancelTerms: () => [{ session_id: SES, rule_applies: true, no_refund_now: false, price_rand: 252 }] }, WALLET_URL);
+  await page.getByRole('button', { name: 'Cancel session' }).click({ timeout: 15_000 });
+  await expect(page.getByText('Cancel this session? The payment goes back into your credit. From the day of the lesson there is no refund.')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, cancel' }).click();
+  await expect.poll(() => seen.rpcs.length).toBe(1);
+  expect(JSON.parse(seen.rpcs[0].body ?? '{}')).toEqual({ p_session_id: SES, p_reason: null });
+});
+
+test('the day begins while the question is open: the database refuses, the screen then asks the no-refund question', async ({ page }) => {
+  let late = false;
+  await open(page, { request: () => acceptedRow(), session: () => sessionRow(), cancelTerms: () => [{ session_id: SES, rule_applies: true, no_refund_now: late, price_rand: 252 }] }, WALLET_URL);
+  const bodies: Record<string, unknown>[] = [];
+  await page.route(/\/rpc\/cancel_session/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    late = true;
+    return route.fulfill(json({ code: '55000', details: 'late_no_refund', message: 'Cancelling on the day of the lesson gives no refund, unless something serious can be proven, such as a death or a stay in hospital. Confirm that you still want to cancel.' }, 400));
+  });
+  await page.getByRole('button', { name: 'Cancel session' }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Yes, cancel' }).click();
+  await expect(page.getByText(LATE_QUESTION)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel without a refund' })).toBeEnabled();
+  expect(bodies).toEqual([{ p_session_id: SES, p_reason: null }]);
 });
 
 test('a cancel the database refuses shows its plain sentence and the screen stays as it was', async ({ page }) => {

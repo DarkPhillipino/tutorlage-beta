@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Loader2, AlertTriangle, Video, Star, Check, AlertCircle } from 'lucide-react';
 import { StudentSessionDetail, ProblemReason, WaitingRequest } from '../types';
-import { fetchStudentSessionDetails, fetchLearnerSessionDetails, fetchMyWaitingRequests, submitReview, cancelSession, cancelWaitingRequest, reportSessionProblem, acknowledgeEarlyEnd } from '../lib/queries';
+import { fetchStudentSessionDetails, fetchLearnerSessionDetails, fetchMyWaitingRequests, submitReview, cancelWaitingRequest, reportSessionProblem, acknowledgeEarlyEnd } from '../lib/queries';
+import { SAME_DAY_COPY } from '../lib/cancelRule';
+import { LateCancelQuestion, useLateCancel } from './LateCancel';
 import { getCurrencySymbol } from '../lib/currencies';
 import { formatRate } from '../lib/format';
 import { fetchMyLearners, type LinkedLearner } from '../lib/guardian';
@@ -399,46 +401,54 @@ export const SessionRoomControl: React.FC<{ sessionId: string; scheduledStart: s
 };
 
 // A two-step cancel: first click asks for confirmation, so a stray tap can't
-// cancel a booking. The database enforces the window and issues the refund.
+// cancel a booking. The database decides what comes back. For the family (not byTutor) the confirm step asks it first: on the day of the lesson the
+// words say that nothing is refunded, and only that confirmation lets the database keep the money (CEO, 28 Nov 2026).
 // Also used for a request still waiting for a tutor (kind="request": the id is the request's, the words say request, and
 // cancel_waiting_request does the work; a price held in a wallet goes straight back).
-export const CancelSessionControl: React.FC<{ sessionId: string; onCancelled: () => void; walletNote?: string; freeNote?: string; kind?: 'session' | 'request' }> = ({
+export const CancelSessionControl: React.FC<{ sessionId: string; onCancelled: () => void; walletNote?: string; freeNote?: string; kind?: 'session' | 'request'; byTutor?: boolean }> = ({
   sessionId,
   onCancelled,
   walletNote,
   freeNote,
   kind = 'session',
+  byTutor = false,
 }) => {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const late = useLateCancel(sessionId, kind === 'session' && !byTutor);
+
+  const open = () => {
+    setIsConfirming(true);
+    setError(null);
+    late.ask();
+  };
 
   const handleCancel = async () => {
     setIsCancelling(true);
     setError(null);
     try {
       if (kind === 'request') await cancelWaitingRequest(sessionId);
-      else await cancelSession(sessionId);
+      else await late.cancel();
       onCancelled();
     } catch (e) {
       setError(getErrorMessage(e, kind === 'request' ? 'Could not cancel this request.' : 'Could not cancel this session.'));
       setIsCancelling(false);
     }
   };
+  const note = walletNote ?? freeNote ?? 'Cancel this session? The payment is refunded in full to the card — once Paystack has processed it, it can take up to 10 business days to reach the account.';
 
   return (
     <div>
       {isConfirming ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-slate-600">
-            {walletNote ?? freeNote ?? 'Cancel this session? The payment is refunded in full to the card — once Paystack has processed it, it can take up to 10 business days to reach the account.'}
-          </span>
+          <LateCancelQuestion late={late} note={note} />
           <button
             onClick={handleCancel}
-            disabled={isCancelling}
+            disabled={isCancelling || late.asking}
             className="text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-2.5 py-1 rounded-lg cursor-pointer"
           >
-            {isCancelling ? 'Cancelling…' : 'Yes, cancel'}
+            {isCancelling ? 'Cancelling…' : late.noRefund ? SAME_DAY_COPY.lateYes : 'Yes, cancel'}
           </button>
           <button
             onClick={() => setIsConfirming(false)}
@@ -449,7 +459,7 @@ export const CancelSessionControl: React.FC<{ sessionId: string; onCancelled: ()
           </button>
         </div>
       ) : (
-        <button onClick={() => setIsConfirming(true)} className="py-2.5 -my-2.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+        <button onClick={open} className="py-2.5 -my-2.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
           {kind === 'request' ? 'Cancel request' : 'Cancel session'}
         </button>
       )}

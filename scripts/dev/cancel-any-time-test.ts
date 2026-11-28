@@ -40,7 +40,7 @@ check('the app calls both functions by their database names and argument names',
 check('the "Waiting for a tutor" card has a cancel control for the request', /kind="request"/.test(panel) && /cancelWaitingRequest\(sessionId\)/.test(panel));
 check('a guardian\'s institution choice is sent to the database, with a device fallback', /setLearnerInstitution\(learnerId, institution\.id\)/.test(app) && /rememberInstitution\(user\.id, learnerId, institution\)/.test(app));
 
-check('the Refund Policy no longer says the cancel button stops after 7 days', !/7 days/.test(refunds) && /any time before a session starts/i.test(refunds) && /Waiting for a tutor/.test(refunds));
+check('the Refund Policy no longer says the cancel button stops after 7 days', !/7 days/.test(refunds) && /any time before the session starts/i.test(refunds) && /Waiting for a tutor/.test(refunds));
 check('the Terms no longer say 7 days to cancel yourself', !/For 7 days after you send a request/.test(terms) && /Until a session starts, you can cancel it yourself/.test(terms));
 
 if (failed > 0) {

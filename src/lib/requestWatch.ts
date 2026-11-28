@@ -297,6 +297,10 @@ export function sessionOverSentence(view: Extract<WatchView, { kind: 'session_ov
   if (view.why === 'completed') return WATCH_COPY.sessionDoneBody;
   const lead = view.why === 'cancelled_by_tutor' ? 'Your tutor cancelled this session.' : 'This session was cancelled.';
   const m = payModeOf(view.request, mode);
+  // A cancelled session whose payment still stands as paid: it was cancelled on the day of the lesson and is not refunded (CEO, 28 Nov 2026).
+  if (view.why !== 'cancelled_by_tutor' && (view.request.paymentStatus === 'wallet_paid' || view.request.paymentStatus === 'paid')) {
+    return `${lead} It was cancelled on the day of the lesson, so ${view.request.holdRand ? rand0(view.request.holdRand) : 'the price'} is not refunded.`;
+  }
   if (m === 'wallet' && view.request.holdRand) return `${lead} Your ${rand0(view.request.holdRand)} went back into your credit.`;
   if (m === 'free') return `${lead} It was free, so nothing was charged.`;
   return `${lead} Your payment is refunded in full.`;

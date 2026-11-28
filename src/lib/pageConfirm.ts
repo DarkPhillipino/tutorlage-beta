@@ -2,6 +2,7 @@
 // so scripts/dev/tutor-booking-test.ts runs it. It applies only where the database says so (books_on_confirm: the tutor has accepted the new Terms);
 // the database checks everything again in one step (confirm_page_booking) and either books and charges, or does nothing at all.
 import { toMinutes, fromMinutes } from './availabilityPlan';
+import { CANCEL_RULE_SENTENCE } from './cancelRule';
 
 export const BOOKS_ON_CONFIRM_SENTENCE =
   'Families can book any open time in your hours from your page, at least 24 hours ahead, without asking you first. If you cannot teach a booked lesson, cancel it.';
@@ -44,7 +45,7 @@ export const CONFIRM_COPY = {
   left: 'Credit left afterwards',
   cancelHeading: 'Cancelling',
   // Both sentences are the Terms' own words (Part A, section 8). Change them only together with the Terms.
-  cancelSelf: 'Until a session starts, you can cancel it yourself from your sessions list and the full price goes back to your credit at once.',
+  cancelSelf: CANCEL_RULE_SENTENCE,
   cancelTutor: 'We always refund in full when the tutor cancels, or does not turn up.',
   confirm: 'Confirm booking',
   confirming: 'Booking…',

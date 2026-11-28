@@ -1,3 +1,4 @@
+import { parseCancelTerms, type CancelTerms } from './cancelRule';
 import { supabase } from './supabaseClient';
 import { updateOwnLearnerRow } from './institutionSave';
 import type { WaitlistEntry } from './waitlist';
@@ -1507,14 +1508,23 @@ export async function fetchMyWaitingRequests(
   }));
 }
 
-// Cancels an upcoming session with a full refund. The database decides who
-// may and when (cancel_session): the learner, whoever booked, the learner's
-// guardian, or the tutor, any time before the session starts (CEO, 4 Nov
-// 2026: no 7-day window for a wallet booking any more; the window setting
-// still governs a card payment).
-export async function cancelSession(sessionId: string, reason?: string): Promise<void> {
-  const { error } = await supabase.rpc('cancel_session', { p_session_id: sessionId, p_reason: reason ?? null });
+// Cancels an upcoming session. The database decides who may, when, and what comes back (cancel_session): the learner, whoever booked, the learner's
+// guardian, or the tutor, any time before the session starts. A family cancelling on the day of the lesson gets no refund (CEO, 28 Nov 2026), and the
+// database does that only when noRefundOk says the family was told and confirmed; otherwise it refuses and cancels nothing (see lib/cancelRule.ts).
+// The extra argument is sent only when true, so the call also works against a database that does not know it yet.
+export async function cancelSession(sessionId: string, reason?: string, noRefundOk = false): Promise<void> {
+  const { error } = await supabase.rpc('cancel_session', { p_session_id: sessionId, p_reason: reason ?? null, ...(noRefundOk ? { p_no_refund_ok: true } : {}) });
   if (error) throw error;
+}
+
+// What cancelling this booked session would return to the family right now (my_cancel_terms). null = not known: the screen keeps its ordinary words.
+export async function fetchCancelTerms(sessionId: string): Promise<CancelTerms | null> {
+  try {
+    const { data, error } = await supabase.rpc('my_cancel_terms', { p_sessions: [sessionId] });
+    return error ? null : parseCancelTerms(data, sessionId);
+  } catch {
+    return null;
+  }
 }
 
 // Cancels a request that is still waiting for a tutor (4 Nov 2026). The database function cancel_waiting_request checks who may (the person

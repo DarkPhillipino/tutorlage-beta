@@ -66,9 +66,10 @@ export const AboutPage: React.FC = () => {
 
         <h2 className="text-lg font-extrabold text-[#0F172A] mb-2">Who we serve</h2>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-8">
-          Today we serve South African learners from Grade R to Grade 12, in online sessions. We plan to
-          expand globally and to serve anyone who is seeking an education, from personal learning and
-          home schooling to tertiary education, and to add in-person lessons as well.
+          Today we serve South African learners from Grade R to Grade 12, in online sessions, and in person
+          with tutors we have approved for it, where the parent agrees. We plan to expand globally and to serve
+          anyone who is seeking an education, from personal learning and home schooling to tertiary education,
+          and to offer in-person lessons more widely.
         </p>
 
         <h2 className="text-lg font-extrabold text-[#0F172A] mb-3">How it works for you</h2>

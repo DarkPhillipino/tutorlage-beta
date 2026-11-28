@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect, signInFake, databaseOrigin } from './fixtures';
 
@@ -20,7 +21,7 @@ const PAGE = {
 };
 const GRADES = ['Grade R', ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)].map((name) => ({ name }));
 
-interface World { role: 'parent' | 'student' | 'tutor'; inserts: Record<string, unknown>[]; signups: Record<string, unknown>[]; refuse?: boolean; onConfirm?: boolean; credit?: number; confirms: Record<string, unknown>[]; confirmFails?: 'refused' | 'lost' }
+interface World { role: 'parent' | 'student' | 'tutor'; inserts: Record<string, unknown>[]; signups: Record<string, unknown>[]; refuse?: boolean; onConfirm?: boolean; credit?: number; confirms: Record<string, unknown>[]; confirmFails?: 'refused' | 'lost'; pending?: { document: string; version: string }[]; calls: string[] }
 
 function fakeSession(metadata: Record<string, unknown> = {}) {
   const exp = Math.floor(Date.now() / 1000) + 24 * 3600;
@@ -30,7 +31,7 @@ function fakeSession(metadata: Record<string, unknown> = {}) {
 }
 
 async function world(page: Page, opts: Partial<World> = {}, photo: string | null = null): Promise<World> {
-  const w: World = { role: 'parent', inserts: [], signups: [], confirms: [], ...opts };
+  const w: World = { role: 'parent', inserts: [], signups: [], confirms: [], calls: [], ...opts };
   const tutor = { ...PAGE, photo, books_on_confirm: !!w.onConfirm };
   await page.route(/\.(supabase\.co|workers\.dev)\//, async (route) => {
     const request = route.request();
@@ -44,7 +45,14 @@ async function world(page: Page, opts: Partial<World> = {}, photo: string | null
     }
     if (/\/auth\/v1\/token/.test(url)) return route.fulfill(json(fakeSession()));
     if (/\/auth\/v1\/user/.test(url)) return route.fulfill(json(fakeSession().user));
+    if (/\/rpc\/my_pending_acceptances/.test(url)) return route.fulfill(json(w.pending ?? []));
+    if (/\/rpc\/accept_current_policies/.test(url)) {
+      w.calls.push('accept');
+      w.pending = [];
+      return route.fulfill(json(null));
+    }
     if (/\/rpc\/confirm_page_booking/.test(url)) {
+      w.calls.push('confirm');
       w.confirms.push(request.postDataJSON() as Record<string, unknown>);
       if (w.confirmFails === 'refused') return route.fulfill(json({ code: 'P0001', message: "Tessa isn't available at that time. Choose another time." }, 400));
       if (w.confirmFails === 'lost' && w.confirms.length === 1) return route.abort();
@@ -244,7 +252,7 @@ test('booked on confirm: the confirm step shows the lesson, price, credit left a
   const w = await world(page, { onConfirm: true });
   await toConfirmStep(page);
   const facts = page.locator('[data-confirm-step]');
-  for (const words of ['Tessa', 'Sipho Madeup', 'Geography', 'Grade 10', '08:30 to 09:30', 'R280', 'R620', 'Until a session starts, you can cancel it yourself from your sessions list and the full price goes back to your credit at once.', 'We always refund in full when the tutor cancels, or does not turn up.']) await expect(facts).toContainText(words);
+  for (const words of ['Tessa', 'Sipho Madeup', 'Geography', 'Grade 10', '08:30 to 09:30', 'R280', 'R620', 'Cancel before the day of the lesson and the full price goes back to your credit at once; cancel on the day and there is no refund, unless something serious came up that you can prove, such as a death or a stay in hospital.', 'We always refund in full when the tutor cancels, or does not turn up.']) await expect(facts).toContainText(words);
   await expect(facts).not.toContainText(/accept|request/i);
   expect(w.confirms.length).toBe(0);
   await page.getByRole('button', { name: 'Change', exact: true }).click();
@@ -277,6 +285,28 @@ test('booked on confirm: a refusal says nothing was booked; a lost answer is ret
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   await expect(page.getByRole('alert')).toContainText("Tessa isn't available at that time. Choose another time. Nothing was booked and no credit was taken.");
+});
+
+// The cancelling rule (CEO, 28 Nov 2026): a family that has not yet accepted the Terms that carry it ticks once; nothing is booked until it does.
+test('booked on confirm: new Terms waiting — an empty box, nothing booked without the tick, the acceptance saved before the booking (axe clean)', async ({ page, problems }) => {
+  const w = await world(page, { onConfirm: true, pending: [{ document: 'terms', version: '2026-11-28b' }, { document: 'privacy', version: '2026-11-28b' }] });
+  // the account has accepted an earlier version, so the gate lets the family in
+  await page.route(/\/rest\/v1\/policy_acceptances/, (route) => route.fulfill(json([{ document: 'terms' }, { document: 'privacy' }])));
+  await toConfirmStep(page);
+  const box = page.getByRole('checkbox', { name: 'I accept the new Terms of Service and Privacy Policy' });
+  await expect(box).not.toBeChecked();
+  await expect(page.locator('[data-accept-cancel-rule]')).toContainText('The cancelling rule has changed.');
+  await page.getByRole('button', { name: 'Confirm booking' }).click();
+  await expect(page.getByRole('alert')).toContainText('Tick the box to accept the new Terms before you book.');
+  expect(w.calls).toEqual([]);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await box.check();
+  await page.getByRole('button', { name: 'Confirm booking' }).click();
+  await expect(page.getByRole('heading', { name: 'Booked' })).toBeVisible();
+  expect(w.calls).toEqual(['accept', 'confirm']);
+  expect(problems.pageErrors).toEqual([]);
 });
 
 test('booked on confirm: too little credit shows how to add it and cannot be confirmed', async ({ page }) => {

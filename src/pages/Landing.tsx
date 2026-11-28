@@ -29,7 +29,7 @@ const STEPS = [
   {
     icon: Video,
     title: 'Meet online',
-    body: "Sessions take place online, in Tutorlage's own video room or through a meeting link the tutor adds. Afterwards you can rate the session, then keep the tutor and book again, or try someone else.",
+    body: "Sessions take place online, in Tutorlage's own video room or through a meeting link the tutor adds. Afterwards you can rate the session, then keep the tutor and book again, or try someone else. A tutor Tutorlage has approved for it can also teach in person, where the parent agrees.",
   },
 ];
 
@@ -37,7 +37,8 @@ const PARENT_POINTS = [
   "Learners under 18 use Tutorlage through a parent's or guardian's account. The parent or guardian books and gives consent, and the tutor is given the parent's or guardian's name and phone number.",
   "A learner under 18's camera is never switched on or shown. They join the video room with sound only.",
   'Calls are not recorded by Tutorlage.',
-  'A tutor may not contact a learner under 18 privately outside a session, except through the parent or guardian.',
+  'A tutor may not contact a learner under 18 privately outside a session, except through the parent or guardian, unless Tutorlage has approved that tutor for direct contact and the parent or guardian has agreed to it in writing.',
+  'A lesson happens in person only with a tutor Tutorlage has approved for it, where the parent or guardian agrees. The parent chooses the place, and the parent or an adult they choose is there for the whole lesson.',
   'A parent or guardian can end a lesson at any time and report it.',
 ];
 

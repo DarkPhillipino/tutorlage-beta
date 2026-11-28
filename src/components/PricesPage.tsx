@@ -26,6 +26,8 @@ import { promoQuoteLine } from '../lib/promoCode';
 import { usePromoQuote } from '../lib/promoHooks';
 import { AddMoneyModal } from './AddMoneyModal';
 import { WalletPayBox } from './WalletPayBox';
+import { CancelRuleBox, useCancelRule } from './CancelRuleBox';
+import { saDay } from '../lib/cancelRule';
 import { BankMainCheckout } from './BankMainCheckout';
 import { useBankMainWay } from '../lib/walletOnlineHooks';
 import { siteUrl } from '../lib/siteUrl';
@@ -331,6 +333,8 @@ export const PricesPage: React.FC<PricesPageProps> = ({
   const walletMode = walletAvailable && (showWallet || bankMain || cardClosed);
   const wallet = useWalletBalance(user?.id, walletMode);
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
+  // The cancelling rule (CEO, 28 Nov 2026): shown beside the pay button; a family that has not yet accepted the Terms that carry it ticks once, here.
+  const cancelRule = useCancelRule(freeOpen ? null : user?.id);
   const price = chargedAmount === null ? 0 : walletPrice(chargedAmount);
   // PROMO CODES (CEO, 5 Nov 2026): a parent whose account carries a code, with lessons left, pays 10 percent less on their first 3 lessons. The database
   // works the price out (my_promo_quote) with the same arithmetic it uses to put the money on hold; the tutor's pay does not change. Shown before sending:
@@ -374,6 +378,12 @@ export const PricesPage: React.FC<PricesPageProps> = ({
     sendingRef.current = true;
     setIsSending(true);
     try {
+      // Saved before the request exists, so the request is covered by the Terms just accepted.
+      if (!freeOpen && !(await cancelRule.accept())) {
+        sendingRef.current = false;
+        setIsSending(false);
+        return;
+      }
       const reference = crypto.randomUUID();
 
       const created = await createSessionRequest({
@@ -830,6 +840,11 @@ export const PricesPage: React.FC<PricesPageProps> = ({
                   </>
                 ) : (
                   <>
+                    {!freeOpen && (
+                      <div className="mb-4 max-w-sm text-left">
+                        <CancelRuleBox rule={cancelRule} lessonToday={formState.scheduleType === 'now' || formState.scheduledDate === saDay()} />
+                      </div>
+                    )}
                     {cardClosed ? (
                       cardAnswer === 'loading' || walletOpenAnswer === null ? (
                         <div role="status" data-card-closed-loading className="flex items-center justify-center mb-5 text-slate-400">

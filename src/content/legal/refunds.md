@@ -1,9 +1,10 @@
 > **The short version.**
 > - Sessions are paid from your lesson credit. When you send a request, its price is put **on hold**. Nobody is paid yet.
 > - If no tutor accepts, the held price goes straight back to your credit (§2).
-> - Until a session starts, you can cancel it yourself and the full price goes back to your credit at once (§4).
+> - **Cancel before the day of the lesson and the full price goes back to your credit at once** (§4).
+> - **Cancel on the day of the lesson and there is no refund,** whether or not the tutor has set out, unless something serious came up that you can prove, such as a death or a stay in hospital (§4).
 > - We refund in full when the tutor cancels or does not turn up, when something on our side stops the session, when you were charged by mistake, or when a report about the tutor is upheld (§3).
-> - Every other case is decided one by one, fairly. There are no fixed deadlines for asking (§5).
+> - A problem you report is decided one by one, fairly. There are no fixed deadlines for asking (§5).
 > - Refunds go back to your credit. If you would rather have the money in your bank account, ask us: we pay it back when a session was not delivered, when the fault is ours or when the law gives you the right (§8).
 
 ## 1. How you pay, and why it matters for refunds
@@ -12,7 +13,7 @@
 - When you send a request, the price is **put on hold** in your credit. Nobody is paid at that point.
 - When a tutor accepts, the held price becomes the money for that session.
 - Where a tutor's own page offers it, a booking you confirm there is paid from your credit as soon as you confirm it: nothing is put on hold first. Cancelling and refunds are the same as for any booked session.
-- The tutor's share is paid into the tutor's earnings only **after the session is complete**. A session with an open problem report is not completed. Until then your money has not gone to anyone, which is why refunds are simple.
+- The tutor's share is paid into the tutor's earnings only **after the session is complete**. A session with an open problem report is not completed. Until then your money has not gone to anyone, which is why refunds are simple. A lesson cancelled on the day (§4) is the exception: its price is not returned, and the tutor's share is paid 48 hours after the lesson would have ended.
 
 ## 2. If no tutor accepts your request
 
@@ -26,15 +27,20 @@
 - **You were charged by mistake, or twice.**
 - **A report about the tutor's conduct in the session is upheld.**
 
-## 4. Cancelling yourself, any time before a session starts
+## 4. Cancelling yourself: before the day, or on the day
 
-- Until a session starts, you (or the parent or guardian who booked it) can cancel it yourself from your sessions list. The full price goes back to your credit at once, and the tutor is told.
-- A request that no tutor has accepted yet can be cancelled from the same list, under "Waiting for a tutor". The held price goes straight back to your credit.
+The **day of the lesson** starts at 00:00 South African time on its date. Until a session starts, you (or the parent or guardian who booked it) can cancel it yourself from your sessions list, and the tutor is told.
+
+- **Before the day:** the full price, and any travel charge for an in-person lesson, goes back to your credit at once.
+- **On the day:** there is **no refund**, whether or not the tutor has already set out. The app says so before you confirm. The tutor is paid their share as if the lesson had taken place, together with any travel charge, and Tutorlage keeps its commission. The same applies when the learner does not come and nothing was cancelled, and when you close your account on the day of a lesson. For a learner under 18, only the person who booked, or a parent or guardian, can cancel on the day.
+- **Something serious that you can prove,** such as a death or a stay in hospital, is the exception: we refund you in full, travel included. A death or a stay in hospital of the learner or of the person who booked is always refunded. Email support@tutorlage.com with proof of what happened and when, as early as you can. We do not need medical details.
+- **Which lessons this covers:** the rule for the day itself applies to a lesson you request or book after you have accepted a version of the Terms that contains it. A lesson booked before that can be cancelled until it starts with the full price back.
+- A request that no tutor has accepted yet can be cancelled from the same list, under "Waiting for a tutor", at any time, on the day too. The held price goes straight back to your credit.
 - Once a session has started, the cancel button stops working. You can still ask us for help (§5 and §7).
 
-## 5. Every other case: decided one by one
+## 5. A problem you report: decided one by one
 
-After a session has started there is no cancel button, no fixed cancellation window and no fixed percentage. When you ask for a refund, or you report a problem, we look at what happened and decide what is fair, and we tell you the outcome. What we weigh:
+After a session has started there is no cancel button and no fixed percentage. When you report a problem, or ask for a refund that §3 and §4 do not settle, we look at what happened and decide what is fair, and we tell you the outcome. What we weigh:
 - how much of the session took place;
 - what happened in the session, if it took place;
 - whether something outside anyone's control disrupted it (load-shedding, a network or power outage).
@@ -48,7 +54,7 @@ We may refund in full, refund part (the rest goes to the tutor for the time they
 
 ## 7. How to ask
 
-- **To cancel a session or a request:** use the cancel button on your sessions list, any time before the session starts. If the session has already started, email support@tutorlage.com as early as you can, and tell us which session.
+- **To cancel a session or a request:** use the cancel button on your sessions list, any time before the session starts (§4 says what is refunded). If the session has already started, or something serious came up on the day, email support@tutorlage.com as early as you can, and tell us which session.
 - **To report a problem with a session:** use **Report a problem** on the session in the app, or email support@tutorlage.com, as soon as you can. The session is not marked complete while your report is open.
 - We start any refund we agree straight away.
 
@@ -60,7 +66,7 @@ We may refund in full, refund part (the rest goes to the tutor for the time they
 
 ## 9. If you close your account
 
-- Sessions already booked are cancelled and refunded to your credit first.
+- Sessions already booked are cancelled and refunded to your credit first, except a lesson on the day you close, which follows §4.
 - Your whole credit balance is then returned to you by bank transfer, by hand. The closing screen shows the balance, and we do not delete an account's balance.
 
 ## 10. If you disagree with our decision

@@ -1,6 +1,6 @@
 > **The short version.**
-> - Tutorlage supplies a **service**: online tutoring sessions. There is nothing to post, no courier and no delivery fee.
-> - A session takes place online at the time you booked, in Tutorlage's own video room or through a meeting link your tutor adds.
+> - Tutorlage supplies a **service**: tutoring sessions, online or, with a tutor approved for it, in person. There is nothing to post, no courier and no delivery fee.
+> - A session takes place online at the time you booked, in Tutorlage's own video room or through a meeting link your tutor adds, or in person where you agreed that with an approved tutor.
 > - Your booking is confirmed when a tutor accepts. If no tutor accepts, nothing is booked and you pay nothing. Where a tutor's own page offers it, a booking is confirmed when you confirm it there.
 > - Lesson credit you add is credited once we have confirmed your bank transfer, usually within one business day.
 
@@ -21,6 +21,7 @@ Where a tutor's own page (tutorlage.com/t/ followed by the tutor's code) offers 
 ## 3. How a session is delivered
 
 - Sessions take place **online**, at the booked time, and last the booked length (currently one hour). Times are shown in South African time (SAST).
+- A session takes place **in person** instead where Tutorlage has approved the tutor for it and you agreed it (Terms of Service, section 11). The rest of this section about joining and devices is for online sessions.
 - You join from your **sessions list** with the **Join session** button. The session takes place in Tutorlage's own video room, or through a meeting link (for example Google Meet, Teams or Zoom) that the tutor adds to the session. A meeting link of another service follows that service's own terms.
 - If your tutor has not joined a few minutes after the start, you may see the notice "Your tutor has not joined yet". It is only a notice: it promises nothing, and it does not mean the tutor will arrive or by when. Section 4 says what happens if a session is not delivered.
 - You need an internet connection and a device with a browser, a camera and a microphone (a learner under 18 does not need a camera). **A learner under 18 joins with sound only: their video is never shown or sent to anyone.**

@@ -10,6 +10,7 @@ import {
   formatSessionTime,
   walletNotes,
 } from '../lib/closeAccount';
+import { saDay } from '../lib/cancelRule';
 
 // What the close-account flow draws, for each step (src/components/CloseAccountFlow.tsx holds the state and makes the calls). Kept apart
 // from the flow so a test can draw every step from plain props.
@@ -88,7 +89,7 @@ export const CloseAccountView: React.FC<CloseAccountViewProps> = (p) => {
               <p>{CLOSE_COPY.noSessions}</p>
             ) : (
               <>
-                <p className="font-semibold">{CLOSE_COPY.sessions(a.sessions.length, a.role)}</p>
+                <p className="font-semibold">{CLOSE_COPY.sessions(a.sessions.length, a.role, a.sessions.some((s) => saDay(new Date(s.scheduledStart).getTime() || 0) === saDay()))}</p>
                 <ul className="mt-1 space-y-0.5">
                   {a.sessions.map((s) => (
                     <li key={s.sessionId} className="text-slate-600">

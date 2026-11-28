@@ -22,10 +22,13 @@ export const CLOSE_COPY = {
   loading: 'Checking what closing would do…',
   householdLead: 'Closing your account also closes the account of each learner you look after:',
   noSessions: 'No upcoming sessions will be cancelled.',
-  sessions: (n: number, role: string) =>
+  // today = one of them is today: closing cancels it on the day of the lesson, which may give no refund (CEO, 28 Nov 2026).
+  sessions: (n: number, role: string, today = false) =>
     role === 'tutor'
       ? `${n} upcoming ${n === 1 ? 'session' : 'sessions'} will be cancelled. Each learner is refunded in full and told.`
-      : `${n} upcoming ${n === 1 ? 'session' : 'sessions'} will be cancelled and refunded in full.`,
+      : today
+        ? `${n} upcoming ${n === 1 ? 'session' : 'sessions'} will be cancelled. A lesson today may not be refunded: closing today cancels it on the day (Terms of Service, section 8).`
+        : `${n} upcoming ${n === 1 ? 'session' : 'sessions'} will be cancelled and refunded in full.`,
   payoutOwed: (amount: string) => `You are owed ${amount}. Closing keeps your bank details until it is paid. You can still go ahead.`,
   // Wallet (wallet phase 6): closing never deletes money. The finance admin returns it by hand.
   walletBalance: (amount: string) =>
@@ -37,7 +40,7 @@ export const CLOSE_COPY = {
   deletedLead: (after: number, by: number) => `We delete these ${after} days after you close, and always within ${by} days:`,
   keptTitle: 'What we keep, and for how long',
   undo: (days: number) =>
-    `You can change your mind for ${days} days: write to support and we will open the account again. Sessions that were cancelled stay cancelled and refunded.`,
+    `You can change your mind for ${days} days: write to support and we will open the account again. Sessions that were cancelled stay cancelled, with the same refunds.`,
   continueButton: 'Continue',
   cancelButton: 'Keep my account',
   backButton: 'Back',
@@ -65,7 +68,7 @@ export const CLOSE_COPY = {
   // The closing page (src/pages/AccountClosed.tsx).
   closedTitle: 'Your account is closed',
   closedLead: 'We have signed you out. Here is what happens next.',
-  closedSessions: (n: number) => `${n} upcoming ${n === 1 ? 'session was' : 'sessions were'} cancelled and refunded in full.`,
+  closedSessions: (n: number) => `${n} upcoming ${n === 1 ? 'session was' : 'sessions were'} cancelled and refunded in full, except any lesson a family cancelled on its day (Terms of Service, section 8).`,
   closedDelete: (deleteAfter: string, deleteBy: string) => `We delete your details on ${deleteAfter}, and always by ${deleteBy}.`,
   closedUndo: (undoUntil: string) => `You can change your mind until ${undoUntil}: write to support and we will open your account again.`,
   closedSignIn: 'Back to sign in',

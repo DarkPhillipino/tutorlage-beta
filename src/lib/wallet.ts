@@ -143,7 +143,8 @@ export interface Payout {
   paidOn: string | null;
   comment: string | null;
 }
-export interface ComingMoney { rand: number; sessions: number }
+// lateRand / lateLessons: shares of lessons a family cancelled on the day (not refunded), not yet added to the tutor's earnings.
+export interface ComingMoney { rand: number; sessions: number; lateRand?: number; lateLessons?: number }
 
 const asNumber = (v: unknown): number => (typeof v === 'number' ? v : Number(v));
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -406,12 +407,13 @@ export function ledgerLineText(line: Pick<LedgerLine, 'kind' | 'note'>, subject:
         : /declined/i.test(line.note ?? '') ? 'Returned: the tutor could not take it'
         : 'Returned: the request ended';
     case 'charge': return `Paid for ${forSession}`;
-    case 'refund': return 'Refund: session cancelled';
+    case 'refund': return /^serious event/i.test(line.note ?? '') ? 'Refund: a serious event' : 'Refund: session cancelled';
     case 'session_credit':
       // The tutor bonus (10 Nov 2026): a line the database writes with a note that starts "Referral bonus"; no session or family is named on it.
       if (/^referral bonus/i.test(line.note ?? '')) return 'Bonus: a family who joined with your code had a lesson';
+      if (/^lesson cancelled on the day/i.test(line.note ?? '')) return `Earned from ${subject ? `a ${subject}` : 'a'} lesson cancelled on the day`;
       return tutorView ? `Earned from ${subject ? `a ${subject}` : 'a'} session` : 'Credit from a session';
-    case 'refund_reversal': return /referral bonus/i.test(line.note ?? '') ? 'Bonus taken back: a family was refunded for a lesson' : 'Taken back: the learner was refunded for a session';
+    case 'refund_reversal': return /referral bonus/i.test(line.note ?? '') ? 'Bonus taken back: a family was refunded for a lesson' : /cancelled on the day/i.test(line.note ?? '') ? 'Taken back: a cancelled lesson was refunded to the family' : 'Taken back: the learner was refunded for a session';
     case 'payout_hold': return 'Payout requested';
     case 'payout_paid': return 'Payout paid';
     case 'payout_release': return 'Payout could not be paid: the money is back in your credit';
@@ -509,8 +511,18 @@ export async function fetchComing(db: WalletClient, tutorId: string): Promise<Co
     .eq('status', 'scheduled');
   if (error) throw error;
   const list = rows(data);
-  return { rand: list.reduce((sum, r) => sum + (asNumber(r.tutor_payout_amount) || 0), 0), sessions: list.length };
+  const coming: ComingMoney = { rand: list.reduce((sum, r) => sum + (asNumber(r.tutor_payout_amount) || 0), 0), sessions: list.length };
+  // A database without the same-day cancelling rule answers with an error: then there is nothing of that kind to show.
+  const late = await db.rpc('my_pending_late_shares');
+  const l = (late.error ? null : late.data) as { rand?: unknown; lessons?: unknown } | null;
+  if (l && asNumber(l.lessons) > 0) {
+    coming.lateRand = asNumber(l.rand) || 0;
+    coming.lateLessons = asNumber(l.lessons);
+  }
+  return coming;
 }
 export function comingLine(c: ComingMoney): string {
-  return `Coming: ${rand0(c.rand)} from ${c.sessions} session${c.sessions === 1 ? '' : 's'} waiting to be completed`;
+  const booked = `Coming: ${rand0(c.rand)} from ${c.sessions} session${c.sessions === 1 ? '' : 's'} waiting to be completed`;
+  if (!c.lateLessons) return booked;
+  return `${booked}, and ${rand0(c.lateRand ?? 0)} from ${c.lateLessons} lesson${c.lateLessons === 1 ? '' : 's'} cancelled on the day`;
 }

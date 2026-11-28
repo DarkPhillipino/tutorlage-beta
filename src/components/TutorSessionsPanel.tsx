@@ -211,7 +211,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
           </p>
         )}
         <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-          {start.getTime() > now && <CancelSessionControl sessionId={s.id} walletNote={walletSessionIds.has(s.id) ? WALLET_COPY.tutorCancelNote : undefined} freeNote={freeSessionIds.has(s.id) ? FREE_TUTOR_CANCEL_NOTE : undefined} onCancelled={() => setReloadCount((c) => c + 1)} />}
+          {start.getTime() > now && <CancelSessionControl byTutor sessionId={s.id} walletNote={walletSessionIds.has(s.id) ? WALLET_COPY.tutorCancelNote : undefined} freeNote={freeSessionIds.has(s.id) ? FREE_TUTOR_CANCEL_NOTE : undefined} onCancelled={() => setReloadCount((c) => c + 1)} />}
           <ReportProblemControl sessionId={s.id} />
         </div>
         {error?.id === s.id && (

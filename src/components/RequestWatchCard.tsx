@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
-import { cancelSession, cancelWaitingRequest } from '../lib/queries';
+import { cancelWaitingRequest } from '../lib/queries';
+import { SAME_DAY_COPY } from '../lib/cancelRule';
+import { LateCancelQuestion, useLateCancel, type LateCancel } from './LateCancel';
 import { getErrorMessage } from '../lib/errors';
 import { formatSaDateTime } from '../lib/saTime';
 import { rand0 } from '../lib/wallet';
@@ -43,7 +45,7 @@ const secondary = 'px-5 py-2.5 bg-slate-100 text-[#0F172A] font-bold rounded-xl 
 const quiet = 'text-sm font-semibold text-slate-600 underline underline-offset-2 hover:text-[#0F172A] cursor-pointer py-2';
 
 // Two steps, so a stray tap cannot cancel: the first press asks, the second does it.
-function CancelAction({ label, note, onConfirm, onCancelled }: { label: string; note: string; onConfirm: () => Promise<void>; onCancelled: () => void | Promise<void> }) {
+function CancelAction({ label, note, onConfirm, onCancelled, late }: { label: string; note: string; onConfirm: () => Promise<void>; onCancelled: () => void | Promise<void>; late?: LateCancel }) {
   const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,17 +68,17 @@ function CancelAction({ label, note, onConfirm, onCancelled }: { label: string; 
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className="text-sm font-bold text-rose-700 hover:underline cursor-pointer py-2" data-cancel-open>
+      <button type="button" onClick={() => { setAsking(true); setError(null); late?.ask(); }} className="text-sm font-bold text-rose-700 hover:underline cursor-pointer py-2" data-cancel-open>
         {label}
       </button>
     );
   }
   return (
     <div className="space-y-2" data-cancel-confirm>
-      <p className="text-xs text-slate-700">{note}</p>
+      <p className="text-xs text-slate-700">{late ? <LateCancelQuestion late={late} note={note} noteClass="text-xs text-slate-700" /> : note}</p>
       <div className="flex flex-col sm:flex-row gap-2 justify-center">
-        <button type="button" onClick={() => void confirm()} disabled={working} className="px-4 py-2 text-sm font-bold text-white bg-rose-700 hover:bg-rose-800 disabled:opacity-60 rounded-xl cursor-pointer">
-          {working ? 'Cancelling…' : 'Yes, cancel'}
+        <button type="button" onClick={() => void confirm()} disabled={working || !!late?.asking} className="px-4 py-2 text-sm font-bold text-white bg-rose-700 hover:bg-rose-800 disabled:opacity-60 rounded-xl cursor-pointer">
+          {working ? 'Cancelling…' : late?.noRefund ? SAME_DAY_COPY.lateYes : 'Yes, cancel'}
         </button>
         <button type="button" onClick={() => setAsking(false)} disabled={working} className="px-4 py-2 text-sm font-bold text-slate-700 hover:underline cursor-pointer">
           Keep it
@@ -90,6 +92,12 @@ function CancelAction({ label, note, onConfirm, onCancelled }: { label: string; 
       )}
     </div>
   );
+}
+
+// A booked session is cancelled through the family's confirm step, which says when nothing is refunded (the day of the lesson).
+function CancelBookedSession({ sessionId, note, onCancelled }: { sessionId: string; note: string; onCancelled: () => void | Promise<void> }) {
+  const late = useLateCancel(sessionId, true);
+  return <CancelAction label={WATCH_COPY.cancelSession} note={note} onConfirm={late.cancel} onCancelled={onCancelled} late={late} />;
 }
 
 function Facts({ rows }: { rows: Array<[string, string]> }) {
@@ -218,10 +226,10 @@ export function RequestWatchCard({ view, mode, stopped, lookFailed, busy, onRefr
         {view.kind === 'booked' && (
           <>
             <button type="button" onClick={onSessions} className={primary}>{WATCH_COPY.viewSessions}</button>
-            <CancelAction
-              label={WATCH_COPY.cancelSession}
+            <CancelBookedSession
+              key={view.session.id}
+              sessionId={view.session.id}
               note={WATCH_COPY.cancelSessionNote[view.session.walletPaid ? 'wallet' : payMode]}
-              onConfirm={() => cancelSession(view.session.id)}
               onCancelled={onCancelled}
             />
           </>
