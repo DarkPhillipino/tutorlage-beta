@@ -238,14 +238,15 @@ export function choicesPayload(c: PlanChoices, allowed: boolean, guardian: boole
 // ---- the agreement -------------------------------------------------------------------------------------------------------------------------------
 // The wording of page 2 of the manual agreement (CEO, 28 Nov 2026). One change for the app: the second sentence of point 1 says the lessons are booked when
 // confirmed. A tutor who is not approved gets the earlier eight points (online only, contact through the parent). Change the words only together with the
-// database settings current_plan_agreement_version and current_plan_agreement_version_visit.
+// database settings current_plan_agreement_version and current_plan_agreement_version_visit. Points 3 and 5 carry the rule of 28 Nov 2026: no refund
+// for a family cancelling on the day of the lesson, except a serious event it proves. Publish only together with that rule (branch same-day-cancel).
 // The versions of the words below. The app sends the one it showed; the database refuses any other.
 export const AGREEMENT_VERSIONS = { online: '2026-11-28-online', visit: '2026-11-28b' } as const;
 export interface AgreementPoint { title: string; text: string; after?: string; contact?: boolean }
 export const BOOKED_WHEN = 'The lessons listed above are booked when the parent confirms.';
 const payment = (listRand: number): AgreementPoint => ({ title: 'Booking and payment.', text: `Each lesson is booked on Tutorlage and paid from the parent's lesson credit at the price shown when booking (${rand0(listRand)} an hour on the date of this plan, less any code discount). The parent adds credit before booking. Nobody pays the tutor directly.` });
 const MISSED: AgreementPoint = { title: 'Missed lessons.', text: 'If the tutor cancels or does not turn up, the parent is refunded in full. Once a lesson has started, any refund is decided by Tutorlage, case by case, under its Refund Policy.' };
-const NO_TIE: AgreementPoint = { title: 'No tie-in.', text: "There is no minimum period and no penalty. Either side may end this plan at any time by telling the other. Booked lessons can be cancelled as in point 3. Unused lesson credit stays in the parent's account for at least three years, and is paid back to a bank account in the cases the Refund Policy sets out, including when the account is closed." };
+const NO_TIE: AgreementPoint = { title: 'No tie-in.', text: "There is no minimum period and no fee for ending the plan. Either side may end this plan at any time by telling the other. Booked lessons stay booked until cancelled as in point 3. Unused lesson credit stays in the parent's account for at least three years, and is paid back to a bank account in the cases the Refund Policy sets out, including when the account is closed." };
 const RESULTS: AgreementPoint = { title: 'Results.', text: 'The tutor prepares and teaches with care. No mark or result is promised.' };
 const RULES: AgreementPoint = { title: "Tutorlage's rules.", text: "Tutorlage's Terms of Service, Privacy Policy and Refund Policy apply to every lesson. This plan does not replace or change them; where it says something different, they apply." };
 export const CONTACT_OPTIONS = {
@@ -258,16 +259,16 @@ export function planAgreement(listRand: number, visit: boolean): AgreementPoint[
     return [
       { title: 'The plan.', text: `The tutor keeps the usual times above for the learner and teaches one-hour online lessons. ${BOOKED_WHEN}` },
       payment(listRand),
-      { title: 'Cancelling.', text: "A lesson can be cancelled before it starts and the full price goes back to the parent's lesson credit. Both sides agree to give 24 hours' notice wherever they can." },
+      { title: 'Cancelling.', text: "Before the day of the lesson (before midnight, South African time) the full price goes back to the parent's lesson credit. On the day there is no refund, also if the learner does not come: the tutor is paid. Something serious that the parent proves to support@tutorlage.com, such as a death or a stay in hospital, is refunded in full; a death or hospital stay of the learner or booker always is. Both sides agree to give 24 hours' notice wherever they can." },
       MISSED, NO_TIE,
       { title: 'Safety.', text: "Lessons are online only. A parent or guardian must be reachable during every lesson with a learner under 18, and is strongly advised to be within sight and hearing. In Tutorlage's video room a learner under 18 takes part with sound only. The tutor has no private contact with a learner under 18 except through the parent or guardian." },
       RESULTS, RULES,
     ];
   }
   return [
-    { title: 'The plan.', text: `The tutor keeps the usual times above for the learner and teaches one-hour lessons, online or in person as ticked above. ${BOOKED_WHEN} In person up to 10 km each way by road, the tutor pays their own travel. Further away, at the parent's request, the parent also pays travel: R4.95 for each km beyond those 10, there and back, agreed before the lesson. The tutor may refuse a place.` },
+    { title: 'The plan.', text: `The tutor keeps the usual times above for the learner and teaches one-hour lessons, online or in person as ticked above. ${BOOKED_WHEN} In-person lessons are normally up to 25 km each way by road; further away, lessons are online. The tutor may set a shorter limit or refuse a place. Up to 10 km each way, the tutor pays their own travel. Further away, at the parent's request, the parent also pays travel: R4.95 for each km beyond those 10, there and back, agreed before the lesson and charged once a visit (lessons that follow one another at one place on one day).` },
     payment(listRand),
-    { title: 'Cancelling.', text: "A lesson can be cancelled before it starts and the full price, with any travel charge, goes back to the parent's lesson credit. Both sides agree to give 24 hours' notice wherever they can." },
+    { title: 'Cancelling.', text: "Before the day of the lesson (before midnight, South African time) the full price and any travel go back to the parent's lesson credit. On the day there is no refund, whether or not the tutor has set out, also if the learner does not come: the tutor is paid and keeps any travel. Something serious that the parent proves to support@tutorlage.com, such as a death or a stay in hospital, is refunded in full; a death or hospital stay of the learner or booker always is. Both sides agree to give 24 hours' notice wherever they can." },
     MISSED, NO_TIE,
     { title: 'Safety.', text: "A parent or guardian must be reachable during every lesson with a learner under 18, and is strongly advised to be within sight and hearing. Online, a learner under 18 takes part in Tutorlage's video room with sound only. In person, the parent chooses the place, the parent or an adult they choose is there for the whole lesson, and the tutor does not transport the learner." },
     { title: 'Contact with the learner: the parent or guardian decides.', text: 'Tick one.', contact: true, after: 'Where direct contact is allowed, the parent or guardian may ask to see the messages or be added to them, and may change this choice at any time by telling the tutor. The tutor never asks the learner to keep anything secret, offers no gifts or money and does not arrange to meet outside a booked lesson.' },
