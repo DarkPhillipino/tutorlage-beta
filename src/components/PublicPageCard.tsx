@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BooksOnConfirmNote } from './BooksOnConfirmNote';
+import { MonthlyPlanSwitch } from './MonthlyPlanSwitch';
 import { Link2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import {
@@ -17,6 +18,8 @@ export const PublicPageCard: React.FC<{ client?: PublicPageClient }> = ({ client
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // Goes up when the tutor accepts the new Terms here, so that the monthly plan switch asks again.
+  const [accepted, setAccepted] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -65,7 +68,7 @@ export const PublicPageCard: React.FC<{ client?: PublicPageClient }> = ({ client
       ) : me.isPublic ? (
         <>
           <p className="text-[11px] text-slate-700 leading-relaxed">{COPY.cardOn}</p>
-          <BooksOnConfirmNote />
+          <BooksOnConfirmNote onAccepted={() => setAccepted((n) => n + 1)} />
           {link && <p className="text-[11px] font-mono text-slate-600 break-all">{link}</p>}
           {me.code && (
             <React.Suspense fallback={null}>
@@ -88,6 +91,8 @@ export const PublicPageCard: React.FC<{ client?: PublicPageClient }> = ({ client
           <button type="button" disabled={busy || !ticked} onClick={() => change(true)} className="min-h-9 px-3 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{COPY.switchOn}</button>
         </>
       )}
+      {/* MONTHLY PLANS (PM line 91, 28 Nov 2026): asked again whenever the page is switched or the new Terms are accepted. */}
+      {me.canBePublic && <MonthlyPlanSwitch key={`${me.isPublic}/${accepted}`} client={client} />}
       {problem && <p className="text-[11px] font-bold text-rose-600" role="alert">{problem}</p>}
     </div>
   );

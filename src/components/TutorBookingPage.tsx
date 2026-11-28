@@ -6,6 +6,8 @@ import { useAuth } from '../lib/AuthContext';
 import { confirmPageBooking, createSessionRequest, fetchGradeLevelSuggestions, fetchStudentGradeLevel } from '../lib/queries';
 import { CONFIRM_COPY, lessonTimes, longDate, parseBooked, wasRefused, type BookedResult } from '../lib/pageConfirm';
 import { BookedPanel, ConfirmBooking, type LessonFacts } from './ConfirmBooking';
+import { useMonthlyPlan } from './MonthlyPlanBooking';
+import { PLAN_COPY } from '../lib/monthlyPlan';
 import { initializePayment } from '../lib/payments';
 import { FREE_FOR_NOW_DETAIL, FREE_FOR_NOW_NOTICE } from '../lib/freeSessions';
 import { sendMyRequestFree, useFreeSessionsOpen } from '../lib/freeSessionsHooks';
@@ -149,7 +151,9 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
   const cardAnswer = useCardAllowed(!freeOpen);
   const cardAllowed = !freeOpen && cardAnswer === 'yes';
   const wallet = useWalletBalance(user?.id, walletAvailable);
-  const promo = usePromoQuote(walletAvailable, price);
+  // Goes up after every booking and refusal made on this page: a booking takes code uses, so the price is asked again.
+  const [priceTick, setPriceTick] = useState(0);
+  const promo = usePromoQuote(walletAvailable, price, priceTick);
   const payPrice = promo ? promo.payRand : price;
   const walletEnough = walletAvailable && wallet.state.status === 'ready' && payPrice > 0 && wallet.state.available >= payPrice;
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
@@ -277,6 +281,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
       setBooked({ lesson: step.lesson, result });
       setStep(null);
       wallet.reload();
+      setPriceTick((t) => t + 1);
     } catch (e) {
       const refused = wasRefused(e);
       console.error('confirm_page_booking failed:', e);
@@ -284,6 +289,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
       if (refused) {
         wallet.reload();
         setTimesTick((t) => t + 1);
+        setPriceTick((t) => t + 1);
       }
     } finally {
       sendingRef.current = false;
@@ -297,6 +303,32 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     setTime('');
     setTimesTick((t) => t + 1);
   };
+
+  // MONTHLY PLANS (PM line 91, 28 Nov 2026): offered only where the database says so (the tutor switched them on and the page books on confirm).
+  const plansOffered = confirmMode && !isViewOnlyLearner && (page?.planSizes.length ?? 0) > 0;
+  const [wantsPlan, setWantsPlan] = useState(false);
+  const planMode = plansOffered && wantsPlan;
+  const plan = useMonthlyPlan({
+    active: planMode,
+    code,
+    page,
+    learner: isGuardian
+      ? (bookingFor ? { id: bookingFor.id, name: `${bookingFor.firstName} ${bookingFor.surname}`.trim() } : null)
+      : (user ? { id: user.id, name: profile?.fullName ?? 'You' } : null),
+    viewOnly: isViewOnlyLearner,
+    isGuardian,
+    subject,
+    grade,
+    payerId: user?.id,
+    wallet,
+    bankMain,
+    refresh: priceTick,
+    onChanged: () => {
+      wallet.reload();
+      setPriceTick((t) => t + 1);
+      setTimesTick((t) => t + 1);
+    },
+  });
 
   const doSignOut = async () => {
     await signOut();
@@ -352,6 +384,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     </>
   ) : null;
 
+  if (plan.screen) return frame(plan.screen, true);
   if (booked) return frame(<BookedPanel lesson={booked.lesson} paid={booked.result.paidRand} creditNow={booked.result.availableRand} onAnother={another} />, true);
   if (step) {
     return frame(
@@ -372,7 +405,13 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
       )}
 
       <section className={`${LINK_CARD} space-y-4 scroll-mt-4`} id="book-a-tutor" data-lesson-card>
-        <h2 className={LINK_HEADING}>{WORDS.lessonHeading}</h2>
+        <h2 className={LINK_HEADING}>{planMode ? PLAN_COPY.plan : WORDS.lessonHeading}</h2>
+        {plansOffered && (
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={PLAN_COPY.choose} data-booking-kind>
+            <button type="button" aria-pressed={!planMode} onClick={() => setWantsPlan(false)} className={tab(!planMode)}>{PLAN_COPY.one}</button>
+            <button type="button" aria-pressed={planMode} onClick={() => setWantsPlan(true)} className={tab(planMode)}>{PLAN_COPY.plan}</button>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={LINK_LABEL} htmlFor="lessonSubject">{WORDS.subject}</label>
@@ -390,133 +429,139 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
           </div>
         </div>
 
-        <fieldset>
-          <legend className={LINK_LABEL}>{WORDS.length}</legend>
-          <div className="flex flex-wrap gap-2">
-            {SESSION_LENGTHS.map((h) => (
-              <button key={h} type="button" aria-pressed={hours === h} onClick={() => setHours(h)} className={tab(hours === h)}>{describeLength(h)}</button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div ref={timeRef} className="scroll-mt-4">
-          <span className={LINK_LABEL}>{WORDS.when}</span>
-          {page.hours && <p data-tutor-hours className="text-xs font-semibold mb-2">{WORDS.hours(name, page.hours)}</p>}
-          {!page.takingRequests ? (
-            <p className="text-sm text-slate-600">{name} has not set working hours yet, so a lesson cannot be {page.booksOnConfirm ? 'booked' : 'requested'} at the moment.</p>
-          ) : times.status === 'loading' ? (
-            <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Loading the times…</p>
-          ) : times.status === 'failed' ? (
-            <div role="alert">
-              <p className="text-xs font-semibold text-rose-700 mb-2">{WORDS.timesFailed}</p>
-              <button type="button" onClick={() => setTimesTick((t) => t + 1)} className={tab(false)}>Try again</button>
-            </div>
-          ) : (
-            <>
-              {nowOk && (
-                <div className="flex gap-2 mb-3">
-                  <button type="button" aria-pressed={!asap} onClick={() => setAsap(false)} className={tab(!asap)}>{WORDS.pickTime}</button>
-                  <button type="button" aria-pressed={asap} onClick={() => setAsap(true)} className={tab(asap)}>{WORDS.asap}</button>
-                </div>
-              )}
-              {!asap && (value && value.days.length === 0 ? (
-                <p className="text-sm text-slate-600" data-no-times>{WORDS.noTimes(name)}</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={LINK_LABEL} htmlFor="lessonDay">{WORDS.day}</label>
-                    <select id="lessonDay" value={date} onChange={(e) => { setDate(e.target.value); setTime(''); }} className={LINK_INPUT}>
-                      <option value="">Choose a day</option>
-                      {(value?.days ?? []).map((d) => <option key={d.date} value={d.date}>{describeDate(d.date)}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={LINK_LABEL} htmlFor="lessonTime">{WORDS.time}</label>
-                    <select id="lessonTime" value={time} onChange={(e) => setTime(e.target.value)} disabled={!day} className={`${LINK_INPUT} disabled:opacity-60`}>
-                      <option value="">Choose a time</option>
-                      {(day?.times ?? []).map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </div>
-                </div>
-              ))}
-              <p className="text-xs text-slate-600 mt-2" data-wait-note>{confirmMode ? CONFIRM_COPY.note(name) : asap ? WORDS.waitAsap(name) : WORDS.waitScheduled(name)}</p>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className={`${LINK_CARD} flex flex-col items-center text-center`} data-pay-card>
-        <p className="text-sm font-bold mb-1" data-lesson-total>{describeLength(hours)} with {name}: {rand0(price)}</p>
-        <p className="text-xs text-slate-600 mb-4">{confirmMode ? CONFIRM_COPY.youBook(name) : WORDS.toHer(name)}</p>
-        {sendError && (
-          <div ref={errorRef} role="alert" className="w-full mb-4 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700 text-left" data-booking-refusal>
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{sendError}</span>
-            </div>
-            <div className="mt-2 pl-6">
-              <p className="text-slate-700">{confirmMode ? CONFIRM_COPY.nothing : WORDS.nothingSent}</p>
-              {page.hours && <p className="mt-1 text-slate-700">{WORDS.hours(name, page.hours)}</p>}
-              <button type="button" onClick={() => timeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="mt-3 px-4 py-2.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold cursor-pointer">
-                {WORDS.changeTime}
-              </button>
-            </div>
-          </div>
-        )}
-        {!learnerReady && !isViewOnlyLearner && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
-        {learnerReady && !lessonReady && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-lesson>{WORDS.chooseFirst}</p>}
-        {!isViewOnlyLearner && !freeOpen && !confirmMode && (
-          <div className="mb-3"><CancelRuleBox rule={cancelRule} lessonToday={asap || date === saDay()} /></div>
-        )}
-
-        {isViewOnlyLearner ? null : freeOpen ? (
+        {planMode ? plan.fields : (
           <>
-            <p role="status" data-free-sessions className="text-sm font-extrabold text-[#15803D] mb-1">{FREE_FOR_NOW_NOTICE}</p>
-            <p className="text-xs text-slate-600 mb-4">{FREE_FOR_NOW_DETAIL}</p>
-            <button type="button" onClick={() => void send('free')} disabled={isSending || !ready} className={LINK_BUTTON}>{isSending ? 'Sending your request…' : `Send request to ${name}`}</button>
+            <fieldset>
+              <legend className={LINK_LABEL}>{WORDS.length}</legend>
+              <div className="flex flex-wrap gap-2">
+                {SESSION_LENGTHS.map((h) => (
+                  <button key={h} type="button" aria-pressed={hours === h} onClick={() => setHours(h)} className={tab(hours === h)}>{describeLength(h)}</button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div ref={timeRef} className="scroll-mt-4">
+              <span className={LINK_LABEL}>{WORDS.when}</span>
+              {page.hours && <p data-tutor-hours className="text-xs font-semibold mb-2">{WORDS.hours(name, page.hours)}</p>}
+              {!page.takingRequests ? (
+                <p className="text-sm text-slate-600">{name} has not set working hours yet, so a lesson cannot be {page.booksOnConfirm ? 'booked' : 'requested'} at the moment.</p>
+              ) : times.status === 'loading' ? (
+                <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Loading the times…</p>
+              ) : times.status === 'failed' ? (
+                <div role="alert">
+                  <p className="text-xs font-semibold text-rose-700 mb-2">{WORDS.timesFailed}</p>
+                  <button type="button" onClick={() => setTimesTick((t) => t + 1)} className={tab(false)}>Try again</button>
+                </div>
+              ) : (
+                <>
+                  {nowOk && (
+                    <div className="flex gap-2 mb-3">
+                      <button type="button" aria-pressed={!asap} onClick={() => setAsap(false)} className={tab(!asap)}>{WORDS.pickTime}</button>
+                      <button type="button" aria-pressed={asap} onClick={() => setAsap(true)} className={tab(asap)}>{WORDS.asap}</button>
+                    </div>
+                  )}
+                  {!asap && (value && value.days.length === 0 ? (
+                    <p className="text-sm text-slate-600" data-no-times>{WORDS.noTimes(name)}</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className={LINK_LABEL} htmlFor="lessonDay">{WORDS.day}</label>
+                        <select id="lessonDay" value={date} onChange={(e) => { setDate(e.target.value); setTime(''); }} className={LINK_INPUT}>
+                          <option value="">Choose a day</option>
+                          {(value?.days ?? []).map((d) => <option key={d.date} value={d.date}>{describeDate(d.date)}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className={LINK_LABEL} htmlFor="lessonTime">{WORDS.time}</label>
+                        <select id="lessonTime" value={time} onChange={(e) => setTime(e.target.value)} disabled={!day} className={`${LINK_INPUT} disabled:opacity-60`}>
+                          <option value="">Choose a time</option>
+                          {(day?.times ?? []).map((t) => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  ))}
+                  <p className="text-xs text-slate-600 mt-2" data-wait-note>{confirmMode ? CONFIRM_COPY.note(name) : asap ? WORDS.waitAsap(name) : WORDS.waitScheduled(name)}</p>
+                </>
+              )}
+            </div>
           </>
-        ) : walletOpenAnswer === null || cardAnswer === 'loading' ? (
-          <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CARD_CLOSED_COPY.loading}</p>
-        ) : !walletAvailable ? (
-          cardPart ?? <p role="status" data-payments-not-open className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">{CARD_CLOSED_COPY.nothingOpen}</p>
-        ) : confirmMode ? (
-          <div data-wallet-main className="w-full flex flex-col items-center">
-            <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} addLabel={bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={CONFIRM_COPY.creditNote} booking />
-            {walletEnough && (
-              <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>
-            )}
-          </div>
-        ) : bankMain ? (
-          <BankMainCheckout
-            price={payPrice}
-            promoLine={promo ? promoQuoteLine(promo) : null}
-            state={wallet.state}
-            walletEnough={walletEnough && ready}
-            isSending={isSending}
-            test={bank.test}
-            provider={bank.provider}
-            onAddMoney={() => setAddMoneyOpen(true)}
-            onRetry={wallet.reload}
-            onPayFromWallet={() => void send('wallet')}
-            cardSection={cardPart}
-            heldNote={WORDS.held(name)}
-          />
-        ) : (
-          <div data-wallet-main className="w-full flex flex-col items-center">
-            <p className="text-sm font-extrabold mb-1">{CARD_CLOSED_COPY.walletHeading}</p>
-            <p className="text-xs text-slate-600 mb-4 max-w-sm">{CARD_CLOSED_COPY.walletHow}</p>
-            <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} heldNote={WORDS.held(name)} />
-            {walletEnough && (
-              <button type="button" onClick={() => void send('wallet')} disabled={isSending || !ready} className={LINK_BUTTON}>
-                {isSending ? 'Sending your request…' : `Pay ${rand0(payPrice)} from your credit`}
-              </button>
-            )}
-            {cardPart && <div className="mt-4 w-full">{cardPart}</div>}
-          </div>
         )}
       </section>
 
-      {walletAvailable && user && (
+      {planMode ? plan.pay : (
+        <section className={`${LINK_CARD} flex flex-col items-center text-center`} data-pay-card>
+          <p className="text-sm font-bold mb-1" data-lesson-total>{describeLength(hours)} with {name}: {rand0(price)}</p>
+          <p className="text-xs text-slate-600 mb-4">{confirmMode ? CONFIRM_COPY.youBook(name) : WORDS.toHer(name)}</p>
+          {sendError && (
+            <div ref={errorRef} role="alert" className="w-full mb-4 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700 text-left" data-booking-refusal>
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{sendError}</span>
+              </div>
+              <div className="mt-2 pl-6">
+                <p className="text-slate-700">{confirmMode ? CONFIRM_COPY.nothing : WORDS.nothingSent}</p>
+                {page.hours && <p className="mt-1 text-slate-700">{WORDS.hours(name, page.hours)}</p>}
+                <button type="button" onClick={() => timeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="mt-3 px-4 py-2.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold cursor-pointer">
+                  {WORDS.changeTime}
+                </button>
+              </div>
+            </div>
+          )}
+          {!learnerReady && !isViewOnlyLearner && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
+          {learnerReady && !lessonReady && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-lesson>{WORDS.chooseFirst}</p>}
+          {!isViewOnlyLearner && !freeOpen && !confirmMode && (
+            <div className="mb-3"><CancelRuleBox rule={cancelRule} lessonToday={asap || date === saDay()} /></div>
+          )}
+
+          {isViewOnlyLearner ? null : freeOpen ? (
+            <>
+              <p role="status" data-free-sessions className="text-sm font-extrabold text-[#15803D] mb-1">{FREE_FOR_NOW_NOTICE}</p>
+              <p className="text-xs text-slate-600 mb-4">{FREE_FOR_NOW_DETAIL}</p>
+              <button type="button" onClick={() => void send('free')} disabled={isSending || !ready} className={LINK_BUTTON}>{isSending ? 'Sending your request…' : `Send request to ${name}`}</button>
+            </>
+          ) : walletOpenAnswer === null || cardAnswer === 'loading' ? (
+            <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CARD_CLOSED_COPY.loading}</p>
+          ) : !walletAvailable ? (
+            cardPart ?? <p role="status" data-payments-not-open className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">{CARD_CLOSED_COPY.nothingOpen}</p>
+          ) : confirmMode ? (
+            <div data-wallet-main className="w-full flex flex-col items-center">
+              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} addLabel={bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={CONFIRM_COPY.creditNote} booking />
+              {walletEnough && (
+                <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>
+              )}
+            </div>
+          ) : bankMain ? (
+            <BankMainCheckout
+              price={payPrice}
+              promoLine={promo ? promoQuoteLine(promo) : null}
+              state={wallet.state}
+              walletEnough={walletEnough && ready}
+              isSending={isSending}
+              test={bank.test}
+              provider={bank.provider}
+              onAddMoney={() => setAddMoneyOpen(true)}
+              onRetry={wallet.reload}
+              onPayFromWallet={() => void send('wallet')}
+              cardSection={cardPart}
+              heldNote={WORDS.held(name)}
+            />
+          ) : (
+            <div data-wallet-main className="w-full flex flex-col items-center">
+              <p className="text-sm font-extrabold mb-1">{CARD_CLOSED_COPY.walletHeading}</p>
+              <p className="text-xs text-slate-600 mb-4 max-w-sm">{CARD_CLOSED_COPY.walletHow}</p>
+              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} heldNote={WORDS.held(name)} />
+              {walletEnough && (
+                <button type="button" onClick={() => void send('wallet')} disabled={isSending || !ready} className={LINK_BUTTON}>
+                  {isSending ? 'Sending your request…' : `Pay ${rand0(payPrice)} from your credit`}
+                </button>
+              )}
+              {cardPart && <div className="mt-4 w-full">{cardPart}</div>}
+            </div>
+          )}
+        </section>
+      )}
+
+      {walletAvailable && user && !planMode && (
         <AddMoneyModal
           isOpen={addMoneyOpen}
           onClose={() => {

@@ -6,8 +6,8 @@ import { checkPromoCode, fetchPromoQuote, type PromoCheck, type PromoClient, typ
 export const promoDb = supabase as unknown as PromoClient;
 
 // What the signed-in person would pay for `listRand`, asked only while `enabled` (the wallet is the payment method). null until the answer arrives, and
-// whenever no discount applies or the question cannot be asked.
-export function usePromoQuote(enabled: boolean, listRand: number): PromoQuote | null {
+// whenever no discount applies or the question cannot be asked. `refresh`: change it to ask again (a booking has just taken code uses).
+export function usePromoQuote(enabled: boolean, listRand: number, refresh = 0): PromoQuote | null {
   const [quote, setQuote] = useState<PromoQuote | null>(null);
   useEffect(() => {
     if (!enabled || !(listRand >= 1)) {
@@ -21,7 +21,7 @@ export function usePromoQuote(enabled: boolean, listRand: number): PromoQuote | 
     return () => {
       cancelled = true;
     };
-  }, [enabled, listRand]);
+  }, [enabled, listRand, refresh]);
   return quote;
 }
 

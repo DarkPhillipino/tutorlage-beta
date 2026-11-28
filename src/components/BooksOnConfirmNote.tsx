@@ -9,7 +9,7 @@ import { BOOKS_ON_CONFIRM_SENTENCE, OFFER_COPY, offersNewTerms } from '../lib/pa
 // On the working-hours screen and under "Your public page" (PM line 81 C). A tutor who books on confirm is told so. A tutor with a public page who has not
 // yet accepted the new Terms is told what changes and asked to accept: the app never asks for a newer version by itself, and nothing changes until the
 // tutor presses the button (the acceptance is recorded by the database, as every other one is). If a question cannot be asked, nothing is shown.
-export const BooksOnConfirmNote: React.FC<{ tutorId?: string }> = ({ tutorId }) => {
+export const BooksOnConfirmNote: React.FC<{ tutorId?: string; onAccepted?: () => void }> = ({ tutorId, onAccepted }) => {
   const [state, setState] = useState<'none' | 'on' | 'offer'>('none');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +45,7 @@ export const BooksOnConfirmNote: React.FC<{ tutorId?: string }> = ({ tutorId }) 
     try {
       await acceptCurrentPolicies();
       setRound((n) => n + 1);
+      onAccepted?.();
     } catch (e) {
       setError(getErrorMessage(e, OFFER_COPY.failed));
     } finally {

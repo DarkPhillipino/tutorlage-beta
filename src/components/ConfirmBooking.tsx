@@ -14,9 +14,9 @@ export interface LessonFacts {
   times: string; // "14:00 to 15:00"
 }
 
-const outline = 'block w-full text-center bg-white border border-slate-300 hover:border-[#0F172A] disabled:opacity-60 text-[#0F172A] font-bold text-sm px-5 py-3 rounded-xl cursor-pointer';
+export const OUTLINE_BUTTON = 'block w-full text-center bg-white border border-slate-300 hover:border-[#0F172A] disabled:opacity-60 text-[#0F172A] font-bold text-sm px-5 py-3 rounded-xl cursor-pointer';
 
-const Rows: React.FC<{ rows: [string, string][] }> = ({ rows }) => (
+export const Rows: React.FC<{ rows: [string, string][] }> = ({ rows }) => (
   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" data-lesson-facts>
     {rows.map(([label, value]) => (
       <React.Fragment key={label}>
@@ -60,7 +60,7 @@ export const ConfirmBooking: React.FC<{
     <button type="button" onClick={onConfirm} disabled={busy} className={LINK_BUTTON}>
       {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{WORDS.confirming}</span> : WORDS.confirm}
     </button>
-    <button type="button" onClick={onChange} disabled={busy} className={outline}>{WORDS.change}</button>
+    <button type="button" onClick={onChange} disabled={busy} className={OUTLINE_BUTTON}>{WORDS.change}</button>
   </section>
 );
 
@@ -75,6 +75,6 @@ export const BookedPanel: React.FC<{
     <p className="text-sm text-slate-700">{WORDS.bookedMore(lesson.tutor)}</p>
     <Rows rows={[...facts(lesson), [WORDS.paid, rand0(paid)], ...(creditNow === null ? [] : [[WORDS.creditNow, rand0(creditNow)] as [string, string]])]} />
     <Link to="/?view=sessions" className={LINK_BUTTON}>{WORDS.sessions}</Link>
-    <button type="button" onClick={onAnother} className={outline}>{WORDS.another}</button>
+    <button type="button" onClick={onAnother} className={OUTLINE_BUTTON}>{WORDS.another}</button>
   </section>
 );

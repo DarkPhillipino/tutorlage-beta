@@ -67,6 +67,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
                 </Link>
                 <p className="text-xs text-slate-600">{page.takingRequests ? COPY.bookNote(page.firstName, page.booksOnConfirm) : COPY.notTaking(page.firstName, page.booksOnConfirm)}</p>
                 {page.discount && <p className="text-xs text-slate-600" data-discount>{COPY.discountNote(page.discount.percent, page.discount.lessons)}</p>}
+                {page.takingRequests && page.planSizes.length > 0 && <p className="text-xs font-semibold text-[#0F172A]" data-plans-offered>{COPY.plans(page.firstName, page.planSizes)}</p>}
               </div>
             </TutorLevelCard>
           </div>

@@ -32,8 +32,9 @@ export function parseTimes(data: unknown): TutorTimes {
   return { nowOk: d.now_ok === true, days };
 }
 
-export async function fetchTutorTimes(client: PublicPageClient, code: string, hours: number): Promise<TutorTimes> {
-  const { data, error } = await client.rpc('tutor_page_times', { p_code: code, p_hours: hours });
+// `days`: how far ahead (the database answers 28 days unless asked for more; a monthly plan asks for 42).
+export async function fetchTutorTimes(client: PublicPageClient, code: string, hours: number, days?: number): Promise<TutorTimes> {
+  const { data, error } = await client.rpc('tutor_page_times', { p_code: code, p_hours: hours, ...(days ? { p_days: days } : {}) });
   if (error) throw new Error(error.message || 'Could not load the times.');
   return parseTimes(data);
 }

@@ -1057,6 +1057,34 @@ export async function confirmPageBooking(params: {
   return data;
 }
 
+// A MONTHLY PLAN (PM line 91, 28 Nov 2026): one database step books every lesson or none, charged price by price from credit. The same reference answers the same
+// plan again, so a retry after a lost connection can never book or charge twice. Throws the database's own error.
+export async function confirmLessonPlan(params: {
+  studentId: string;
+  subjectName: string;
+  gradeLevel: string;
+  tutorId: string;
+  levelId: string;
+  starts: string[]; // ISO times in order
+  prices: number[]; // what the family saw for each lesson; the database refuses any other
+  reference: string;
+  agreementVersion: string;
+}): Promise<unknown> {
+  const enrollmentId = await findOrCreateStudentEnrollment(params.studentId, params.subjectName.trim(), params.gradeLevel.trim());
+  const { data, error } = await supabase.rpc('confirm_lesson_plan', {
+    p_student: params.studentId,
+    p_enrollment: enrollmentId,
+    p_tutor: params.tutorId,
+    p_level: params.levelId,
+    p_starts: params.starts,
+    p_prices: params.prices,
+    p_reference: params.reference,
+    p_agreement: params.agreementVersion,
+  });
+  if (error) throw error;
+  return data;
+}
+
 interface AvailableRequestRow {
   id: string;
   student_id: string;
