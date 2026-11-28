@@ -219,7 +219,7 @@ export default function CreateAccount() {
           {role === 'tutor' && FEATURES.tutorOnboarding && (
             <p className="text-xs text-slate-500 leading-relaxed mb-5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-left">
               <span className="font-bold text-[#0F172A]">What happens next:</span> when you sign in, you'll choose beginner or experienced tutor and
-              upload your documents. Have a clear photo of your ID or passport ready, and your police clearance certificate (issued in the last 6
+              upload your documents. Have a clear photo of your ID or passport ready, and your police clearance certificate (issued in the last 10
               months).
             </p>
           )}
