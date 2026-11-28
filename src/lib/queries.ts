@@ -1065,21 +1065,59 @@ export async function confirmLessonPlan(params: {
   gradeLevel: string;
   tutorId: string;
   levelId: string;
+  from: string; // the first day of the plan's four weeks, "YYYY-MM-DD"
   starts: string[]; // ISO times in order
   prices: number[]; // what the family saw for each lesson; the database refuses any other
   reference: string;
   agreementVersion: string;
+  choices: Record<string, string>; // where, and the contact choice (an approved tutor only)
+  // A custom package the tutor accepted: its own id and the enrolment it was asked for.
+  request?: { id: string; enrollmentId: string };
 }): Promise<unknown> {
-  const enrollmentId = await findOrCreateStudentEnrollment(params.studentId, params.subjectName.trim(), params.gradeLevel.trim());
+  const enrollmentId = params.request?.enrollmentId ?? await findOrCreateStudentEnrollment(params.studentId, params.subjectName.trim(), params.gradeLevel.trim());
   const { data, error } = await supabase.rpc('confirm_lesson_plan', {
     p_student: params.studentId,
     p_enrollment: enrollmentId,
     p_tutor: params.tutorId,
     p_level: params.levelId,
+    p_from: params.from,
     p_starts: params.starts,
     p_prices: params.prices,
     p_reference: params.reference,
     p_agreement: params.agreementVersion,
+    p_choices: params.choices,
+    p_request: params.request?.id ?? null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// A CUSTOM PACKAGE: the family asks the tutor. Nothing is booked, held or charged. Throws the database's own error.
+export async function requestCustomPlan(params: {
+  studentId: string;
+  subjectName: string;
+  gradeLevel: string;
+  tutorId: string;
+  levelId: string;
+  from: string;
+  starts: string[];
+  price: number;
+  reference: string;
+  mode: string | null;
+  place: string | null;
+}): Promise<unknown> {
+  const enrollmentId = await findOrCreateStudentEnrollment(params.studentId, params.subjectName.trim(), params.gradeLevel.trim());
+  const { data, error } = await supabase.rpc('request_custom_plan', {
+    p_student: params.studentId,
+    p_enrollment: enrollmentId,
+    p_tutor: params.tutorId,
+    p_level: params.levelId,
+    p_from: params.from,
+    p_starts: params.starts,
+    p_price: params.price,
+    p_reference: params.reference,
+    p_mode: params.mode,
+    p_place: params.place,
   });
   if (error) throw error;
   return data;

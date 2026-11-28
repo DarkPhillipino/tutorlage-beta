@@ -304,18 +304,20 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     setTimesTick((t) => t + 1);
   };
 
-  // MONTHLY PLANS (PM line 91, 28 Nov 2026): offered only where the database says so (the tutor switched them on and the page books on confirm).
-  const plansOffered = confirmMode && !isViewOnlyLearner && (page?.planSizes.length ?? 0) > 0;
+  // MONTHLY PLANS (PM lines 91 to 96, 28 Nov 2026): the choice is offered where the tutor switched plans on and the page books on confirm. A family's own
+  // requests and plans are shown wherever the page books on confirm, so a contact choice can be changed even after the tutor switches plans off.
+  const plansPossible = confirmMode && !isViewOnlyLearner;
+  const plansOffered = plansPossible && page?.plans === true;
   const [wantsPlan, setWantsPlan] = useState(false);
   const planMode = plansOffered && wantsPlan;
   const plan = useMonthlyPlan({
+    enabled: plansPossible,
     active: planMode,
     code,
     page,
-    learner: isGuardian
+    learner: isViewOnlyLearner ? null : isGuardian
       ? (bookingFor ? { id: bookingFor.id, name: `${bookingFor.firstName} ${bookingFor.surname}`.trim() } : null)
       : (user ? { id: user.id, name: profile?.fullName ?? 'You' } : null),
-    viewOnly: isViewOnlyLearner,
     isGuardian,
     subject,
     grade,
@@ -403,6 +405,8 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
       {isViewOnlyLearner && (
         <section className={LINK_CARD}><p className="text-sm text-slate-600" data-view-only>{COPY.viewOnlyLearner}</p></section>
       )}
+
+      {plan.mine}
 
       <section className={`${LINK_CARD} space-y-4 scroll-mt-4`} id="book-a-tutor" data-lesson-card>
         <h2 className={LINK_HEADING}>{planMode ? PLAN_COPY.plan : WORDS.lessonHeading}</h2>

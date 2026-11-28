@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
-import { confirmLessonPlan } from '../lib/queries';
+import { confirmLessonPlan, requestCustomPlan } from '../lib/queries';
 import { CONFIRM_COPY, lessonTimes, wasRefused } from '../lib/pageConfirm';
 import {
-  PLAN_AGREEMENT_VERSION, PLAN_COPY as WORDS, PLAN_DAYS_AHEAD, WEEKDAY_NAMES, discountedLessons, emptySlots, parsePlanBooked, planAgreement, planLessons,
-  planPromoLine, planRefusalWords, planTotal, planWeekdays, shortDate, slotTimes, type PlanBooked, type PlanLesson, type PlanSlot,
+  AGREEMENT_VERSIONS, NO_CHOICES, PLAN_COPY as WORDS, PLAN_DAYS_AHEAD, allocate, buildPicks, choicesPayload, choicesReady, emptySlots, fetchPlanOffer, lessonsAt,
+  parsePlanBooked, planLessons, planPromoLine, planRefusalWords, planTotal, shortDate, totalFor, whereReady,
+  type PlanBooked, type PlanChoices, type PlanClient, type PlanLesson, type PlanOffer, type PlanRequestView, type PlanSlot,
 } from '../lib/monthlyPlan';
 import { fetchTutorTimes, type BookingPage, type TutorTimes } from '../lib/tutorBooking';
 import type { PublicPageClient } from '../lib/publicTutorPage';
@@ -17,34 +18,41 @@ import { ONLINE_COPY } from '../lib/walletOnline';
 import { AddMoneyModal } from './AddMoneyModal';
 import { WalletPayBox } from './WalletPayBox';
 import { OUTLINE_BUTTON, Rows } from './ConfirmBooking';
+import { PackageList, PlanDates, type PlanPackage } from './PlanEditor';
+import { PlanAgreementText, PlanWhere } from './PlanAgreement';
+import { PlanMine } from './PlanMine';
 import { LINK_BUTTON, LINK_CARD, LINK_INPUT, LINK_LABEL } from './LinkShell';
 
-const client = supabase as unknown as PublicPageClient;
-const choice = (on: boolean) =>
-  `flex-1 min-w-[6.5rem] px-3 py-2 rounded-xl border text-sm font-bold cursor-pointer ${on ? 'bg-[#0F172A] border-[#0F172A] text-white' : 'bg-white border-slate-300 text-[#0F172A] hover:border-[#0F172A]'}`;
+const client = supabase as unknown as PublicPageClient & PlanClient;
+const smallButton = 'px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold cursor-pointer';
 
+interface Learner { id: string; name: string }
 interface Args {
+  enabled: boolean; // the page books on confirm and this person can book
   active: boolean; // the family chose "Monthly plan"
   code: string;
   page: BookingPage | null | undefined;
-  learner: { id: string; name: string } | null; // null until the learner is known
-  viewOnly: boolean;
+  learner: Learner | null; // null until the learner is known
   isGuardian: boolean;
   subject: string;
   grade: string;
   payerId: string | undefined;
   wallet: { state: BalanceState; reload: () => void };
   bankMain: boolean;
-  refresh: number; // changes after every booking and refusal: ask the times and the code uses again
+  refresh: number; // changes after every booking and refusal: ask the offer, the times and the code uses again
   onChanged: () => void;
 }
 
-interface Step { reference: string; size: number; lessons: PlanLesson[]; learner: { id: string; name: string }; subject: string; grade: string; total: number; promoLine: string | null; left: number }
+interface Step {
+  reference: string; lessons: PlanLesson[]; learner: Learner; subject: string; grade: string; from: string; total: number; promoLine: string | null;
+  request: PlanRequestView | null; // a custom package the tutor accepted
+}
 
 export interface MonthlyPlanParts {
+  mine: React.ReactNode; // the family's requests and plans, above the form
   fields: React.ReactNode; // inside the lesson card
   pay: React.ReactNode; // the card under it
-  screen: React.ReactNode | null; // the confirm step or "Booked": shown instead of the form
+  screen: React.ReactNode | null; // the confirm step, "Request sent" or "Booked": shown instead of the form
 }
 
 const DateList: React.FC<{ lessons: PlanLesson[] }> = ({ lessons }) => (
@@ -59,34 +67,42 @@ const DateList: React.FC<{ lessons: PlanLesson[] }> = ({ lessons }) => (
   </ol>
 );
 
-// A MONTHLY PLAN ON ONE TUTOR'S BOOKING PAGE (PM line 91, 28 Nov 2026): 4, 8 or 12 one-hour lessons within 4 weeks. The family picks the weekly day or days and
-// time, sees every date and the total, accepts the agreement, and ONE confirm books all of the lessons or none (confirm_lesson_plan). A hook, so that the
-// booking page keeps its learner, subject and grade whichever way the family books.
-export function useMonthlyPlan(a: Args): MonthlyPlanParts {
-  const sizes = a.page?.planSizes ?? [];
-  const [size, setSize] = useState(0);
-  const [slots, setSlots] = useState<PlanSlot[]>([]);
-  const sizesKey = sizes.join(',');
-  useEffect(() => {
-    if (sizes.length === 0 || sizes.includes(size)) return;
-    setSize(sizes[0]);
-    setSlots(emptySlots(sizes[0]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sizesKey, size]);
-  const chooseSize = (n: number) => {
-    setSize(n);
-    setSlots((old) => emptySlots(n).map((empty, i) => old[i] ?? empty));
-  };
+const Refusal: React.FC<{ text: string }> = ({ text }) => (
+  <div role="alert" data-booking-refusal className="w-full text-left bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 flex items-start gap-2">
+    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+    <span>{text}</span>
+  </div>
+);
 
-  const [times, setTimes] = useState<{ status: 'loading' } | { status: 'failed' } | { status: 'ok'; value: TutorTimes; at: Date }>({ status: 'loading' });
-  const [retry, setRetry] = useState(0);
+// MONTHLY PLANS ON ONE TUTOR'S BOOKING PAGE (PM lines 91 to 94 and 96, 28 Nov 2026). The packages the tutor has room for, a custom package the tutor must accept,
+// every date, the agreement with its choices, and ONE confirm that books all of the lessons or none (confirm_lesson_plan). A hook, so that the booking page
+// keeps its learner, subject and grade whichever way the family books.
+export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   const havePage = !!a.page;
+  const [retry, setRetry] = useState(0);
+  const [offer, setOffer] = useState<{ status: 'loading' } | { status: 'failed' } | { status: 'ok'; value: PlanOffer | null }>({ status: 'loading' });
+  useEffect(() => {
+    if (!a.enabled || !havePage) return;
+    let cancelled = false;
+    fetchPlanOffer(client, a.code)
+      .then((value) => !cancelled && setOffer({ status: 'ok', value }))
+      .catch((e) => {
+        console.error('tutor_plan_offer failed:', e);
+        if (!cancelled) setOffer({ status: 'failed' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [a.enabled, havePage, a.code, a.refresh, retry]);
+  const o = offer.status === 'ok' ? offer.value : null;
+
+  const [times, setTimes] = useState<{ status: 'loading' } | { status: 'failed' } | { status: 'ok'; value: TutorTimes }>({ status: 'loading' });
   useEffect(() => {
     if (!a.active || !havePage) return;
     let cancelled = false;
     setTimes({ status: 'loading' });
     fetchTutorTimes(client, a.code, 1, PLAN_DAYS_AHEAD)
-      .then((value) => !cancelled && setTimes({ status: 'ok', value, at: new Date() }))
+      .then((value) => !cancelled && setTimes({ status: 'ok', value }))
       .catch((e) => {
         console.error('tutor_page_times failed:', e);
         if (!cancelled) setTimes({ status: 'failed' });
@@ -97,52 +113,88 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   }, [a.active, havePage, a.code, a.refresh, retry]);
 
   const listRand = a.page ? walletPrice(a.page.price) : 0;
-  const quote = usePromoQuote(a.active, listRand, a.refresh);
+  const quote = usePromoQuote(a.enabled, listRand, a.refresh);
+
+  const [chosen, setChosen] = useState<PlanPackage | null>(null);
+  const [customCount, setCustomCount] = useState(0);
+  const [slots, setSlots] = useState<PlanSlot[]>([]);
+  const [own, setOwn] = useState<Record<string, string>>({});
+  const capacity = o?.capacity ?? 0;
+  // The first package of the list is chosen to begin with; a choice that is no longer offered is dropped.
+  const pack: PlanPackage | null = !o || capacity < 1 ? null : chosen === 'custom' || (chosen !== null && o.sizes.includes(chosen)) ? chosen : (o.sizes[0] ?? 'custom');
+  const size = pack === null ? 0 : pack === 'custom' ? Math.min(Math.max(customCount || Math.min(capacity, 2), 1), capacity) : pack;
+  const counts = useMemo(() => (o && size ? allocate(size, o.weeks) ?? [] : []), [o, size]);
+  const slotCount = counts.length ? Math.max(...counts) : 0;
+  const shownSlots = emptySlots(slotCount).map((empty, i) => slots[i] ?? empty);
   const days = times.status === 'ok' ? times.value.days : null;
-  const at = times.status === 'ok' ? times.at : null;
-  const weekdays = useMemo(() => (days && at ? planWeekdays(days, at) : []), [days, at]);
-  const lessons = days && at && size ? planLessons(slots, size, days, at, listRand, quote) : null;
+  const picks = o && days && counts.length ? buildPicks(counts, o.weeks, shownSlots, own, days) : [];
+  const lessons = picks.length ? planLessons(picks, listRand, quote) : null;
+  const clearPicks = () => {
+    setSlots([]);
+    setOwn({});
+  };
 
-  // Never keep a time that is no longer open all four weeks.
-  const [gone, setGone] = useState(false);
-  useEffect(() => {
-    if (!days || !at) return;
-    const stale = (s: PlanSlot) => s.weekday !== null && !!s.time && !slotTimes(days, s.weekday, at).some((t) => t.time === s.time && t.closed.length === 0);
-    if (!slots.some(stale)) return;
-    setSlots(slots.map((s) => (stale(s) ? { ...s, time: '' } : s)));
-    setGone(true);
-  }, [days, at, slots]);
+  const total = lessons ? planTotal(lessons) : totalFor(size, listRand, quote);
+  const learnerReady = !!a.learner;
+  const ready = learnerReady && !!a.subject && !!a.grade && !!lessons;
+  const enough = (sum: number) => a.wallet.state.status === 'ready' && sum > 0 && a.wallet.state.available >= sum;
 
-  const off = Math.min(discountedLessons(quote), size);
-  const total = lessons ? planTotal(lessons) : size * listRand - (quote ? off * (listRand - quote.payRand) : 0);
-  const promoLine = planPromoLine(quote, size);
-  const learnerReady = !a.viewOnly && (!a.isGuardian || !!a.learner);
-  const ready = learnerReady && !!a.learner && !!a.subject && !!a.grade && !!lessons;
-  const enough = a.wallet.state.status === 'ready' && total > 0 && a.wallet.state.available >= total;
-
-  const [addOpen, setAddOpen] = useState(false);
+  const [choices, setChoices] = useState<PlanChoices>(NO_CHOICES);
+  const visit = o?.contactAllowed === true;
+  const [addOpen, setAddOpen] = useState<number | null>(null); // the total to add credit for
   const [step, setStep] = useState<Step | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [error, setError] = useState<{ text: string; nothing: boolean } | null>(null);
   const [booked, setBooked] = useState<{ step: Step; result: PlanBooked } | null>(null);
+  const [asked, setAsked] = useState(false);
+  const askRef = useRef<{ key: string; reference: string }>({ key: '', reference: '' });
   useEffect(() => {
-    if (step || booked) window.scrollTo(0, 0);
-  }, [step, booked]);
+    if (step || booked || asked) window.scrollTo(0, 0);
+  }, [step, booked, asked]);
+  // What the family chose. A refusal belongs to it, and so does the reference of a custom request. (Not the dates worked out from it: they are asked again after
+  // a refusal, and the refusal must stay on the screen.)
+  const askKey = JSON.stringify([a.learner?.id, a.subject, a.grade, pack, size, slots, own, choices.mode, choices.place]);
+  useEffect(() => {
+    if (!step) setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askKey]);
 
   const review = () => {
-    if (!ready || !enough || !lessons || !a.learner || a.wallet.state.status !== 'ready') return;
+    if (!o || !ready || !lessons || !a.learner || !enough(total)) return;
     setError(null);
     setAccepted(false);
-    setStep({ reference: crypto.randomUUID(), size, lessons, learner: a.learner, subject: a.subject, grade: a.grade, total, promoLine, left: a.wallet.state.available - total });
+    setChoices(NO_CHOICES);
+    setStep({ reference: crypto.randomUUID(), lessons, learner: a.learner, subject: a.subject, grade: a.grade, from: o.from, total, promoLine: planPromoLine(quote, lessons.length), request: null });
   };
 
+  // A custom package the tutor accepted: the same confirm step, with the dates, the place and the learner as asked. Priced as of now.
+  const checkRequest = (r: PlanRequestView) => {
+    const priced = lessonsAt(r.starts, listRand, quote);
+    setError(null);
+    setAccepted(false);
+    setChoices({ ...NO_CHOICES, mode: r.mode, place: r.place ?? '' });
+    setStep({ reference: crypto.randomUUID(), lessons: priced, learner: { id: r.studentId, name: r.learner }, subject: r.subject, grade: r.grade, from: r.from, total: planTotal(priced), promoLine: planPromoLine(quote, priced.length), request: r });
+  };
+
+  // The step is re-priced if the code's answer arrives after it was opened.
+  const stepLessons = step?.request ? lessonsAt(step.request.starts, listRand, quote) : step?.lessons ?? [];
+  const stepTotal = step?.request ? planTotal(stepLessons) : step?.total ?? 0;
+  const stepPromo = step?.request ? planPromoLine(quote, stepLessons.length) : step?.promoLine ?? null;
+
+  const version = visit ? AGREEMENT_VERSIONS.visit : AGREEMENT_VERSIONS.online;
+  const chosenAll = !!step && choicesReady(choices, visit, a.isGuardian);
+  // The tutor's approval changed between asking and confirming: what was accepted can no longer be confirmed.
+  const changedSince = !!step?.request && visit !== !!step.request.mode;
+  const canConfirm = !!step && !changedSince && accepted && chosenAll && enough(stepTotal);
+
   const confirm = async () => {
-    if (!a.page || !step || !accepted || busyRef.current) return;
+    if (!a.page || !step || !canConfirm || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setError(null);
+    const sent: Step = { ...step, lessons: stepLessons, total: stepTotal, promoLine: stepPromo };
     try {
       const result = parsePlanBooked(await confirmLessonPlan({
         studentId: step.learner.id,
@@ -150,21 +202,53 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         gradeLevel: step.grade,
         tutorId: a.page.tutorId,
         levelId: a.page.levelId,
-        starts: step.lessons.map((l) => l.iso),
-        prices: step.lessons.map((l) => l.price),
+        from: step.from,
+        starts: sent.lessons.map((l) => l.iso),
+        prices: sent.lessons.map((l) => l.price),
         reference: step.reference,
-        agreementVersion: PLAN_AGREEMENT_VERSION,
-      }), step.size);
+        agreementVersion: version,
+        choices: choicesPayload(choices, visit, a.isGuardian),
+        request: step.request ? { id: step.request.id, enrollmentId: step.request.enrollmentId } : undefined,
+      }), sent.lessons.length);
       if (!result) throw new Error('no answer');
-      setBooked({ step, result });
+      setBooked({ step: sent, result });
       setStep(null);
-      setSlots(emptySlots(step.size));
-      setGone(false);
+      clearPicks();
       a.onChanged();
     } catch (e) {
       const refused = wasRefused(e);
       console.error('confirm_lesson_plan failed:', e);
-      setError(refused ? { text: planRefusalWords(e, a.page.firstName), nothing: true } : { text: WORDS.unknown(step.size), nothing: false });
+      setError(refused ? { text: planRefusalWords(e, a.page.firstName), nothing: true } : { text: WORDS.unknown(sent.lessons.length), nothing: false });
+      if (refused) a.onChanged();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const canAsk = ready && enough(total) && (!visit || whereReady(choices));
+  const ask = async () => {
+    if (!a.page || !o || !canAsk || !lessons || !a.learner || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    // the same reference while nothing changes, so a retry after a lost answer asks only once
+    if (askRef.current.key !== askKey) askRef.current = { key: askKey, reference: crypto.randomUUID() };
+    try {
+      await requestCustomPlan({
+        studentId: a.learner.id, subjectName: a.subject, gradeLevel: a.grade, tutorId: a.page.tutorId, levelId: a.page.levelId, from: o.from,
+        starts: lessons.map((l) => l.iso), price: total, reference: askRef.current.reference,
+        mode: visit ? choices.mode : null, place: visit && choices.mode === 'in_person' ? choices.place.trim() : null,
+      });
+      setAsked(true);
+      askRef.current = { key: '', reference: '' };
+      clearPicks();
+      setChoices(NO_CHOICES);
+      a.onChanged();
+    } catch (e) {
+      const refused = wasRefused(e);
+      console.error('request_custom_plan failed:', e);
+      setError(refused ? { text: planRefusalWords(e, a.page.firstName), nothing: true } : { text: WORDS.askUnknown, nothing: false });
       if (refused) a.onChanged();
     } finally {
       busyRef.current = false;
@@ -180,13 +264,30 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   };
 
   const name = a.page?.firstName ?? '';
+  const addCredit = a.payerId ? (
+    <AddMoneyModal
+      isOpen={addOpen !== null}
+      onClose={() => {
+        setAddOpen(null);
+        a.wallet.reload();
+      }}
+      payerId={a.payerId}
+      suggestedRand={a.wallet.state.status === 'ready' && addOpen !== null ? shortfall(addOpen, a.wallet.state.available) : null}
+      onChanged={a.wallet.reload}
+      preferOnline={a.bankMain}
+    />
+  ) : null;
+  const creditBox = (sum: number, count: number, promoLine: string | null) => (
+    <WalletPayBox price={sum} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(sum)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} booking planLessons={count} />
+  );
+
   let screen: React.ReactNode | null = null;
-  if (a.active && booked) {
+  if (booked) {
     const b = booked;
     screen = (
       <section className={`${LINK_CARD} space-y-3`} data-plan-booked role="status">
         <h2 className="text-xl font-extrabold flex items-center gap-2"><CheckCircle2 className="w-6 h-6 text-[#15803D]" aria-hidden="true" />{CONFIRM_COPY.booked}</h2>
-        <p className="text-sm text-slate-700">{WORDS.bookedMore(name, b.step.size)}</p>
+        <p className="text-sm text-slate-700">{WORDS.bookedMore(name, b.step.lessons.length)}</p>
         <DateList lessons={b.step.lessons} />
         <Rows rows={[
           [CONFIRM_COPY.learner, b.step.learner.name], [CONFIRM_COPY.subject, b.step.subject], [CONFIRM_COPY.paid, rand0(b.result.paidRand)],
@@ -197,19 +298,31 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <button type="button" onClick={() => setBooked(null)} className={OUTLINE_BUTTON}>{WORDS.another}</button>
       </section>
     );
-  } else if (a.active && step) {
+  } else if (asked) {
+    screen = (
+      <section className={`${LINK_CARD} space-y-3`} data-plan-asked role="status">
+        <h2 className="text-xl font-extrabold flex items-center gap-2"><CheckCircle2 className="w-6 h-6 text-[#15803D]" aria-hidden="true" />{WORDS.asked}</h2>
+        <p className="text-sm text-slate-700">{WORDS.askedMore(name)}</p>
+        <button type="button" onClick={() => setAsked(false)} className={LINK_BUTTON}>{`Back to ${name}'s page`}</button>
+      </section>
+    );
+  } else if (step) {
+    const count = stepLessons.length;
     screen = (
       <>
         <section className={`${LINK_CARD} space-y-3`} data-plan-confirm>
           <h2 className="text-base font-extrabold">{WORDS.heading}</h2>
           <Rows rows={[
             [CONFIRM_COPY.tutor, name], [CONFIRM_COPY.learner, step.learner.name], [CONFIRM_COPY.subject, step.subject], [CONFIRM_COPY.grade, step.grade],
-            [WORDS.lessons, String(step.size)],
+            [WORDS.lessons, String(count)],
           ]} />
           <h3 className="text-xs font-bold text-slate-600">{WORDS.datesInZone}</h3>
-          <DateList lessons={step.lessons} />
-          <Rows rows={[[WORDS.totalLabel, rand0(step.total)], [WORDS.left, rand0(step.left)]]} />
-          {step.promoLine && <p data-promo-applied className="text-xs font-extrabold text-[#15803D]">{step.promoLine}</p>}
+          <DateList lessons={stepLessons} />
+          <Rows rows={[
+            [WORDS.totalLabel, rand0(stepTotal)],
+            ...(a.wallet.state.status === 'ready' && enough(stepTotal) ? [[WORDS.left, rand0(a.wallet.state.available - stepTotal)] as [string, string]] : []),
+          ]} />
+          {stepPromo && <p data-promo-applied className="text-xs font-extrabold text-[#15803D]">{stepPromo}</p>}
           <div className="text-xs text-slate-700 border-t border-slate-200 pt-2" data-cancel-rule>
             <span className="font-bold">{CONFIRM_COPY.cancelHeading}: </span>{CONFIRM_COPY.cancelSelf} {CONFIRM_COPY.cancelTutor}
           </div>
@@ -217,125 +330,98 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <section className={`${LINK_CARD} space-y-3`} data-plan-agreement>
           <h2 className="text-base font-extrabold">{WORDS.agreement}</h2>
           <p className="text-xs text-slate-600">{WORDS.between(name)}{a.isGuardian ? '' : ` ${WORDS.forYourself}`}</p>
-          <ol className="list-decimal pl-5 space-y-2 text-xs leading-relaxed text-slate-800">
-            {planAgreement(listRand).map((p) => (
-              <li key={p.title}><span className="font-bold">{p.title}</span> {p.text}</li>
-            ))}
-          </ol>
+          {changedSince && <p role="alert" className="text-xs font-semibold text-rose-700" data-plan-changed>{WORDS.changedSince(name)}</p>}
+          {visit && (step.request
+            ? (
+              <div className="text-sm" data-plan-where-fixed>
+                <p className="font-extrabold">{WORDS.where}</p>
+                <p>{WORDS.planWhere(step.request.mode, step.request.place)}</p>
+                {step.request.mode === 'in_person' && <p className="text-xs text-slate-700 mt-1">{WORDS.travel(name)} {WORDS.adultThere}</p>}
+              </div>
+            )
+            : <PlanWhere name={name} choices={choices} onChange={setChoices} disabled={busy} />)}
+          <PlanAgreementText listRand={listRand} visit={visit} guardian={a.isGuardian} choices={choices} onChange={setChoices} disabled={busy} />
           <label className="flex items-start gap-3 text-sm font-bold bg-[#FAF7F2] border border-slate-200 rounded-xl px-3 py-3 cursor-pointer">
             <input type="checkbox" checked={accepted} disabled={busy} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#15803D] shrink-0" />
             {WORDS.accept}
           </label>
-          {error && (
-            <div role="alert" data-booking-refusal className="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{error.text}{error.nothing ? ` ${CONFIRM_COPY.nothing}` : ''}</span>
-            </div>
-          )}
-          {!accepted && <p className="text-xs font-semibold text-slate-700" data-tick-first>{WORDS.tickFirst}</p>}
-          <button type="button" onClick={() => void confirm()} disabled={busy || !accepted} className={LINK_BUTTON}>
-            {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CONFIRM_COPY.confirming}</span> : WORDS.confirm(step.size)}
+          {error && <Refusal text={`${error.text}${error.nothing ? ` ${CONFIRM_COPY.nothing}` : ''}`} />}
+          {!enough(stepTotal) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal, count, null)}</div>}
+          {(!accepted || !chosenAll) && <p className="text-xs font-semibold text-slate-700" data-tick-first>{visit ? WORDS.chooseAll : WORDS.tickFirst}</p>}
+          <button type="button" onClick={() => void confirm()} disabled={busy || !canConfirm} className={LINK_BUTTON}>
+            {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CONFIRM_COPY.confirming}</span> : WORDS.confirm(count)}
           </button>
           <button type="button" onClick={change} disabled={busy} className={OUTLINE_BUTTON}>{CONFIRM_COPY.change}</button>
         </section>
+        {addCredit}
       </>
     );
   }
 
+  const loading = <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{WORDS.loading}</p>;
+  const outOfDate = !!o && !!o.agreementVersion && o.agreementVersion !== version;
   const fields = !a.active || !a.page ? null : (
     <div className="space-y-4" data-plan-fields>
       <p className="text-sm text-slate-700">{WORDS.intro(name)}</p>
-      <fieldset>
-        <legend className={LINK_LABEL}>{WORDS.size}</legend>
-        <div className="flex flex-wrap gap-2">
-          {sizes.map((n) => (
-            <button key={n} type="button" aria-pressed={size === n} onClick={() => chooseSize(n)} className={choice(size === n)}>
-              <span className="block">{WORDS.sizeButton(n)}</span>
-              <span className={`block text-xs font-semibold ${size === n ? 'text-slate-200' : 'text-slate-600'}`}>{WORDS.perWeek(n)}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
       {a.page.hours && <p data-tutor-hours className="text-xs font-semibold">{`${name}'s working hours (South African time): ${a.page.hours}.`}</p>}
-      {times.status === 'loading' ? (
-        <p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{WORDS.loading}</p>
-      ) : times.status === 'failed' ? (
+      {offer.status === 'failed' || times.status === 'failed' ? (
         <div role="alert">
           <p className="text-xs font-semibold text-rose-700 mb-2">{WORDS.timesFailed}</p>
-          <button type="button" onClick={() => setRetry((n) => n + 1)} className={choice(false)}>Try again</button>
+          <button type="button" onClick={() => setRetry((n) => n + 1)} className={smallButton}>Try again</button>
         </div>
-      ) : weekdays.length < slots.length ? (
-        <p className="text-sm text-slate-700" data-plan-no-days>{weekdays.length === 0 ? WORDS.noDays(name) : WORDS.tooFewDays(name, weekdays.length)}</p>
+      ) : offer.status === 'loading' || times.status === 'loading' ? loading : !o?.on ? (
+        <p className="text-sm text-slate-700" data-plan-not-on>{WORDS.notOn(name)}</p>
+      ) : capacity < 1 || pack === null ? (
+        <p className="text-sm text-slate-700" data-plan-no-room>{WORDS.noRoom(name)}</p>
       ) : (
-        slots.map((slot, i) => {
-          const options = slot.weekday === null || !days || !at ? [] : slotTimes(days, slot.weekday, at);
-          const set = (next: PlanSlot) => {
-            setGone(false);
-            setSlots(slots.map((s, j) => (j === i ? next : s)));
-          };
-          return (
-            <fieldset key={i} data-plan-slot={i + 1}>
-              <legend className="text-sm font-extrabold mb-1.5">{WORDS.slot(i + 1, slots.length)}</legend>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={LINK_LABEL} htmlFor={`planDay${i}`}>{WORDS.day}</label>
-                  <select id={`planDay${i}`} value={slot.weekday ?? ''} onChange={(e) => set({ weekday: e.target.value === '' ? null : Number(e.target.value), time: '' })} className={LINK_INPUT}>
-                    <option value="">{WORDS.chooseDay}</option>
-                    {weekdays.map((w) => <option key={w} value={w} disabled={slots.some((s, j) => j !== i && s.weekday === w)}>{WEEKDAY_NAMES[w]}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LINK_LABEL} htmlFor={`planTime${i}`}>{WORDS.time}</label>
-                  <select id={`planTime${i}`} value={slot.time} onChange={(e) => set({ ...slot, time: e.target.value })} disabled={slot.weekday === null} className={`${LINK_INPUT} disabled:opacity-60`}>
-                    <option value="">{WORDS.chooseTime}</option>
-                    {options.map((t) => <option key={t.time} value={t.time} disabled={t.closed.length > 0}>{t.closed.length === 0 ? t.time : `${t.time}, ${WORDS.closed(t.closed)}`}</option>)}
-                  </select>
-                </div>
-              </div>
-            </fieldset>
-          );
-        })
+        <>
+          <PackageList name={name} sizes={o.sizes} weeks={o.weeks} chosen={pack} listRand={listRand} quote={quote} onChoose={(p) => { setChosen(p); clearPicks(); }} />
+          {pack === 'custom' && (
+            <div>
+              <label className={LINK_LABEL} htmlFor="planCount">{WORDS.count}</label>
+              <select id="planCount" value={size} onChange={(e) => { setCustomCount(Number(e.target.value)); setOwn({}); }} className={LINK_INPUT}>
+                {Array.from({ length: capacity }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{WORDS.packageRow(n)}</option>)}
+              </select>
+            </div>
+          )}
+          {days && (
+            <PlanDates counts={counts} weeks={o.weeks} days={days} slots={shownSlots} picks={picks}
+              onSlot={(i, slot) => {
+                setSlots(shownSlots.map((s, j) => (j === i ? slot : s)));
+                // the weekly choice applies again to that lesson of every week
+                setOwn(Object.fromEntries(Object.entries(own).filter(([id]) => !id.endsWith(`-${i}`))));
+              }}
+              onLesson={(id, key) => setOwn(key ? { ...own, [id]: key } : Object.fromEntries(Object.entries(own).filter(([k]) => k !== id)))} />
+          )}
+          {pack === 'custom' && visit && <PlanWhere name={name} choices={choices} onChange={setChoices} disabled={busy} />}
+          <p className="text-xs text-slate-600" data-wait-note>{pack === 'custom' ? WORDS.customNote(name) : WORDS.note(name)}</p>
+        </>
       )}
-      {gone && <p role="alert" className="text-xs font-semibold text-rose-700" data-plan-gone>{WORDS.gone}</p>}
-      {lessons && (
-        <div>
-          <h3 className="text-sm font-extrabold mb-1.5">{WORDS.dates}</h3>
-          <DateList lessons={lessons} />
-        </div>
-      )}
-      <p className="text-xs text-slate-600" data-wait-note>{WORDS.note(name)}</p>
     </div>
   );
 
-  const pay = !a.active || !a.page ? null : (
+  const pay = !a.active || !a.page || !o?.on || pack === null ? null : (
     <>
       <section className={`${LINK_CARD} flex flex-col items-center text-center`} data-pay-card data-plan-pay>
         <p className="text-sm font-bold mb-1" data-plan-total>{WORDS.total(size, name, total)}</p>
         <p className="text-xs text-slate-600 mb-4">{WORDS.each(listRand)}</p>
-        {!learnerReady && !a.viewOnly && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
+        {!learnerReady && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
         {learnerReady && !(a.subject && a.grade && lessons) && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-lesson>{WORDS.chooseFirst}</p>}
-        {!a.viewOnly && size > 0 && (
-          <div data-wallet-main className="w-full flex flex-col items-center">
-            <WalletPayBox price={total} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(true)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} booking planLessons={size} />
-            {enough && <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>}
-          </div>
-        )}
+        {pack === 'custom' && visit && ready && !whereReady(choices) && <p className="text-xs font-semibold text-slate-700 mb-3">{WORDS.chooseWhere}</p>}
+        <div data-wallet-main className="w-full flex flex-col items-center">
+          {creditBox(total, size, planPromoLine(quote, size))}
+          {error && <div className="mb-3 w-full"><Refusal text={`${error.text}${error.nothing ? ' Nothing was sent, booked or charged.' : ''}`} /></div>}
+          {outOfDate && <p role="alert" className="text-xs font-semibold text-rose-700 mb-3">The plan agreement has changed. Reload this page.</p>}
+          {enough(total) && !outOfDate && (pack === 'custom'
+            ? <button type="button" onClick={() => void ask()} disabled={busy || !canAsk} className={LINK_BUTTON}>{busy ? WORDS.asking : WORDS.ask(name)}</button>
+            : <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>)}
+        </div>
       </section>
-      {a.payerId && (
-        <AddMoneyModal
-          isOpen={addOpen}
-          onClose={() => {
-            setAddOpen(false);
-            a.wallet.reload();
-          }}
-          payerId={a.payerId}
-          suggestedRand={a.wallet.state.status === 'ready' ? shortfall(total, a.wallet.state.available) : null}
-          onChanged={a.wallet.reload}
-          preferOnline={a.bankMain}
-        />
-      )}
+      {addCredit}
     </>
   );
 
-  return { fields, pay, screen };
+  const mine = a.enabled && o ? <PlanMine name={name} offer={o} onCheck={checkRequest} onChanged={a.onChanged} /> : null;
+
+  return { mine, fields, pay, screen: a.enabled ? screen : null };
 }

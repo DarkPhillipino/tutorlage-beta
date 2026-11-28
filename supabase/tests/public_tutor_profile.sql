@@ -79,7 +79,7 @@ begin
     j := public.public_tutor_page(lower(ca));
     r := r || pg_temp.chk('C1', 'the code is read in any case and gives the page', (j is not null)::text, 'true');
     r := r || pg_temp.chk('C2', 'the first name only', j ->> 'first_name', 'Tessa');
-    r := r || pg_temp.chk('C3', 'the fixed set of keys, nothing else', (select string_agg(k, ',' order by k) from jsonb_object_keys(j) k), 'basis,books_on_confirm,code,currency,discount,first_name,hours,level_id,level_name,photo,plan_sizes,price,subjects,taking_requests,tier_line');
+    r := r || pg_temp.chk('C3', 'the fixed set of keys, nothing else', (select string_agg(k, ',' order by k) from jsonb_object_keys(j) k), 'basis,books_on_confirm,code,currency,discount,first_name,hours,level_id,level_name,photo,plans,price,subjects,taking_requests,tier_line');
     r := r || pg_temp.chk('C4', 'no surname, e-mail address or learner anywhere in the answer', (j::text ilike '%surnamesson%' or j::text ilike '%example.invalid%' or j::text ilike '%' || lrn::text || '%' or j::text ilike '%' || ta::text || '%')::text, 'false');
     r := r || pg_temp.chk('C5', 'only the VERIFIED subject, with its grades', (select string_agg((s ->> 'subject') || ' ' || (s ->> 'min_grade') || '-' || (s ->> 'max_grade'), ',') from jsonb_array_elements(j -> 'subjects') s), 'Mathematics Grade 8-Grade 12');
     r := r || pg_temp.chk('C6', 'the level and its price are the same as the Prices page reads', (j ->> 'level_id') || ' ' || (j ->> 'level_name') || ' ' || (j ->> 'price') || ' ' || (j ->> 'currency'),

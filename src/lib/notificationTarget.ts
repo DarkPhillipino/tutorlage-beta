@@ -20,6 +20,8 @@ const TEACH_TYPES = new Set([
   'tier_freeze',
   'public_page_live',
   'weekly_post_ready',
+  // A custom package asked for, cancelled, or a parent's change of the contact choice (monthly plans, 28 Nov 2026): answered under Teach.
+  'plan_request',
 ]);
 const TERMS_TYPES = new Set(['terms_updated']);
 

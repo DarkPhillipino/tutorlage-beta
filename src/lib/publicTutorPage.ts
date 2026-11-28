@@ -31,8 +31,8 @@ export interface PublicTutorPage {
   takingRequests: boolean;
   // The tutor has accepted the new Terms: a booking from this page is confirmed without the tutor accepting, 24 hours ahead (PM line 81 C).
   booksOnConfirm: boolean;
-  // The monthly plan sizes a family can book now (4, 8, 12 lessons over 4 weeks); empty = no plans (PM line 91, 28 Nov 2026).
-  planSizes: number[];
+  // The tutor offers monthly plans (PM lines 91 to 96, 28 Nov 2026). The sizes follow the tutor's room and are asked on the booking page.
+  plans: boolean;
   // Her approved photo as a small JPEG data address, or null (no photo, or not yet approved: the database answers it only for an approved photo on a page that is on).
   photo: string | null;
 }
@@ -61,7 +61,7 @@ export const PUBLIC_PAGE_COPY = {
   subtitle: 'Tutor on Tutorlage',
   credentialHeading: 'Credential on record',
   recordHeading: (name: string) => `${name} reached this level with:`,
-  plans: (name: string, sizes: number[]) => `Monthly plans: ${sizesInWords(sizes)} one-hour lessons with ${name} over 4 weeks, on the same days and times.`,
+  plans: (name: string) => `Monthly plans: book 4 weeks of lessons with ${name} at once, or ask for a custom package, as far as ${name}'s free times allow.`,
   // On the tutor's own Teach screen
   cardTitle: 'Your public page',
   cardOff: 'Switched off. Nobody can open your page.',
@@ -75,16 +75,6 @@ export const PUBLIC_PAGE_COPY = {
   copied: 'Link copied',
   cantYet: 'Your page can be switched on once you are approved and have your code.',
 } as const;
-
-// What the database answered for the monthly plan sizes a tutor offers: only 4, 8 and 12, once each, smallest first.
-export const PLAN_SIZES = [4, 8, 12] as const;
-export function parsePlanSizes(v: unknown): number[] {
-  return Array.isArray(v) ? PLAN_SIZES.filter((n) => v.includes(n)) : [];
-}
-// "4", "4 or 8", "4, 8 or 12"
-export function sizesInWords(sizes: number[]): string {
-  return sizes.length <= 1 ? sizes.join('') : `${sizes.slice(0, -1).join(', ')} or ${sizes[sizes.length - 1]}`;
-}
 
 const whole = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -179,7 +169,7 @@ export function parsePublicPage(data: unknown): PublicTutorPage | null {
     hours: typeof d.hours === 'string' && d.hours !== '' ? d.hours : null,
     takingRequests: d.taking_requests === true,
     booksOnConfirm: d.books_on_confirm === true,
-    planSizes: d.books_on_confirm === true ? parsePlanSizes(d.plan_sizes) : [],
+    plans: d.books_on_confirm === true && d.plans === true,
     photo: safePhoto(d.photo),
   };
 }
