@@ -39,7 +39,7 @@ begin
   update profiles set created_at = now() - interval '60 days', promo_code_id = null where id in (pa, ln, po, np);
   update tutor_profiles set is_verified = true, current_tier_id = 2, current_sub_tier_id = '2C', credential_floor_sub_tier_id = null, institution_id = null where id in (ta, tb);
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status, issued_on)
-    select x, 'police_clearance', 'fixture/p-' || x, 'verified', (now() - interval '8 months')::date from unnest(array[ta, tb]) x;
+    select x, 'police_clearance', 'fixture/p-' || x, 'verified', (now() - interval '11 months')::date from unnest(array[ta, tb]) x;
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
     select x, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified' from unnest(array[ta, tb]) x;
   -- all day, except the weekday five days from now (10:00 to 12:00 only)
@@ -112,8 +112,8 @@ begin
   t := pg_temp.book(ln, ln, ta, e_ln, pg_temp.at_sa(3, '10:30'), 280);
   r := r || pg_temp.chk('23 an overlapping time too', (t like '%available at that time%')::text || ' ' || pg_temp.state(ln), 'true 5000/0 req 0 les 0');
   update profiles set promo_code_id = (select id from promo_codes where owner_tutor_id = ta limit 1), created_at = now() where id = ln;
-  t := pg_temp.book(ln, ln, ta, e_ln, pg_temp.at_sa(3, '14:00'), 252);
-  r := r || pg_temp.chk('24 a code family pays the discounted price; the tutor''s pay is unchanged', coalesce((case when t like 'ERR%' then null else t::jsonb end) ->> 'paid_rand', t) || ' ' || pg_temp.state(ln) || ' ' || (select (count(distinct tutor_payout_amount))::text from sessions where tutor_id = ta), '252 4748/0 req 1 les 1 1');
+  t := pg_temp.book(ln, ln, ta, e_ln, pg_temp.at_sa(3, '14:00'), 238);
+  r := r || pg_temp.chk('24 a code family pays the discounted price; the tutor''s pay is unchanged', coalesce((case when t like 'ERR%' then null else t::jsonb end) ->> 'paid_rand', t) || ' ' || pg_temp.state(ln) || ' ' || (select (count(distinct tutor_payout_amount))::text from sessions where tutor_id = ta), '238 4762/0 req 1 les 1 1');
   t := pg_temp.run_as(pa, format('select public.cancel_session(%L, null)::text', s));
   r := r || pg_temp.chk('25 the family cancels as today: credit back', (t not like 'ERR%')::text || ' ' || pg_temp.state(pa), 'true 5000/0 req 1 les 0');
   select id into s from sessions where booked_by_profile_id = ln and status = 'scheduled';

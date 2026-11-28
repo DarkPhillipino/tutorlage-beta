@@ -3,8 +3,8 @@
 -- ONE statement. It makes made-up people (example.invalid), a made-up school, the subject "Zorology" and codes starting ZZ, acts as them, and ends with an error on purpose,
 -- which rolls EVERYTHING back (nothing is kept, nothing is sent). The verdict is the END of the error text: "RESULT tutor bonus: N of 45 checks ran, M FAIL" then "FAILING: <names>".
 -- It reproduces the PM's costing table (10 Nov, plan section 11) in one family's six lessons: 2C, 3A and 4D with the code (lessons 1 to 3), then at full price (lessons 4 to 6):
---   list R280 / R400 / R1,200; the family pays R252 / R360 / R1,080 then the list price; the tutor's pay never changes (R207 / R308 / R1,044); the bonus is 5 percent of LIST
---   (R14 / R20 / R60) trimmed so Tutorlage keeps at least R15 (4D lesson 3: R21, not R60); Tutorlage keeps R31 / R32 / R15, then R59 / R72 / R96 after the bonus.
+--   list R280 / R400 / R1,200; the family pays R238 / R340 / R1,020 then the list price (default code, 15 percent since 26 Nov 2026); the tutor's pay never changes (R207 / R308 / R1,044); the bonus is 5 percent of LIST
+--   (R14 / R20 / R60) trimmed so Tutorlage keeps at least R15 (3A lesson 2: R17, not R20; 4D lesson 3: nothing, because Tutorlage is already R24 short on that lesson); Tutorlage keeps R17 / R15 / minus R24, then R59 / R72 / R96 after the bonus.
 -- Real data cannot change a result: the people, codes and sessions are new rows. The only reads of real rows are "no verified tutor is left without a code" and the wallet balance
 -- check (which looks for fixture ids). T13 reads the shipped settings first: if the CEO has already changed one, T13 says so (that is the setting, not a bug).
 do $$
@@ -164,9 +164,9 @@ begin
 
   -- ---- P-5: the personal code -----------------------------------------------------------------------------------------------------------------------------------------------------------
   select id into k_o from promo_codes where owner_tutor_id = v_o;
-  r := r || pg_temp.chk('T01', 'approval made one personal code for the tutor from their first name: 10 percent, 3 lessons, active, owned, and NOT a "referring tutor" (the first offer stays off)',
+  r := r || pg_temp.chk('T01', 'approval made one personal code for the tutor from their first name: 15 percent, 3 lessons, active, owned, and NOT a "referring tutor" (the first offer stays off)',
     (select count(*) || ' ' || coalesce(min(code), '-') || ' ' || coalesce(bool_and(active)::text, '-') || ' ' || coalesce(min(percent_off)::text, '-') || ' ' || coalesce(min(uses_per_account)::text, '-') || ' ' || coalesce(min(referring_tutor_id::text), 'none')
-       from promo_codes where owner_tutor_id = v_o), '1 ZZOLO true 10 3 none');
+       from promo_codes where owner_tutor_id = v_o), '1 ZZOLO true 15 3 none');
   r := r || pg_temp.chk('T02', 'its label names the tutor', (select (label like 'Tutor: %')::text from promo_codes where owner_tutor_id = v_o), 'true');
   r := r || pg_temp.chk('T03', 'a second tutor with the same first name gets the numbered code', (select code from promo_codes where owner_tutor_id = v_o2), 'ZZOLO1');
   begin
@@ -254,8 +254,8 @@ begin
   perform pg_temp.top(p3, 1000);
   perform pg_temp.top(p4, 1000);
   perform pg_temp.top(p6, 1000);
-  r := r || pg_temp.chk('T11', 'the family that signed up with the code (lower case, as from the link) is attached to the owner''s personal code, and the public check of the code says 10 percent for 3 lessons',
-    (select (promo_code_id = k_o)::text from profiles where id = p1) || ' / ' || pg_temp.run_as(null, $q$select concat_ws('/', x->>'valid', x->>'percent', x->>'lessons') from (select public.check_promo_code('zzolo') as x) s$q$), 'true / true/10/3');
+  r := r || pg_temp.chk('T11', 'the family that signed up with the code (lower case, as from the link) is attached to the owner''s personal code, and the public check of the code says 15 percent for 3 lessons',
+    (select (promo_code_id = k_o)::text from profiles where id = p1) || ' / ' || pg_temp.run_as(null, $q$select concat_ws('/', x->>'valid', x->>'percent', x->>'lessons') from (select public.check_promo_code('zzolo') as x) s$q$), 'true / true/15/3');
   r := r || pg_temp.chk('T12', 'the tutor sees their own code and the number of families that came with it (three); a parent sees no code',
     pg_temp.run_as(v_o, $q$select concat_ws(' ', x->>'has_code', x->>'code', x->>'families') from (select public.my_tutor_code() as x) s$q$) || ' / '
     || pg_temp.run_as(p2, $q$select (public.my_tutor_code())->>'has_code'$q$), 'true ZZOLO 3 / false');
@@ -264,72 +264,72 @@ begin
   q0 := pg_temp.lesson(p6, c6, e6, 280, '2C', 2, v_t);
   s_0 := pg_temp.sess(q0);
   perform pg_temp.done(s_0);
-  r := r || pg_temp.chk('T20', 'switch OFF: a family that came with the code takes a 2C lesson: R252, the tutor R207 as always, NO bonus row and nothing in the owner''s wallet',
-    pg_temp.money(q0) || ' / ' || pg_temp.bonus(s_0) || ' / owner ' || pg_temp.wb(v_o) || ' / teacher ' || pg_temp.wb(v_t), '252/207/45/28/73 / none / owner 0/0 / teacher 207/0');
+  r := r || pg_temp.chk('T20', 'switch OFF: a family that came with the code takes a 2C lesson: R238, the tutor R207 as always, NO bonus row and nothing in the owner''s wallet',
+    pg_temp.money(q0) || ' / ' || pg_temp.bonus(s_0) || ' / owner ' || pg_temp.wb(v_o) || ' / teacher ' || pg_temp.wb(v_t), '238/207/31/42/73 / none / owner 0/0 / teacher 207/0');
 
   -- ---- switch ON: the costing table, lesson by lesson (the main family) ---------------------------------------------------------------------------------------------------------------
   perform pg_temp.setting('tutor_bonus_enabled', 'true');
   q1 := pg_temp.lesson(p1, c1, e1, 280, '2C', 2, v_t);  s_1 := pg_temp.sess(q1);  perform pg_temp.done(s_1);
-  r := r || pg_temp.chk('T21', '2C lesson 1 (with the code): family R252, tutor R207, Tutorlage keeps R45; the bonus is 5 percent of R280 = R14, so Tutorlage keeps R31',
-    pg_temp.money(q1) || ' / ' || pg_temp.bonus(s_1) || ' / owner ' || pg_temp.wb(v_o), '252/207/45/28/73 / 14/14/false/31 / owner 14/0');
+  r := r || pg_temp.chk('T21', '2C lesson 1 (with the code): family R238, tutor R207, Tutorlage keeps R31; the bonus is 5 percent of R280 = R14, so Tutorlage keeps R17',
+    pg_temp.money(q1) || ' / ' || pg_temp.bonus(s_1) || ' / owner ' || pg_temp.wb(v_o), '238/207/31/42/73 / 14/14/false/17 / owner 14/0');
   r := r || pg_temp.chk('T27', 'the bonus is one wallet line on the owner (session_credit, "Referral bonus...", no session or family named) and one notification',
     coalesce((select kind || ' ' || available_delta || ' ' || (note like 'Referral bonus%') || ' ' || (session_id is null and request_id is null) from wallet_ledger where idempotency_key = 'bonus:' || s_1), 'no line') || ' / ' || pg_temp.nn(v_o, 'wallet_tutor_bonus', 'R14 was added%'),
     'session_credit 14 true true / 1');
   q2 := pg_temp.lesson(p1, c1, e1, 400, '3A', 3, v_t);  s_2 := pg_temp.sess(q2);  perform pg_temp.done(s_2);
-  r := r || pg_temp.chk('T22', '3A lesson 2: family R360, tutor R308, Tutorlage keeps R52; bonus R20, Tutorlage keeps R32',
-    pg_temp.money(q2) || ' / ' || pg_temp.bonus(s_2) || ' / owner ' || pg_temp.wb(v_o), '360/308/52/40/92 / 20/20/false/32 / owner 34/0');
+  r := r || pg_temp.chk('T22', '3A lesson 2: family R340, tutor R308, Tutorlage keeps R32; R20 is wanted but only R17 is paid so Tutorlage keeps R15',
+    pg_temp.money(q2) || ' / ' || pg_temp.bonus(s_2) || ' / owner ' || pg_temp.wb(v_o), '340/308/32/60/92 / 20/17/true/15 / owner 31/0');
   q3 := pg_temp.lesson(p1, c1, e1, 1200, '4D', 4, v_t);  s_3 := pg_temp.sess(q3);  perform pg_temp.done(s_3);
-  r := r || pg_temp.chk('T23', '4D lesson 3, THE FLOOR CASE: family R1,080 (the 10 percent is honoured), tutor R1,044, Tutorlage keeps R36; R60 is wanted but only R21 is paid so Tutorlage keeps R15',
-    pg_temp.money(q3) || ' / ' || pg_temp.bonus(s_3) || ' / owner ' || pg_temp.wb(v_o), '1080/1044/36/120/156 / 60/21/true/15 / owner 55/0');
+  r := r || pg_temp.chk('T23', '4D lesson 3, THE FLOOR CASE: family R1,020 (the 15 percent is honoured), tutor R1,044, Tutorlage is R24 short on the lesson; R60 is wanted and nothing is paid',
+    pg_temp.money(q3) || ' / ' || pg_temp.bonus(s_3) || ' / owner ' || pg_temp.wb(v_o), '1020/1044/-24/180/156 / 60/0/true/-24 / owner 31/0');
   q4 := pg_temp.lesson(p1, c1, e1, 280, '2C', 2, v_t);  s_4 := pg_temp.sess(q4);  perform pg_temp.done(s_4);
   r := r || pg_temp.chk('T24', '2C lesson 4 (the discount is used up): family R280, tutor R207, Tutorlage keeps R73; bonus R14, Tutorlage keeps R59',
-    pg_temp.money(q4) || ' / ' || pg_temp.bonus(s_4) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / 14/14/false/59 / owner 69/0');
+    pg_temp.money(q4) || ' / ' || pg_temp.bonus(s_4) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / 14/14/false/59 / owner 45/0');
   q5 := pg_temp.lesson(p1, c1, e1, 400, '3A', 3, v_t);  s_5 := pg_temp.sess(q5);  perform pg_temp.done(s_5);
   r := r || pg_temp.chk('T25', '3A lesson 5: family R400, tutor R308, Tutorlage keeps R92; bonus R20, Tutorlage keeps R72',
-    pg_temp.money(q5) || ' / ' || pg_temp.bonus(s_5) || ' / owner ' || pg_temp.wb(v_o), '400/308/92/0/92 / 20/20/false/72 / owner 89/0');
+    pg_temp.money(q5) || ' / ' || pg_temp.bonus(s_5) || ' / owner ' || pg_temp.wb(v_o), '400/308/92/0/92 / 20/20/false/72 / owner 65/0');
   q6 := pg_temp.lesson(p1, c1, e1, 1200, '4D', 4, v_t);  s_6 := pg_temp.sess(q6);  perform pg_temp.done(s_6);
   r := r || pg_temp.chk('T26', '4D lesson 6: family R1,200, tutor R1,044, Tutorlage keeps R156; the full bonus R60 (no trim), Tutorlage keeps R96',
-    pg_temp.money(q6) || ' / ' || pg_temp.bonus(s_6) || ' / owner ' || pg_temp.wb(v_o), '1200/1044/156/0/156 / 60/60/false/96 / owner 149/0');
+    pg_temp.money(q6) || ' / ' || pg_temp.bonus(s_6) || ' / owner ' || pg_temp.wb(v_o), '1200/1044/156/0/156 / 60/60/false/96 / owner 125/0');
   r := r || pg_temp.chk('T28', 'the teacher was paid exactly as without any code or bonus: R207 + 207+308+1044+207+308+1044', pg_temp.wb(v_t), '3325/0');
-  r := r || pg_temp.chk('T29', 'the owner reads their own six bonus lines but not the bonus table (it holds the family); a finance admin reads the table',
+  r := r || pg_temp.chk('T29', 'the owner reads their own five bonus lines (lesson 3 paid nothing) but not the bonus table (it holds the family); a finance admin reads the table',
     pg_temp.run_as(v_o, $q$select count(*)::text from public.wallet_ledger where note like 'Referral bonus%'$q$) || ' ' || pg_temp.run_as(v_o, 'select count(*)::text from public.tutor_bonuses') || ' '
-    || (pg_temp.run_as(a_fin, 'select count(*)::text from public.tutor_bonuses')::int = (select count(*) from tutor_bonuses))::text, '6 0 true');
+    || (pg_temp.run_as(a_fin, 'select count(*)::text from public.tutor_bonuses')::int = (select count(*) from tutor_bonuses))::text, '5 0 true');
   t := public.tutor_bonus_pay(s_1)::text;
   r := r || pg_temp.chk('T30', 'paying again for the same lesson pays nothing: one row, one wallet line', t || ' / ' || (select count(*) from tutor_bonuses where session_id = s_1) || ' / ' || (select count(*) from wallet_ledger where idempotency_key = 'bonus:' || s_1), '0 / 1 / 1');
 
   -- ---- a refund after the lesson, with "take back from the tutor": the bonus shrinks by the same share ----------------------------------------------------------------------------------
   t := pg_temp.run_as(a_fin, format($q$select public.admin_refund_to_wallet(%L, 280, 'test refund', true, %L)::text$q$, s_4, gen_random_uuid()));
-  r := r || pg_temp.chk('T31', 'a full refund of lesson 4 with take-back reduces its R14 bonus to nothing', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_4) || ' / owner ' || pg_temp.wb(v_o), 'true 14 / owner 135/0');
+  r := r || pg_temp.chk('T31', 'a full refund of lesson 4 with take-back reduces its R14 bonus to nothing', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_4) || ' / owner ' || pg_temp.wb(v_o), 'true 14 / owner 111/0');
   t := pg_temp.run_as(a_fin, format($q$select public.admin_refund_to_wallet(%L, 200, 'test refund', true, %L)::text$q$, s_5, gen_random_uuid()));
-  r := r || pg_temp.chk('T32', 'half of lesson 5 refunded with take-back: half of its R20 bonus comes back (R10)', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_5) || ' / owner ' || pg_temp.wb(v_o), 'true 10 / owner 125/0');
+  r := r || pg_temp.chk('T32', 'half of lesson 5 refunded with take-back: half of its R20 bonus comes back (R10)', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_5) || ' / owner ' || pg_temp.wb(v_o), 'true 10 / owner 101/0');
   t := pg_temp.run_as(a_fin, format($q$select public.admin_refund_to_wallet(%L, 200, 'test refund', true, %L)::text$q$, s_5, gen_random_uuid()));
-  r := r || pg_temp.chk('T33', 'the other half too: the total is the whole R20, never more', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_5) || ' / owner ' || pg_temp.wb(v_o), 'true 20 / owner 115/0');
+  r := r || pg_temp.chk('T33', 'the other half too: the total is the whole R20, never more', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_5) || ' / owner ' || pg_temp.wb(v_o), 'true 20 / owner 91/0');
   t := pg_temp.run_as(a_fin, format($q$select public.admin_refund_to_wallet(%L, 100, 'test refund', false, %L)::text$q$, s_6, gen_random_uuid()));
-  r := r || pg_temp.chk('T34', 'a refund WITHOUT take-back leaves the bonus alone', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_6) || ' / owner ' || pg_temp.wb(v_o), 'true 0 / owner 115/0');
+  r := r || pg_temp.chk('T34', 'a refund WITHOUT take-back leaves the bonus alone', (t not like 'ERR:%')::text || ' ' || (select reversed_rand from tutor_bonuses where session_id = s_6) || ' / owner ' || pg_temp.wb(v_o), 'true 0 / owner 91/0');
   r := r || pg_temp.chk('T35', 'the reversals add up on the row and on the ledger', (select sum(reversed_rand) from tutor_bonuses where tutor_id = v_o) || ' ' || (select -sum(available_delta) from wallet_ledger where profile_id = v_o and kind = 'refund_reversal'), '34 34');
 
   -- ---- the other rules ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
   perform pg_temp.setting('tutor_bonus_only_when_they_teach', 'true');
   q7 := pg_temp.lesson(p1, c1, e1, 280, '2C', 2, v_t);  s_7 := pg_temp.sess(q7);  perform pg_temp.done(s_7);
-  r := r || pg_temp.chk('T36', 'with "only when they teach" on, a lesson taught by someone else pays no bonus', pg_temp.money(q7) || ' / ' || pg_temp.bonus(s_7) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 115/0');
+  r := r || pg_temp.chk('T36', 'with "only when they teach" on, a lesson taught by someone else pays no bonus', pg_temp.money(q7) || ' / ' || pg_temp.bonus(s_7) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 91/0');
   perform pg_temp.setting('tutor_bonus_only_when_they_teach', 'false');
   perform pg_temp.run_as(a_fin, format('select public.admin_set_promo_code_active(%L, false)::text', k_o));
   q8 := pg_temp.lesson(p1, c1, e1, 280, '2C', 2, v_t);  s_8 := pg_temp.sess(q8);  perform pg_temp.done(s_8);
-  r := r || pg_temp.chk('T37', 'a PAUSED code pays no bonus', pg_temp.money(q8) || ' / ' || pg_temp.bonus(s_8) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 115/0');
+  r := r || pg_temp.chk('T37', 'a PAUSED code pays no bonus', pg_temp.money(q8) || ' / ' || pg_temp.bonus(s_8) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 91/0');
   perform pg_temp.run_as(a_fin, format('select public.admin_set_promo_code_active(%L, true)::text', k_o));
   update sessions set completed_at = now() - interval '13 months' where id = s_1;     -- the family's first completed lesson was 13 months ago
   q9 := pg_temp.lesson(p1, c1, e1, 280, '2C', 2, v_t);  s_9 := pg_temp.sess(q9);  perform pg_temp.done(s_9);
-  r := r || pg_temp.chk('T38', 'more than 12 months after the family''s first completed lesson, no bonus', pg_temp.money(q9) || ' / ' || pg_temp.bonus(s_9) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 115/0');
+  r := r || pg_temp.chk('T38', 'more than 12 months after the family''s first completed lesson, no bonus', pg_temp.money(q9) || ' / ' || pg_temp.bonus(s_9) || ' / owner ' || pg_temp.wb(v_o), '280/207/73/0/73 / none / owner 91/0');
   perform pg_temp.setting('tutor_bonus_months', '24');
   t := public.tutor_bonus_pay(s_9)::text;
-  r := r || pg_temp.chk('T39', 'the period is the setting''s: at 24 months the same lesson pays R14 (Tutorlage keeps R59)', t || ' / ' || pg_temp.bonus(s_9) || ' / owner ' || pg_temp.wb(v_o), '14 / 14/14/false/59 / owner 129/0');
+  r := r || pg_temp.chk('T39', 'the period is the setting''s: at 24 months the same lesson pays R14 (Tutorlage keeps R59)', t || ' / ' || pg_temp.bonus(s_9) || ' / owner ' || pg_temp.wb(v_o), '14 / 14/14/false/59 / owner 105/0');
   perform pg_temp.setting('tutor_bonus_months', '12');
   q10 := pg_temp.lesson(p3, c3, e3, 280, '2C', 2, v_t);  s_10 := pg_temp.sess(q10);  perform pg_temp.done(s_10);
   r := r || pg_temp.chk('T40', 'SELF-REFERRAL: a family with the same phone number as the code''s owner pays no bonus; the lesson is recorded with the reason',
-    pg_temp.money(q10) || ' / ' || pg_temp.bonus(s_10) || ' / ' || coalesce((select (note like 'self-referral%')::text from tutor_bonuses where session_id = s_10), 'no row') || ' / owner ' || pg_temp.wb(v_o), '252/207/45/28/73 / 14/0/false/45 / true / owner 129/0');
+    pg_temp.money(q10) || ' / ' || pg_temp.bonus(s_10) || ' / ' || coalesce((select (note like 'self-referral%')::text from tutor_bonuses where session_id = s_10), 'no row') || ' / owner ' || pg_temp.wb(v_o), '238/207/31/42/73 / 14/0/false/31 / true / owner 105/0');
   qc := pg_temp.lesson(p2, c2, e2, 280, '2C', 2, v_t);  s_c := pg_temp.sess(qc);  perform pg_temp.done(s_c);
   qg := pg_temp.lesson(p4, c4, e4, 280, '2C', 2, v_t);  s_g := pg_temp.sess(qg);  perform pg_temp.done(s_g);
-  r := r || pg_temp.chk('T41', 'a family with no code, and a family with an ordinary (not tutor) code, pay no bonus to anyone', pg_temp.bonus(s_c) || ' ' || pg_temp.bonus(s_g) || ' / owner ' || pg_temp.wb(v_o) || ' / ' || (select count(*) from tutor_bonuses where payer_id in (p2, p4)), 'none none / owner 129/0 / 0');
+  r := r || pg_temp.chk('T41', 'a family with no code, and a family with an ordinary (not tutor) code, pay no bonus to anyone', pg_temp.bonus(s_c) || ' ' || pg_temp.bonus(s_g) || ' / owner ' || pg_temp.wb(v_o) || ' / ' || (select count(*) from tutor_bonuses where payer_id in (p2, p4)), 'none none / owner 105/0 / 0');
   -- a bonus that cannot be paid (the owner turned out to be a minor: no wallet) must not touch the tutor's credit, the completion or the family
   update profiles set date_of_birth = minor::date where id = v_o;
   q11 := pg_temp.lesson(p6, c6, e6, 280, '2C', 2, v_t);  s_11 := pg_temp.sess(q11);  perform pg_temp.done(s_11);
@@ -347,13 +347,13 @@ begin
     (select count(*) from jsonb_array_elements(j -> 'mismatches') e where (e ->> 'profile_id')::uuid in (v_o, v_t, p1, p2, p3, p4, p6))::text, '0');
   j := pg_temp.run_as(a_fin, 'select public.admin_list_promo_codes()::text')::jsonb;
   select e into t2 from jsonb_array_elements(j) e where e ->> 'code' = 'ZZOLO';
-  r := r || pg_temp.chk('T45', 'the Codes page for the owner''s code: 3 families, the owner named, 7 paid lessons, R129 paid net of take-backs, R53 held back (R39 by the floor + R14 by the self-referral guard)',
-    concat_ws(' ', (t2::jsonb ->> 'signups'), ((t2::jsonb ->> 'owner_tutor_name') is not null)::text, (t2::jsonb ->> 'bonus_lessons'), (t2::jsonb ->> 'bonus_rand_paid'), (t2::jsonb ->> 'bonus_rand_held_back')), '3 true 7 129 53');
+  r := r || pg_temp.chk('T45', 'the Codes page for the owner''s code: 3 families, the owner named, 6 paid lessons, R105 paid net of take-backs, R77 held back (R63 by the floor + R14 by the self-referral guard)',
+    concat_ws(' ', (t2::jsonb ->> 'signups'), ((t2::jsonb ->> 'owner_tutor_name') is not null)::text, (t2::jsonb ->> 'bonus_lessons'), (t2::jsonb ->> 'bonus_rand_paid'), (t2::jsonb ->> 'bonus_rand_held_back')), '3 true 6 105 77');
   r := r || pg_temp.chk('T46', 'a support agent cannot read the Codes page', pg_temp.run_as(a_spt, 'select public.admin_list_promo_codes()::text'), 'ERR: Finance admins only');
   t := pg_temp.run_as(v_o, 'select public.my_tutor_code()::text');
-  r := r || pg_temp.chk('T47', 'the tutor''s own page after the switch is on: bonus on, 5 percent, 12 months, 3 families, 7 lessons, R129; and no family is named in it',
+  r := r || pg_temp.chk('T47', 'the tutor''s own page after the switch is on: bonus on, 5 percent, 12 months, 3 families, 6 lessons, R105; and no family is named in it',
     pg_temp.run_as(v_o, $q$select concat_ws(' ', x->>'bonus_on', x->>'bonus_percent', x->>'bonus_months', x->>'families', x->>'bonus_lessons', x->>'bonus_rand') from (select public.my_tutor_code() as x) s$q$)
-    || ' / ' || (position(p1::text in t) = 0 and position(p3::text in t) = 0 and position(p6::text in t) = 0)::text, 'true 5 12 3 7 129 / true');
+    || ' / ' || (position(p1::text in t) = 0 and position(p3::text in t) = 0 and position(p6::text in t) = 0)::text, 'true 5 12 3 6 105 / true');
   r := r || pg_temp.chk('T49', 'the internal functions are closed to every signed-in user and visitor',
     (position('permission denied' in pg_temp.run_as(v_o, format('select public.tutor_bonus_pay(%L)::text', s_1))) > 0)::text || ' '
     || (position('permission denied' in pg_temp.run_as(p1, format('select public.create_tutor_personal_code(%L, null, null)::text', v_o))) > 0)::text || ' '

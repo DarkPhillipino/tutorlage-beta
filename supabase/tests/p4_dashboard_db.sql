@@ -81,7 +81,7 @@ begin
     -- D. the verification checklist
     perform pg_temp.doc(t1, 'identity_doc', 'pending', null); perform pg_temp.doc(t1, 'police_clearance', 'verified', td - 30);
     r := r || pg_temp.chk('D1', 'reasons in codes, the police dates, ready false', pg_temp.run_as(t1, $q$select (public.my_verification_checklist()->>'ready') || '|' || (public.my_verification_checklist()->'police'->>'issued_on') || '|' || (public.my_verification_checklist()->'police'->>'counts_until')$q$),
-      'false|' || (td - 30)::text || '|' || ((td - 30) + interval '6 months')::date::text);
+      'false|' || (td - 30)::text || '|' || ((td - 30) + interval '10 months')::date::text);
     r := r || pg_temp.chk('D2', 'another tutor never sees it (it reads the caller only)', pg_temp.run_as(t2, $q$select coalesce(public.my_verification_checklist()->'police'->>'issued_on', 'none')$q$), 'none');
 
     -- E. the verified-tutors battery

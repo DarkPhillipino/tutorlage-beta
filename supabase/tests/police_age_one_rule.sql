@@ -4,7 +4,7 @@ do $$
 declare
   r text := ''; z uuid := '00000000-0000-0000-0000-000000000000';
   td date := (now() at time zone 'Africa/Johannesburg')::date;
-  old date := ((now() at time zone 'Africa/Johannesburg')::date - interval '8 months')::date;
+  old date := ((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date;
   adult text := (current_date - interval '30 years')::date::text;
   uid text := replace(gen_random_uuid()::text, '-', '');
   v_off uuid := gen_random_uuid(); t1 uuid := gen_random_uuid(); t2 uuid := gen_random_uuid(); d1 uuid; d2 uuid;
@@ -34,8 +34,8 @@ begin
 
   r := r || pg_temp.chk('1 the age rule applies: verified', public.police_certificate_age_applies(t1)::text, 'false');
   r := r || pg_temp.chk('2 the age rule applies: not verified', public.police_certificate_age_applies(t2)::text, 'true');
-  r := r || pg_temp.chk('3 accept check, verified with an 8-month certificate', public.police_clearance_problem(t1), null);
-  r := r || pg_temp.chk('4 accept check, unverified with an 8-month certificate', public.police_clearance_problem(t2), 'police_clearance_expired');
+  r := r || pg_temp.chk('3 accept check, verified with an 11-month certificate', public.police_clearance_problem(t1), null);
+  r := r || pg_temp.chk('4 accept check, unverified with an 11-month certificate', public.police_clearance_problem(t2), 'police_clearance_expired');
   r := r || pg_temp.chk('5 sign-up pages finished, verified', public.tutor_onboarding_finished(t1)::text, 'true');
   r := r || pg_temp.chk('6 sign-up pages finished, unverified', public.tutor_onboarding_finished(t2)::text, 'false');
   r := r || pg_temp.chk('7 own status, verified', pg_temp.run_as(t1, 'select coalesce(problem, ''none'') || ''/'' || coalesce(expires_on::text, ''none'') from public.my_police_clearance_status()'), 'none/none');

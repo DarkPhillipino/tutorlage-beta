@@ -707,11 +707,11 @@ begin
     r := r || pg_temp.chk('CP2', 'it is stamped the FIRST time only: another document later does not move it', ((select completed_at from tutor_onboarding where tutor_id = v_cp) = v_stamp)::text, 'true');
     insert into tutor_verification_documents (tutor_id, document_type, document_url) values (v_cp2, 'identity_doc', v_cp2 || '/id.pdf');
     insert into tutor_verification_documents (tutor_id, document_type, document_url) values (v_cp2, 'proof_of_experience', v_cp2 || '/exp.pdf');
-    insert into tutor_verification_documents (tutor_id, document_type, document_url, issued_on) values (v_cp2, 'police_clearance', v_cp2 || '/old.pdf', (now() at time zone 'Africa/Johannesburg')::date - 240);
+    insert into tutor_verification_documents (tutor_id, document_type, document_url, issued_on) values (v_cp2, 'police_clearance', v_cp2 || '/old.pdf', (now() at time zone 'Africa/Johannesburg')::date - 340);
     select (completed_at is null)::text into t from tutor_onboarding where tutor_id = v_cp2;
     insert into tutor_verification_documents (tutor_id, document_type, document_url, issued_on) values (v_cp2, 'police_clearance', v_cp2 || '/new.pdf', (now() at time zone 'Africa/Johannesburg')::date - 30);
     select (completed_at is not null)::text into t2 from tutor_onboarding where tutor_id = v_cp2;
-    r := r || pg_temp.chk('CP3', 'COMPLETED_AT (experienced): a police clearance older than 6 months does not count (not stamped); a current one does (stamped)', t || '|' || t2, 'true|true');
+    r := r || pg_temp.chk('CP3', 'COMPLETED_AT (experienced): a police clearance older than 10 months does not count (not stamped); a current one does (stamped)', t || '|' || t2, 'true|true');
     r := r || pg_temp.chk('CP4', 'a person cannot write completed_at (tutors can read their own onboarding row, nothing more) and the helper functions are closed',
       pg_temp.deny(pg_temp.do_as(v_cp, format('update public.tutor_onboarding set completed_at = null where tutor_id = %L', v_cp))) || '|' || has_function_privilege('authenticated', 'public.tutor_onboarding_finished(uuid)', 'execute')::text || '|' || has_function_privilege('authenticated', 'public.tutor_onboarding_stamp_completed()', 'execute')::text,
       'ERR: permission denied for|false|false');

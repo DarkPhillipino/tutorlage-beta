@@ -17,7 +17,7 @@ declare
   t3 uuid := gen_random_uuid();      -- no documents at all (the old trigger still holds a direct update)
   t4 uuid := gen_random_uuid();      -- grandfathered
   t5 uuid := gen_random_uuid();      -- under 18 / no date of birth
-  t6 uuid := gen_random_uuid();      -- experienced, police certificate 7 months old
+  t6 uuid := gen_random_uuid();      -- experienced, police certificate 11 months old
   d_id uuid; d_pol uuid; d_res uuid; d_opt uuid; d_pol2 uuid; d_x uuid;
   tier text;
   t text; n int;
@@ -123,8 +123,8 @@ begin
     r := r || pg_temp.chk('D3', 'an unknown document is refused', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L)::text', gen_random_uuid(), 'verified')), 'ERR: No such document');
     r := r || pg_temp.chk('D4', 'a rejection needs a reason', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L)::text', d_res, 'rejected')), 'ERR: Give the reason this document is not accepted');
     r := r || pg_temp.chk('D5', 'a one-letter reason is not a reason', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L, %L)::text', d_res, 'rejected', 'x')), 'ERR: Give the reason this document is not accepted');
-    r := r || pg_temp.chk('D6', 'verifying the police clearance with a date 7 months old is refused', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L, null, %L::date)::text', d_pol, 'verified', (td - interval '7 months')::date)),
-                          'ERR: police_clearance_expired: the certificate was issued more than 6 months ago');
+    r := r || pg_temp.chk('D6', 'verifying the police clearance with a date 11 months old is refused', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L, null, %L::date)::text', d_pol, 'verified', (td - interval '11 months')::date)),
+                          'ERR: police_clearance_expired: the certificate was issued more than 10 months ago');
     r := r || pg_temp.chk('D7', 'a date in the future is refused', pg_temp.run_as(v_off, format('select public.admin_review_document(%L, %L, null, %L::date)::text', d_pol, 'verified', td + 1)), 'ERR: The issue date cannot be in the future');
     select issued_on::text into t from public.tutor_verification_documents where id = d_pol;
     r := r || pg_temp.chk('D8', 'a refused review changed nothing (the date is still today)', t, td::text);
@@ -191,9 +191,9 @@ begin
     select (a.metadata ->> 'was_verified') into t from public.admin_audit_logs a where a.target_entity_id = t1 and a.action::text = 'tutor_rejected' limit 1;
     r := r || pg_temp.chk('I9', 'the line records that they had been verified', t, 'true');
 
-    -- ---- J. police clearance 7 months old ----------------------------------------------------------------------------------------
+    -- ---- J. police clearance 11 months old ----------------------------------------------------------------------------------------
     perform pg_temp.doc(t6, 'identity_doc', 'verified', null);
-    perform pg_temp.doc(t6, 'police_clearance', 'verified', (td - interval '7 months')::date);
+    perform pg_temp.doc(t6, 'police_clearance', 'verified', (td - interval '11 months')::date);
     perform pg_temp.doc(t6, 'proof_of_experience', 'verified', null);
     r := r || pg_temp.chk('J1', 'a verified but old police certificate is "expired"', pg_temp.reasons(v_off, t6), 'police_expired');
 

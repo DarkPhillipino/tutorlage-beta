@@ -20,11 +20,11 @@ declare
   a3 uuid := gen_random_uuid();        -- approval: onboarding row, not grandfathered, no documents
   a4 uuid := gen_random_uuid();        -- approval: owner-level session
   v1 uuid := gen_random_uuid();        -- accept: approved, no police certificate at all
-  v2 uuid := gen_random_uuid();        -- accept: only a certificate issued 7 months ago
+  v2 uuid := gen_random_uuid();        -- accept: only a certificate issued 11 months ago
   v3 uuid := gen_random_uuid();        -- accept: only a REJECTED certificate issued today
   v4 uuid := gen_random_uuid();        -- accept: an old one plus one issued a month ago (pending)
   v5 uuid := gen_random_uuid();        -- accept: grandfathered, no certificate
-  v6 uuid := gen_random_uuid();        -- accept: certificate issued exactly 6 months ago (the last good day)
+  v6 uuid := gen_random_uuid();        -- accept: certificate issued exactly 10 months ago (the last good day)
   vu uuid := gen_random_uuid();        -- not approved
   vs uuid[];
   c_caps uuid; s1 uuid; e_l uuid;
@@ -32,7 +32,7 @@ declare
   t10 timestamptz; t13 timestamptz; t14 timestamptz; tue10 timestamptz;
   n int; t text;
   m1 date := (td - interval '1 month')::date;
-  m6 date := (td - interval '6 months')::date;
+  m10 date := (td - interval '10 months')::date;
   v_mum uuid := gen_random_uuid();     -- a guardian (free-sessions part)
   v_kid uuid := gen_random_uuid();     -- her 14-year-old learner
   e_k uuid; qk1 uuid; qk2 uuid; qf1 uuid;
@@ -154,18 +154,18 @@ begin
   r := r || pg_temp.chk('C2', 'an ID (not yet checked) but no police certificate', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_missing');
   perform pg_temp.doc(a1, 'police_clearance', 'rejected', td);
   r := r || pg_temp.chk('C3', 'a rejected police certificate does not count', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_missing');
-  perform pg_temp.doc(a1, 'police_clearance', 'pending', (td - interval '6 months' - interval '1 day')::date);
-  r := r || pg_temp.chk('C4', 'a certificate issued 6 months and a day ago', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_expired');
+  perform pg_temp.doc(a1, 'police_clearance', 'pending', (td - interval '10 months' - interval '1 day')::date);
+  r := r || pg_temp.chk('C4', 'a certificate issued 10 months and a day ago', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_expired');
   perform pg_temp.doc(a1, 'police_clearance', 'pending', null);
   r := r || pg_temp.chk('C5', 'a certificate with no issue date', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_expired');
   perform pg_temp.doc(a1, 'police_clearance', 'pending', td + 1);
   r := r || pg_temp.chk('C6', 'a certificate dated tomorrow', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:police_clearance_expired');
   delete from tutor_verification_documents where tutor_id = a1 and document_type = 'identity_doc';
   perform pg_temp.doc(a1, 'identity_doc', 'rejected', null);
-  perform pg_temp.doc(a1, 'police_clearance', 'pending', m6);
-  r := r || pg_temp.chk('C7', 'a good certificate (exactly 6 months old) but the ID was rejected', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:identity_missing');
+  perform pg_temp.doc(a1, 'police_clearance', 'pending', m10);
+  r := r || pg_temp.chk('C7', 'a good certificate (exactly 10 months old) but the ID was rejected', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:identity_missing');
   perform pg_temp.doc(a1, 'identity_doc', 'pending', null);
-  r := r || pg_temp.chk('C8', 'ID on file + certificate issued exactly 6 months ago (not yet checked by anyone)', pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1');
+  r := r || pg_temp.chk('C8', 'ID on file + certificate issued exactly 10 months ago (not yet checked by anyone)', pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1');
   r := r || pg_temp.chk('C9', 'approving someone already approved is not blocked again', pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1');
 
   r := r || pg_temp.chk('C10', 'a grandfathered tutor with no documents is approved', pg_temp.approve(v_adm, a2, 'authenticated'), 'approved rows=1');
@@ -177,15 +177,15 @@ begin
   perform pg_temp.unapprove(a4);
 
   -- ---- the tutor's own view ---------------------------------------------------------------------------------------------------
-  perform pg_temp.doc(v2, 'police_clearance', 'verified', (td - interval '7 months')::date);
+  perform pg_temp.doc(v2, 'police_clearance', 'verified', (td - interval '11 months')::date);
   perform pg_temp.doc(v3, 'police_clearance', 'rejected', td);
-  perform pg_temp.doc(v4, 'police_clearance', 'verified', (td - interval '8 months')::date);
+  perform pg_temp.doc(v4, 'police_clearance', 'verified', (td - interval '12 months')::date);
   perform pg_temp.doc(v4, 'police_clearance', 'pending', m1);
-  perform pg_temp.doc(v6, 'police_clearance', 'pending', m6);
+  perform pg_temp.doc(v6, 'police_clearance', 'pending', m10);
   r := r || pg_temp.chk('C14', 'v1 sees: missing', pg_temp.status_of(v1), 'police_clearance_missing/-/-');
-  r := r || pg_temp.chk('C15', 'v2 sees: expired, with the date', pg_temp.status_of(v2), 'police_clearance_expired/' || (td - interval '7 months')::date || '/' || ((td - interval '7 months')::date + interval '6 months')::date);
+  r := r || pg_temp.chk('C15', 'v2 sees: expired, with the date', pg_temp.status_of(v2), 'police_clearance_expired/' || (td - interval '11 months')::date || '/' || ((td - interval '11 months')::date + interval '10 months')::date);
   r := r || pg_temp.chk('C16', 'v3 (rejected only) sees: missing', pg_temp.status_of(v3), 'police_clearance_missing/-/-');
-  r := r || pg_temp.chk('C17', 'v4 (old plus a new one) sees: fine, and when it runs out', pg_temp.status_of(v4), 'ok/' || m1 || '/' || (m1 + interval '6 months')::date);
+  r := r || pg_temp.chk('C17', 'v4 (old plus a new one) sees: fine, and when it runs out', pg_temp.status_of(v4), 'ok/' || m1 || '/' || (m1 + interval '10 months')::date);
   r := r || pg_temp.chk('C18', 'an admin who is not a tutor gets no rows', pg_temp.status_of(v_adm), 'no rows');
 
   -- ---- who may call what ------------------------------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ $wb$;
     case when to_regprocedure('public.create_wallet_session(uuid,uuid,integer)') is not null then 'approval < police < fit < wallet block < free block < first money step'
          when to_regprocedure('public.create_free_session(uuid,uuid)') is not null then 'approval < police < fit < free block < first money step' else 'no free block' end);
   r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text)', (select md5(prosrc) from pg_proc where oid = 'public.accept_session_request(uuid)'::regprocedure), '6441ca81efdc251fc83a18e672d541f4');
-  r := r || pg_temp.chk('C21b', 'the helper, the trigger function and the status function equal the file', (select string_agg(md5(prosrc), ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('police_clearance_problem', 'enforce_tutor_documents_on_verify', 'my_police_clearance_status')), '7d5be641fdafb06124bd0aae57597893,0c09d0c88ce10d96183de962ba3ff486,f2f0dfac67ac9f6fa9fc36efcc4152b3');
+  r := r || pg_temp.chk('C21b', 'the helper, the trigger function and the status function equal the file', (select string_agg(md5(prosrc), ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('police_clearance_problem', 'enforce_tutor_documents_on_verify', 'my_police_clearance_status')), '7d5be641fdafb06124bd0aae57597893,2b672152b96510678ad268a588b63683,4dd42c5d32a1bf44fcab9a352edb031c');
   r := r || pg_temp.chk('C21c', 'execute rights kept: the Worker can claim, a signed-in user cannot', (has_function_privilege('service_role', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.accept_session_request(uuid)', 'execute'))::text, 'true/false/false');
 
   -- ---- ACCEPTING --------------------------------------------------------------------------------------------------------------
@@ -267,20 +267,20 @@ $wb$;
     values (v_l, e_l, v_l, tue10, 1, 'pending', 'paid', 'pc_qd', '1A', 1, 50, s1) returning id into qd;
 
   r := r || pg_temp.chk('C22', 'claim: approved, no certificate', pg_temp.try_claim(qa, v1), 'police_clearance_missing');
-  -- 24 Nov 2026 (JOB POL): the age of the certificate matters only at registration, so a VERIFIED tutor with a 7-month-old certificate is no longer refused (that is proved in
+  -- 24 Nov 2026 (JOB POL): the age of the certificate matters only at registration, so a VERIFIED tutor with an 11-month-old certificate is no longer refused (that is proved in
   -- police_age_only_at_registration.sql). The refusals below keep their meaning with the certificate REJECTED instead of aged: still refused, and 'missing'.
-  update tutor_verification_documents set status = 'rejected' where tutor_id = v2 and document_type = 'police_clearance' and issued_on = (td - interval '7 months')::date;
-  r := r || pg_temp.chk('C23', 'claim: only a certificate 7 months old and rejected', pg_temp.try_claim(qa, v2), 'police_clearance_missing');
+  update tutor_verification_documents set status = 'rejected' where tutor_id = v2 and document_type = 'police_clearance' and issued_on = (td - interval '11 months')::date;
+  r := r || pg_temp.chk('C23', 'claim: only a certificate 11 months old and rejected', pg_temp.try_claim(qa, v2), 'police_clearance_missing');
   r := r || pg_temp.chk('C24', 'claim: only a rejected certificate', pg_temp.try_claim(qa, v3), 'police_clearance_missing');
   r := r || pg_temp.chk('C25', 'claim: a grandfathered tutor is not excused', pg_temp.try_claim(qa, v5), 'police_clearance_missing');
   r := r || pg_temp.chk('C26', 'claim: a tutor who is not approved still hears the approval message first', pg_temp.try_claim(qa, vu), 'Tutorlage has to verify your tutor profile before you can accept requests');
   r := r || pg_temp.chk('C27', 'older accept: no certificate', pg_temp.try_accept(qb, v1), 'police_clearance_missing');
-  r := r || pg_temp.chk('C28', 'older accept: certificate 7 months old and rejected', pg_temp.try_accept(qb, v2), 'police_clearance_missing');
+  r := r || pg_temp.chk('C28', 'older accept: certificate 11 months old and rejected', pg_temp.try_accept(qb, v2), 'police_clearance_missing');
   r := r || pg_temp.chk('C29', 'older accept: a grandfathered tutor is not excused', pg_temp.try_accept(qb, v5), 'police_clearance_missing');
   select count(*) into n from session_requests where id in (qa, qb) and tutor_id is not null;
   r := r || pg_temp.chk('C30', 'nothing was reserved by any refusal', n::text, '0');
   r := r || pg_temp.chk('C31', 'claim: a newer certificate (issued a month ago, not yet checked) is enough', pg_temp.try_claim(qa, v4), 'accepted (already_paid)');
-  r := r || pg_temp.chk('C32', 'older accept: a certificate issued exactly 6 months ago is the last good day', pg_temp.try_accept(qb, v6), 'accepted');
+  r := r || pg_temp.chk('C32', 'older accept: a certificate issued exactly 10 months ago is the last good day', pg_temp.try_accept(qb, v6), 'accepted');
   perform pg_temp.doc(v2, 'police_clearance', 'pending', td);
   r := r || pg_temp.chk('C33', 'after v2 adds a new certificate (issued today) the claim works', pg_temp.try_claim(qc, v2), 'accepted (already_paid)');
   perform pg_temp.doc(v1, 'police_clearance', 'verified', td);
@@ -292,7 +292,7 @@ $wb$;
   -- Legal's flag H2: a tutor whose police certificate is missing or lapsed must not be able to accept a request from a child. A free request is
   -- 'card_verified' with free_session = true and no card; the child's is sent by the guardian through the real send_request_free(). At this point v1
   -- (only a rejected certificate), v3 (only a rejected one) and v5 (grandfathered, none) have no current certificate; v4 and v6 have one; v2 has one
-  -- from today until the update below rejects it, which leaves only its 7-month-old one.
+  -- from today until the update below rejects it, which leaves only its 11-month-old one.
   v_free := to_regprocedure('public.send_request_free(uuid)') is not null;
   if v_free then
     execute $mk$
@@ -337,13 +337,13 @@ $wb$;
     r := r || pg_temp.chk('C37b', 'free request of a child, claim: only a rejected certificate', pg_temp.try_claim(qk1, v3), 'police_clearance_missing');
     r := r || pg_temp.chk('C37c', 'free request of a child, claim: a grandfathered tutor is not excused', pg_temp.try_claim(qk1, v5), 'police_clearance_missing');
     update tutor_verification_documents set status = 'rejected' where tutor_id = v2 and document_type = 'police_clearance' and issued_on = td;
-    r := r || pg_temp.chk('C37d', 'free request of a child, claim: only a certificate 7 months old and rejected', pg_temp.try_claim(qk1, v2), 'police_clearance_missing');
+    r := r || pg_temp.chk('C37d', 'free request of a child, claim: only a certificate 11 months old and rejected', pg_temp.try_claim(qk1, v2), 'police_clearance_missing');
     r := r || pg_temp.chk('C37e', 'free request of a child, claim: a tutor who is not approved still hears the approval message first', pg_temp.try_claim(qk1, vu), 'Tutorlage has to verify your tutor profile before you can accept requests');
     select (tutor_id is null and status = 'pending' and payment_status = 'card_verified' and free_session and resulting_session_id is null)::text into t from session_requests where id = qk1;
     select count(*) into n from sessions where student_id = v_kid;
     r := r || pg_temp.chk('C37f', 'nothing was reserved or booked by any refusal (request untouched / sessions of the child)', t || '/' || n, 'true/0');
     r := r || pg_temp.chk('C38', 'free request of an adult learner, claim: approved, no certificate', pg_temp.try_claim(qf1, v1), 'police_clearance_missing');
-    r := r || pg_temp.chk('C38b', 'free request of an adult learner, claim: only a certificate 7 months old and rejected', pg_temp.try_claim(qf1, v2), 'police_clearance_missing');
+    r := r || pg_temp.chk('C38b', 'free request of an adult learner, claim: only a certificate 11 months old and rejected', pg_temp.try_claim(qf1, v2), 'police_clearance_missing');
     r := r || pg_temp.chk('C39', 'the older accept cannot book a free request, even for a tutor with a current certificate', pg_temp.try_accept(qk1, v4), 'Another tutor already accepted this request, or it is no longer available.');
 
     r := r || pg_temp.chk('C40', 'free request of a child, claim: a tutor with a current certificate accepts', pg_temp.try_claim(qk1, v4), 'accepted (already_paid)');

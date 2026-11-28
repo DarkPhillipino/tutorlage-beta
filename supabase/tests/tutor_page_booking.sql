@@ -66,7 +66,7 @@ begin
     j := (pg_temp.run_as(null, format('select public.public_tutor_page(%L)::text', ccode)))::jsonb;
     r := r || pg_temp.chk('A1', 'name capitalised, no surname, no "checked" lines', (j ->> 'first_name') || '/' || (j::text not ilike '%surnamesson%')::text || '/' || (j ? 'checked')::text, 'Odette/true/false');
     r := r || pg_temp.chk('A2', 'only "level assigned": no basis, and the second tier''s line is not shown', coalesce(j ->> 'basis', 'none') || '/' || coalesce(j ->> 'tier_line', 'none'), 'none/none');
-    r := r || pg_temp.chk('A3', 'the discount is the code''s own', j #>> '{discount,percent}' || '/' || (j #>> '{discount,lessons}'), '10/3');
+    r := r || pg_temp.chk('A3', 'the discount is the code''s own', j #>> '{discount,percent}' || '/' || (j #>> '{discount,lessons}'), '15/3');
     insert into tutor_verification_documents (tutor_id, document_type, document_url, status) values (ta, 'teaching_qualification', 'fixture/q-' || ta, 'verified') returning id into d_q;
     t := pg_temp.run_as(ad, format($q$select public.admin_record_credential(%L, 'student_teacher_enrolled', null, %L, 'private note zzsecret')::text$q$, ta, d_q));
     r := r || pg_temp.chk('A4', 'the student teacher credential is recorded the admin app''s way', case when t ~ '^ERR' then t else 'true' end, 'true');

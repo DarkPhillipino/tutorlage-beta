@@ -55,7 +55,7 @@ begin
       (ta, 'matric_certificate', 'fixture/m-a', 'verified', null),
       (ta, 'police_clearance', 'fixture/p-a', 'verified', (now() at time zone 'Africa/Johannesburg')::date - 20),
       (tb, 'identity_doc', 'fixture/id-b', 'pending', null),
-      (tb, 'police_clearance', 'fixture/p-b', 'verified', ((now() at time zone 'Africa/Johannesburg')::date - interval '7 months')::date);
+      (tb, 'police_clearance', 'fixture/p-b', 'verified', ((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date);
 
     -- A. private by default; the same empty answer for every kind of "no"
     r := r || pg_temp.chk('A1', 'a tutor with a code who has not switched it on: nothing', coalesce(public.public_tutor_page(ca)::text, 'null'), 'null');
@@ -91,10 +91,10 @@ begin
     r := r || pg_temp.chk('C10', 'she takes requests (she has hours)', j ->> 'taking_requests', 'true');
 
     -- D. the checks follow the documents live
-    update tutor_verification_documents set issued_on = ((now() at time zone 'Africa/Johannesburg')::date - interval '7 months')::date where tutor_id = ta and document_type::text = 'police_clearance';
-    r := r || pg_temp.chk('D1', 'a police clearance older than 6 months KEEPS its line (24 Nov 2026: its age matters only at registration; the month is the month it was issued)', (select string_agg(x, ' | ' order by x) from unnest(public.tutor_checked_lines(ta)) x), 'ID checked | Police clearance checked, ' || to_char(((now() at time zone 'Africa/Johannesburg')::date - interval '7 months')::date, 'FMMonth YYYY') || ' | Results or qualification checked');
+    update tutor_verification_documents set issued_on = ((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date where tutor_id = ta and document_type::text = 'police_clearance';
+    r := r || pg_temp.chk('D1', 'a police clearance older than 10 months KEEPS its line (24 Nov 2026: its age matters only at registration; the month is the month it was issued)', (select string_agg(x, ' | ' order by x) from unnest(public.tutor_checked_lines(ta)) x), 'ID checked | Police clearance checked, ' || to_char(((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date, 'FMMonth YYYY') || ' | Results or qualification checked');
     update tutor_verification_documents set status = 'rejected' where tutor_id = ta and document_type::text = 'matric_certificate';
-    r := r || pg_temp.chk('D2', 'a results document that is no longer verified drops its line', (select string_agg(x, ' | ' order by x) from unnest(public.tutor_checked_lines(ta)) x), 'ID checked | Police clearance checked, ' || to_char(((now() at time zone 'Africa/Johannesburg')::date - interval '7 months')::date, 'FMMonth YYYY'));
+    r := r || pg_temp.chk('D2', 'a results document that is no longer verified drops its line', (select string_agg(x, ' | ' order by x) from unnest(public.tutor_checked_lines(ta)) x), 'ID checked | Police clearance checked, ' || to_char(((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date, 'FMMonth YYYY'));
     delete from tutor_availability where tutor_id = ta;
     r := r || pg_temp.chk('D3', 'no hours: the page says so and she is not "taking requests"', coalesce(public.public_tutor_page(ca) ->> 'hours', 'null') || '/' || (public.public_tutor_page(ca) ->> 'taking_requests'), 'null/false');
 

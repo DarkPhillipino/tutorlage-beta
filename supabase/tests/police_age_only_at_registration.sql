@@ -6,12 +6,12 @@ declare
   r text := '';
   z uuid := '00000000-0000-0000-0000-000000000000';
   td date := (now() at time zone 'Africa/Johannesburg')::date;
-  old date := ((now() at time zone 'Africa/Johannesburg')::date - interval '8 months')::date;
+  old date := ((now() at time zone 'Africa/Johannesburg')::date - interval '11 months')::date;
   adult text := (current_date - interval '30 years')::date::text;
   uid text := replace(gen_random_uuid()::text, '-', '');
   v_off uuid := gen_random_uuid();   -- a verification officer
-  t1 uuid := gen_random_uuid();      -- VERIFIED, certificate 8 months old
-  t2 uuid := gen_random_uuid();      -- NOT verified, certificate 8 months old (registration)
+  t1 uuid := gen_random_uuid();      -- VERIFIED, certificate 11 months old
+  t2 uuid := gen_random_uuid();      -- NOT verified, certificate 11 months old (registration)
   t3 uuid := gen_random_uuid();      -- VERIFIED, only a rejected certificate
   t4 uuid := gen_random_uuid();      -- VERIFIED, no certificate at all
   t text; n int; odi_page jsonb;
@@ -74,8 +74,8 @@ begin
     perform pg_temp.doc(t2, 'police_clearance', 'verified', old);
 
     -- ---- A. readiness -------------------------------------------------------------------------------------------------------------
-    r := r || pg_temp.chk('A1', 'a VERIFIED tutor whose certificate is 8 months old is still ready', pg_temp.reasons(v_off, t1), 'READY');
-    r := r || pg_temp.chk('A2', 'registration stays strict: a tutor NOT yet verified with a certificate 8 months old is not ready', pg_temp.reasons(v_off, t2), 'police_expired');
+    r := r || pg_temp.chk('A1', 'a VERIFIED tutor whose certificate is 11 months old is still ready', pg_temp.reasons(v_off, t1), 'READY');
+    r := r || pg_temp.chk('A2', 'registration stays strict: a tutor NOT yet verified with a certificate 11 months old is not ready', pg_temp.reasons(v_off, t2), 'police_expired');
     r := r || pg_temp.chk('A3', 'and the approval refuses her for that reason', pg_temp.run_as(v_off, format('select public.admin_approve_tutor(%L)::text', t2)), 'ERR: approval_not_ready:police_expired');
     r := r || pg_temp.chk('A4', 'a verified tutor whose only certificate was rejected is still not ready (missing)', pg_temp.reasons(v_off, t3), 'police_missing');
     r := r || pg_temp.chk('A5', 'a verified tutor with no certificate at all is still not ready (missing)', pg_temp.reasons(v_off, t4), 'police_missing');
