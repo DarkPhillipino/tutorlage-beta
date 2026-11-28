@@ -223,7 +223,7 @@ test.describe('monthly plans: the family', () => {
     await expect(confirm).toContainText('Sipho Madeup');
     await expect(confirm.locator('[data-plan-dates] li')).toHaveCount(10);
     await expect(confirm.locator('[data-plan-dates] li').first()).toContainText(short(saDate(3)));
-    await expect(confirm.locator('[data-cancel-rule]')).toContainText('Until a session starts, you can cancel it yourself');
+    await expect(confirm.locator('[data-cancel-rule]')).toContainText('Cancel before the day of the lesson and the full price goes back to your credit at once');
     const agreement = page.locator('[data-plan-agreement]');
     await expect(agreement.locator('[data-plan-points] > li')).toHaveCount(8);
     await expect(agreement).toContainText('The lessons listed above are booked when the parent confirms.');

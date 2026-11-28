@@ -17,6 +17,7 @@ import { usePromoQuote } from '../lib/promoHooks';
 import { ONLINE_COPY } from '../lib/walletOnline';
 import { AddMoneyModal } from './AddMoneyModal';
 import { WalletPayBox } from './WalletPayBox';
+import { CancelRuleBox, useCancelRule } from './CancelRuleBox';
 import { OUTLINE_BUTTON, Rows } from './ConfirmBooking';
 import { PackageList, PlanDates, type PlanPackage } from './PlanEditor';
 import { PlanAgreementText, PlanWhere } from './PlanAgreement';
@@ -144,6 +145,8 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   const [addOpen, setAddOpen] = useState<number | null>(null); // the total to add credit for
   const [step, setStep] = useState<Step | null>(null);
   const [accepted, setAccepted] = useState(false);
+  // The cancelling rule (CEO, 28 Nov 2026): a family that has not yet accepted the Terms that carry it ticks once, beside the button that books.
+  const cancelRule = useCancelRule(a.payerId);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [error, setError] = useState<{ text: string; nothing: boolean } | null>(null);
@@ -196,6 +199,14 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     setError(null);
     const sent: Step = { ...step, lessons: stepLessons, total: stepTotal, promoLine: stepPromo };
     try {
+      // Saved before the lessons exist, so every lesson of the plan is covered by the Terms just accepted.
+      try {
+        if (!(await cancelRule.accept())) return; // the finally below frees the button
+      } catch (e) {
+        console.error('accept_current_policies failed:', e);
+        setError({ text: 'Your acceptance could not be saved. Please try again.', nothing: true });
+        return;
+      }
       const result = parsePlanBooked(await confirmLessonPlan({
         studentId: step.learner.id,
         subjectName: step.subject,
@@ -345,6 +356,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
             <input type="checkbox" checked={accepted} disabled={busy} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#15803D] shrink-0" />
             {WORDS.accept}
           </label>
+          <CancelRuleBox rule={cancelRule} showRule={false} />
           {error && <Refusal text={`${error.text}${error.nothing ? ` ${CONFIRM_COPY.nothing}` : ''}`} />}
           {!enough(stepTotal) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal, count, null)}</div>}
           {(!accepted || !chosenAll) && <p className="text-xs font-semibold text-slate-700" data-tick-first>{visit ? WORDS.chooseAll : WORDS.tickFirst}</p>}
