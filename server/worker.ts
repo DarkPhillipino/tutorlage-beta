@@ -14,9 +14,12 @@ import { RateLimitCounter } from './rateLimitCounter';
 
 // Shared rate limit (job P, 21 Nov 2026): the Durable Object namespace RATE_LIMITER (wrangler.jsonc) counts calls for every Worker copy. The class
 // must be exported from this entry file for Cloudflare to find it. Without the binding the limit stays in memory per copy, as before.
+// SWITCHED OFF 28 Nov 2026: on the live server the counter did not answer within its 400 ms on any request watched, so each limited request
+// waited that long and then counted in memory only. Until that is solved the counter is asked only when RATE_LIMIT_SHARED is "1" (not set).
 export { RateLimitCounter };
-const counters = (workerEnv as Record<string, unknown>).RATE_LIMITER as CounterNamespaceLike | undefined;
-if (counters) setSharedLimiter(durableObjectLimiter(counters));
+const settings = workerEnv as Record<string, unknown>;
+const counters = settings.RATE_LIMITER as CounterNamespaceLike | undefined;
+if (counters && settings.RATE_LIMIT_SHARED === '1') setSharedLimiter(durableObjectLimiter(counters));
 
 const handler = httpServerHandler({ port: Number(process.env.PORT) || 8787 });
 

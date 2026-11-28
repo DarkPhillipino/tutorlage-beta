@@ -178,7 +178,7 @@ async function burst(handlers: ReturnType<ReturnType<typeof createRateLimit>>[],
     check('index.ts: every limit number is the one from origin/main', sorted(found) === sorted(expected), `found ${sorted(found)} expected ${sorted(expected)}`);
     check('index.ts: no leftover in-memory limiter of its own', !/const hits = new Map/.test(src));
     const worker = readFileSync(new URL('../../server/worker.ts', import.meta.url), 'utf8');
-    check('worker.ts exports the counter class and plugs the binding in', /export \{ RateLimitCounter \}/.test(worker) && /setSharedLimiter\(durableObjectLimiter\(counters\)\)/.test(worker));
+    check('worker.ts exports the counter class; the shared counter is plugged in only with RATE_LIMIT_SHARED = "1" (off since 28 Nov: too slow live)', /export \{ RateLimitCounter \}/.test(worker) && /if \(counters && settings\.RATE_LIMIT_SHARED === '1'\) setSharedLimiter\(durableObjectLimiter\(counters\)\);/.test(worker));
     const cfg = readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8');
     check('wrangler.jsonc: binding RATE_LIMITER and SQLite migration', /"name": "RATE_LIMITER", "class_name": "RateLimitCounter"/.test(cfg) && /"new_sqlite_classes": \["RateLimitCounter"\]/.test(cfg) && !/"new_classes"/.test(cfg));
   }
