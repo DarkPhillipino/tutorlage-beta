@@ -44,6 +44,10 @@ interface World {
   caps: number[];
   visit: boolean;
   travel: Record<string, unknown> | null; // travel charging, as the database answers it
+  name: string;
+  learner: string;
+  sessions: Record<string, unknown>[];
+  inPerson: { session_id: string; place: string }[];
   credit: number;
   code: boolean;
   requests: Record<string, unknown>[];
@@ -58,8 +62,8 @@ interface World {
 }
 
 async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
-  const w: World = { role: 'parent', plans: true, caps: [3, 3, 2, 2], visit: false, travel: null, credit: 3500, code: true, requests: [], mine: [], confirms: [], asks: [], calls: [], timesAsked: [], singles: [], ...opts };
-  const tutor = () => ({ ...PAGE, books_on_confirm: true, plans: w.plans });
+  const w: World = { role: 'parent', plans: true, caps: [3, 3, 2, 2], visit: false, travel: null, name: 'Tessa', learner: 'Sipho', sessions: [], inPerson: [], credit: 3500, code: true, requests: [], mine: [], confirms: [], asks: [], calls: [], timesAsked: [], singles: [], ...opts };
+  const tutor = () => ({ ...PAGE, first_name: w.name, books_on_confirm: true, plans: w.plans });
   await signInFake(page);
   await page.route(/\.(supabase\.co|workers\.dev)\//, async (route) => {
     const request = route.request();
@@ -109,6 +113,8 @@ async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
       return route.fulfill({ status: 204, headers: CORS });
     }
     if (rpc === 'confirm_page_booking') { w.singles.push(request.postDataJSON()); return route.fulfill(json(null)); }
+    if (rpc === 'my_in_person_lessons') return route.fulfill(json(w.inPerson));
+    if (/\/rest\/v1\/sessions\?/.test(url)) return rows(w.sessions);
     if (rpc === 'public_tutor_page') return route.fulfill(json(tutor()));
     if (rpc === 'tutor_booking_page') return route.fulfill(json({ ...tutor(), tutor_id: TUTOR }));
     if (rpc === 'tutor_page_times') { w.timesAsked.push(request.postDataJSON() as Record<string, unknown>); return route.fulfill(json({ now_ok: false, days: TIMES })); }
@@ -119,7 +125,7 @@ async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
     if (rpc === 'my_pending_acceptances') return route.fulfill(json([]));
     if (/\/rest\/v1\/parent_student_links/.test(url)) {
       if (request.method() === 'HEAD') return route.fulfill({ status: 200, headers: { ...CORS, 'content-range': '*/0' } });
-      return rows(w.role === 'parent' ? [{ student_id: CHILD, relationship: 'mother', can_book_sessions: true, student_profiles: { first_name: 'Sipho', surname: 'Madeup', grade_level: 'Grade 9' } }] : []);
+      return rows(w.role === 'parent' ? [{ student_id: CHILD, relationship: 'mother', can_book_sessions: true, student_profiles: { first_name: w.learner, surname: 'Madeup', grade_level: 'Grade 9' } }] : []);
     }
     if (/\/rest\/v1\/guardian_consents/.test(url)) return rows([{ learner_profile_id: CHILD, withdrawn_at: null }]);
     if (/\/rest\/v1\/parent_profiles/.test(url)) return rows([{ phone_number: '081 234 5678' }]);
@@ -448,6 +454,7 @@ test.describe('monthly plans: the family', () => {
     await expect(go).toBeDisabled();
     await where.getByLabel('Distance each way by road, in km').fill('30');
     await expect(where.locator('[data-plan-km-answer]')).toHaveText('Tessa teaches in person up to 25 km each way by road. Further away, choose online.');
+    await expect(page.locator('[data-need-where]')).toHaveText('Say where the lessons will be and how far it is to continue.');
     await expect(go).toBeDisabled();
     await where.getByLabel('Distance each way by road, in km').fill('14');
     await expect(where.locator('[data-plan-km-answer]')).toHaveText('Travel: R40 a visit.');
@@ -472,11 +479,12 @@ test.describe('monthly plans: the family', () => {
     const step = page.locator('[data-plan-confirm]');
     await expect(step.locator('[data-plan-travel-back]')).toContainText('A lesson you cancel on the day keeps both.');
     await expect(step).toContainText('R160');
+    await expect(step).toContainText('Lessons and travel');
     await expect(page.locator('[data-plan-where-fixed]')).toContainText('Travel agreed by Tessa: R160 (R40 a visit).');
     await page.getByRole('radio', { name: /only through the parent or guardian/ }).check();
     await page.getByLabel('I accept the monthly plan agreement').check();
     await page.getByRole('button', { name: 'Confirm 4 lessons' }).click();
-    await expect(page.locator('[data-plan-booked]')).toContainText('R160');
+    await expect(page.locator('[data-plan-booked]')).toContainText('Of that, travel');
     expect(w.confirms[0].p_choices).toEqual({ mode: 'in_person', place: '12 Test Road, Kempton Park', distance_km: '14', contact: 'parent' });
     expect(w.confirms[0].p_request).toBe('req-2');
     expect(problems.pageErrors).toEqual([]);
@@ -638,13 +646,13 @@ test.describe('monthly plans: the family', () => {
 });
 
 // ---- the tutor ---------------------------------------------------------------------------------------------------------------------------------
-interface TutorWorld { travel?: Record<string, unknown>; onConfirm: boolean; on: boolean; limits: number[]; approved: boolean; requests: Record<string, unknown>[]; plans: Record<string, unknown>[]; calls: { fn: string; body: Record<string, unknown> }[]; missing?: boolean; refuse?: string }
+interface TutorWorld { agreed?: string; sessions?: Record<string, unknown>[]; inPerson?: { session_id: string; place: string }[]; travel?: Record<string, unknown>; onConfirm: boolean; on: boolean; limits: number[]; approved: boolean; requests: Record<string, unknown>[]; plans: Record<string, unknown>[]; calls: { fn: string; body: Record<string, unknown> }[]; missing?: boolean; refuse?: string }
 
 async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorWorld> {
   const w: TutorWorld = { onConfirm: true, on: false, limits: [3, 3, 3, 3], approved: false, requests: [], plans: [], calls: [], ...opts };
   const mine = () => {
     const capacity = w.limits.reduce((a, b) => a + b, 0);
-    return { is_tutor: true, page_on: true, books_on_confirm: w.onConfirm, on: w.on, week_limits: w.limits, weeks: weeksOf(w.limits).map((x) => ({ ...x, booked: 0, limit: x.capacity, open_days: 7 })), capacity, sizes: sizesOf(capacity), contact_allowed: w.approved, requests: w.requests, plans: w.plans, travel: w.travel ?? null };
+    return { is_tutor: true, page_on: true, books_on_confirm: w.onConfirm, on: w.on, week_limits: w.limits, weeks: weeksOf(w.limits).map((x) => ({ ...x, booked: 0, limit: x.capacity, open_days: 7 })), capacity, sizes: sizesOf(capacity), contact_allowed: w.approved, requests: w.requests, plans: w.plans, travel: w.travel ?? null, price_rand: 280, agreement_version: w.approved ? '2026-11-28b' : '2026-11-28-online', agreed_version: w.agreed ?? (w.on ? (w.approved ? '2026-11-28b' : '2026-11-28-online') : null) };
   };
   await signInFake(page);
   await page.route(/\.(supabase\.co|workers\.dev)\//, async (route) => {
@@ -653,6 +661,8 @@ async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorW
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const rpc = /\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(url)?.[1];
     if (rpc === 'my_plan_settings') return w.missing ? route.fulfill(json({ code: 'PGRST202', message: 'Could not find the function' }, 404)) : route.fulfill(json(mine()));
+    if (rpc === 'my_in_person_lessons') return route.fulfill(json(w.inPerson ?? []));
+    if (/\/rest\/v1\/sessions\?/.test(url)) return route.fulfill(json(w.sessions ?? []));
     if (rpc === 'set_my_travel_limit') {
       const body = request.postDataJSON() as { p_km: number };
       w.calls.push({ fn: rpc, body });
@@ -663,7 +673,7 @@ async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorW
       const body = request.postDataJSON() as Record<string, unknown>;
       w.calls.push({ fn: rpc, body });
       if (w.refuse) return route.fulfill(json({ code: 'P0001', message: w.refuse }, 400));
-      if (rpc === 'set_my_plan_settings') { w.on = body.p_on as boolean; w.limits = body.p_week_limits as number[]; }
+      if (rpc === 'set_my_plan_settings') { w.on = body.p_on as boolean; w.limits = body.p_week_limits as number[]; if (w.on) w.agreed = w.approved ? '2026-11-28b' : '2026-11-28-online'; }
       else w.requests = body.p_accept ? w.requests.map((r) => (r.id === body.p_request ? { ...r, status: 'accepted' } : r)) : w.requests.filter((r) => r.id !== body.p_request);
       return route.fulfill(json(mine()));
     }
@@ -741,7 +751,7 @@ test.describe('monthly plans: the tutor', () => {
   test('or says no; a refusal from the database is shown in its words', async ({ page }) => {
     const w = await teach(page, { on: true, requests: [REQUEST()], refuse: 'You cannot accept: Tue 1 Dec 16:00 is no longer open. Decline, so the family can choose again.' });
     await page.getByRole('button', { name: 'Accept' }).click();
-    await expect(page.getByTestId('monthly-plan-switch').getByRole('alert')).toContainText('is no longer open. Decline');
+    await expect(page.locator('[data-tutor-request] [data-request-problem]')).toContainText('is no longer open. Decline'); // beside the buttons that were pressed
     w.refuse = undefined;
     await page.getByRole('button', { name: 'Decline' }).click();
     await expect(page.locator('[data-tutor-requests]')).toHaveCount(0);
@@ -807,5 +817,197 @@ test.describe('monthly plans: the tutor', () => {
     await again();
     await shot('21-tutor-running-plan', '[data-tutor-plans]');
     await noSideScroll(page);
+  });
+});
+
+// ---- the lesson lists and the tutor's agreement (publish preparation, 29 Nov 2026) ----------------------------------------------------------------
+const hoursAhead = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+const familyLesson = (id: string, tutor: string, start: string) => ({ id, student_id: CHILD, tutor_id: TUTOR, scheduled_start: start, duration_hours: 1, status: 'scheduled', meeting_url: null, ended_early_at: null, early_end_ack_at: null, tutor_profiles: { profiles: { full_name: `${tutor} Madeup` } }, student_subject_enrollments: { subject_name: 'Geography' } });
+const tutorLesson = (id: string, learner: string, start: string) => ({ id, student_id: CHILD, scheduled_start: start, duration_hours: 1, status: 'scheduled', meeting_url: null, ended_early_at: null, profiles: { full_name: `${learner} Madeup` }, student_subject_enrollments: { subject_name: 'Geography' } });
+const LONG_TUTOR = 'Nkosazana-Thandolwethu';
+const LONG_LEARNER = 'Siphosethu-Bonginkosikazi';
+const LONG_PLACE = 'Unit 1402, Block C, Heritage Gardens Retirement and Family Estate, 1187 Corner of Aventino Lane and Great North Road Extension, Glen Erasmia, Kempton Park';
+
+test.describe('monthly plans: booked lessons and the agreement', () => {
+  test('the family: an in-person lesson says where and offers no video call; an online one is as before', async ({ page, problems }) => {
+    await family(page, { sessions: [familyLesson('s-there', 'Tessa', hoursAhead(0.1)), familyLesson('s-online', 'Tessa', hoursAhead(0.15))], inPerson: [{ session_id: 's-there', place: '12 Test Road, Kempton Park' }] });
+    await page.goto('/?view=sessions');
+    await expect(page.locator('[data-in-person]')).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator('[data-in-person]')).toContainText('In person: 12 Test Road, Kempton Park');
+    await expect(page.locator('[data-in-person]')).toContainText('There is no video call for this lesson.');
+    await expect(page.getByRole('button', { name: 'Join video call' })).toHaveCount(1);
+    await expect(page.locator('[data-in-person]').locator('xpath=..')).not.toContainText('link to join');
+    await noViolations(page, 'main');
+    await noSideScroll(page);
+    expect(problems.pageErrors).toEqual([]);
+  });
+
+  test('the tutor: the agreement can be read, saving accepts it, a changed one is asked again', async ({ page, problems }) => {
+    const w = await teach(page, { on: true, approved: true, agreed: '2026-11-28-online', travel: TRAVEL });
+    const box = page.locator('[data-tutor-agreement]');
+    await box.getByText('Read the monthly plan agreement').click();
+    await expect(box.locator('ol > li')).toHaveCount(9);
+    await expect(box).toContainText('The parent or guardian ticks one for each plan');
+    await expect(box.locator('[data-agreement-changed]')).toBeVisible();
+    await noViolations(page, '[data-testid="monthly-plan-switch"]');
+    await noSideScroll(page);
+    await box.getByRole('button', { name: 'Accept the new agreement' }).click();
+    await expect(box.locator('[data-agreement-accept]')).toContainText('accepts this agreement for every plan');
+    expect(w.calls.at(-1)?.fn).toBe('set_my_plan_settings');
+    expect(problems.pageErrors).toEqual([]);
+  });
+
+  // The phone pictures of every new screen (PLAN_SCREENS=<folder>, chromium): read them by eye before publishing.
+  test('publish pictures: the family', async ({ page }) => {
+    const dir = process.env.PLAN_SCREENS;
+    test.skip(!dir, 'set PLAN_SCREENS to save them');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shot = async (name: string, part?: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      if (part) await page.locator(part).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.screenshot({ path: `${dir}/${name}.png`, fullPage: !part, animations: 'disabled' });
+    };
+    for (const long of [false, true]) {
+      const p = long ? 'L' : 'F';
+      const name = long ? LONG_TUTOR : 'Tessa';
+      const place = long ? LONG_PLACE : '12 Test Road, Kempton Park';
+      const w = await family(page, { visit: true, travel: TRAVEL, name, learner: long ? LONG_LEARNER : 'Sipho' });
+      await openPlan(page);
+      await pack(page, 8).click();
+      await slot(page, 1, A, '16:00');
+      await slot(page, 2, B, '09:00');
+      await shot(`${p}01-packages-and-dates`);
+      await page.getByRole('radio', { name: 'In person' }).check();
+      await page.getByLabel('Where will the lessons be?').fill(place);
+      await page.getByLabel('Distance each way by road, in km').fill('about 14');
+      await shot(`${p}02-distance-not-a-number`, '[data-plan-where]');
+      await page.getByLabel('Distance each way by road, in km').fill('31');
+      await shot(`${p}03-distance-too-far`, '[data-plan-where]');
+      await page.getByLabel('Distance each way by road, in km').fill('14');
+      await shot(`${p}04-travel-per-visit`, '[data-plan-where]');
+      await shot(`${p}05-travel-total-and-ask`, '[data-plan-pay]');
+      await page.getByRole('button', { name: `Ask ${name}` }).click();
+      await expect(page.locator('[data-plan-asked]')).toBeVisible();
+      await shot(`${p}06-request-sent`);
+      await page.getByRole('button', { name: `Back to ${name}'s page` }).click();
+      await expect(page.locator('[data-my-travel]')).toBeVisible();
+      await shot(`${p}07-request-waiting`, '[data-my-plans]');
+      await page.waitForTimeout(800);
+      w.requests = w.requests.map((r) => ({ ...r, status: 'accepted' }));
+      await page.reload();
+      await expect(page.locator('[data-my-request="accepted"]')).toBeVisible({ timeout: 20_000 });
+      await shot(`${p}08-request-accepted`, '[data-my-plans]');
+      await page.getByRole('button', { name: 'Check and confirm' }).click();
+      await expect(page.locator('[data-plan-agreement]')).toBeVisible();
+      await shot(`${p}09-confirm-with-travel`);
+      await page.getByRole('radio', { name: /may contact the learner directly/ }).check();
+      await page.getByLabel('Number or app the tutor may use').fill(long ? 'WhatsApp or Signal, number 082 000 0000 (after 4 pm only please)' : 'WhatsApp 082 000 0000');
+      await page.getByLabel('I accept the monthly plan agreement').check();
+      await shot(`${p}10-choices-made`, '[data-plan-contact]');
+      await page.getByRole('button', { name: 'Confirm 8 lessons' }).click();
+      await expect(page.locator('[data-plan-booked]')).toBeVisible();
+      await shot(`${p}11-booked-with-travel`);
+      w.mine = [{ id: 'plan-7', learner: long ? LONG_LEARNER : 'Sipho', subject: 'Geography', upcoming: 8, next_start: at(saDate(3), '16:00'), mode: 'in_person', place, contact: 'direct', contact_detail: 'WhatsApp 082 000 0000' }];
+      await page.goto('/t/TESSA/book');
+      await expect(page.locator('[data-my-plan]')).toBeVisible({ timeout: 20_000 });
+      await shot(`${p}12-running-plan`, '[data-my-plans]');
+      await page.getByRole('button', { name: 'Change contact choice' }).click();
+      await shot(`${p}13-change-contact`, '[data-my-plans]');
+      w.sessions = [familyLesson('s-there', name, hoursAhead(0.1)), familyLesson('s-online', name, hoursAhead(30))];
+      w.inPerson = [{ session_id: 's-there', place }];
+      await page.goto('/?view=sessions');
+      await expect(page.locator('[data-in-person]')).toBeVisible({ timeout: 20_000 });
+      await shot(`${p}14-lessons-in-person-and-online`);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    }
+    // refusals and empty states
+    let w = await family(page, { visit: true, travel: TRAVEL });
+    await openPlan(page);
+    await slot(page, 1, A, '16:00');
+    await page.getByRole('radio', { name: 'In person' }).check();
+    await page.getByLabel('Where will the lessons be?').fill('Test Library');
+    await page.getByLabel('Distance each way by road, in km').fill('8');
+    await shot('F15-no-travel-at-this-distance', '[data-plan-where]');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('radio', { name: /only through the parent or guardian/ }).check();
+    await page.getByLabel('I accept the monthly plan agreement').check();
+    w.fails = 'refused';
+    await page.getByRole('button', { name: 'Confirm 4 lessons' }).click();
+    await expect(page.locator('[data-booking-refusal]')).toBeVisible();
+    await shot('F16-a-date-refused', '[data-plan-agreement]');
+    await shot('F16b-a-date-refused-full');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    w = await family(page, { fails: 'lost' });
+    await openPlan(page);
+    await slot(page, 1, A, '16:00');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('I accept the monthly plan agreement').check();
+    await page.getByRole('button', { name: 'Confirm 4 lessons' }).click();
+    await expect(page.locator('[data-booking-refusal]')).toBeVisible({ timeout: 20_000 });
+    await shot('F17-no-answer', '[data-plan-agreement]');
+    await shot('F17b-no-answer-full');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await family(page, { credit: 1150, visit: true, travel: TRAVEL });
+    await openPlan(page);
+    await slot(page, 1, A, '16:00');
+    await page.getByRole('radio', { name: 'In person' }).check();
+    await page.getByLabel('Where will the lessons be?').fill('Test Library');
+    await page.getByLabel('Distance each way by road, in km').fill('20');
+    await shot('F18-credit-covers-lessons-not-travel', '[data-plan-pay]');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await family(page, { caps: [0, 0, 0, 0] });
+    await openPlan(page);
+    await shot('F19-no-room', '[data-plan-fields]');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('publish pictures: the tutor', async ({ page }) => {
+    const dir = process.env.PLAN_SCREENS;
+    test.skip(!dir, 'set PLAN_SCREENS to save them');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shot = async (name: string, part?: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      if (part) await page.locator(part).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.screenshot({ path: `${dir}/${name}.png`, fullPage: !part, animations: 'disabled' });
+    };
+    const request = { ...REQUEST(), learner: LONG_LEARNER, place: LONG_PLACE, distance_km: 14, travel_per_visit: 40, travel_rand: 240 };
+    const w = await teach(page, { approved: true, travel: TRAVEL });
+    await shot('T01-switch-off', '[data-testid="monthly-plan-switch"]');
+    await page.getByText('Read the monthly plan agreement').click();
+    await shot('T02-agreement-open', '[data-tutor-agreement]');
+    await shot('T02b-agreement-open-full');
+    w.on = true;
+    w.agreed = '2026-11-28-online';
+    w.requests = [request];
+    w.plans = [{ id: 'p1', learner: LONG_LEARNER, subject: 'Geography', upcoming: 4, next_start: at(saDate(3), '16:00'), mode: 'in_person', place: LONG_PLACE, contact: 'direct', contact_detail: 'WhatsApp 082 000 0000' }];
+    w.sessions = [tutorLesson('s-there', LONG_LEARNER, hoursAhead(0.1)), tutorLesson('s-online', 'Sipho', hoursAhead(30))];
+    w.inPerson = [{ session_id: 's-there', place: LONG_PLACE }];
+    const again = async () => {
+      await page.goto('/');
+      await page.getByRole('button', { name: /^Teach$/ }).last().click();
+      await expect(page.getByTestId('monthly-plan-switch')).toBeVisible({ timeout: 20_000 });
+    };
+    await again();
+    await shot('T03-agreement-changed', '[data-tutor-agreement]');
+    await shot('T04-travel-limit', '[data-travel-limit]');
+    await shot('T05-request-with-travel', '[data-tutor-requests]');
+    await shot('T06-running-plan', '[data-tutor-plans]');
+    await expect(page.locator('[data-section="tutor-next-sessions"] [data-in-person]')).toBeVisible();
+    await shot('T07-next-lessons', '[data-section="tutor-next-sessions"]');
+    w.refuse = 'You cannot accept: Tue 1 Dec 16:00 is no longer open. Decline, so the family can choose again.';
+    await page.locator('[data-tutor-request="asked"]').getByRole('button', { name: 'Accept' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'You cannot accept' })).toBeVisible();
+    await shot('T08-cannot-accept', '[data-testid="monthly-plan-switch"]');
+    await shot('T08b-cannot-accept-full');
+    w.refuse = undefined;
+    await page.locator('[data-tutor-request="asked"]').getByRole('button', { name: 'Accept' }).click();
+    await expect(page.locator('[data-tutor-request="accepted"]')).toBeVisible();
+    await shot('T09-accepted', '[data-tutor-requests]');
+    await page.getByRole('button', { name: /More about my sessions|See all/ }).click();
+    await expect(page.locator('[data-session="s-there"] [data-in-person]')).toBeVisible({ timeout: 20_000 });
+    await shot('T10-my-sessions');
+    await shot('T10b-my-sessions-in-person', '[data-session="s-there"]');
   });
 });

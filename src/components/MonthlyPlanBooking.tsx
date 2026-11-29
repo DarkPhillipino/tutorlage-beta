@@ -296,8 +296,8 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
       preferOnline={a.bankMain}
     />
   ) : null;
-  const creditBox = (sum: number, count: number, promoLine: string | null) => (
-    <WalletPayBox price={sum} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(sum)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} booking planLessons={count} />
+  const creditBox = (sum: number, count: number, promoLine: string | null, withTravel = false) => (
+    <WalletPayBox withTravel={withTravel} price={sum} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(sum)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} booking planLessons={count} />
   );
 
   let screen: React.ReactNode | null = null;
@@ -310,7 +310,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <DateList lessons={b.step.lessons} />
         <Rows rows={[
           [CONFIRM_COPY.learner, b.step.learner.name], [CONFIRM_COPY.subject, b.step.subject], [CONFIRM_COPY.paid, rand0(b.result.paidRand + b.result.travelRand)],
-          ...(b.result.travelRand > 0 ? [[WORDS.travelLabel, rand0(b.result.travelRand)] as [string, string]] : []),
+          ...(b.result.travelRand > 0 ? [[WORDS.ofThatTravel, rand0(b.result.travelRand)] as [string, string]] : []),
           ...(b.result.availableRand === null ? [] : [[CONFIRM_COPY.creditNow, rand0(b.result.availableRand)] as [string, string]]),
         ]} />
         <p className="text-xs text-slate-600">{WORDS.renewal}</p>
@@ -339,7 +339,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
           <h3 className="text-xs font-bold text-slate-600">{WORDS.datesInZone}</h3>
           <DateList lessons={stepLessons} />
           <Rows rows={[
-            [WORDS.totalLabel, rand0(stepTotal)],
+            [stepTravel > 0 ? WORDS.lessonFees : WORDS.totalLabel, rand0(stepTotal)],
             ...(stepTravel > 0 ? [[WORDS.travelLabel, rand0(stepTravel)] as [string, string], [WORDS.withTravel, rand0(stepTotal + stepTravel)] as [string, string]] : []),
             ...(a.wallet.state.status === 'ready' && enough(stepTotal + stepTravel) ? [[WORDS.left, rand0(a.wallet.state.available - stepTotal - stepTravel)] as [string, string]] : []),
           ]} />
@@ -373,7 +373,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
           </label>
           <CancelRuleBox rule={cancelRule} showRule={false} />
           {error && <Refusal text={`${error.text}${error.nothing ? ` ${CONFIRM_COPY.nothing}` : ''}`} />}
-          {!enough(stepTotal + stepTravel) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal + stepTravel, count, null)}</div>}
+          {!enough(stepTotal + stepTravel) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal + stepTravel, count, null, stepTravel > 0)}</div>}
           {(!accepted || !chosenAll) && <p className="text-xs font-semibold text-slate-700" data-tick-first>{visit ? WORDS.chooseAll : WORDS.tickFirst}</p>}
           <button type="button" onClick={() => void confirm()} disabled={busy || !canConfirm} className={LINK_BUTTON}>
             {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CONFIRM_COPY.confirming}</span> : WORDS.confirm(count)}
@@ -434,10 +434,10 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <p className="text-xs text-slate-600 mb-4">{WORDS.each(listRand)}</p>
         {!learnerReady && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
         {learnerReady && !(a.subject && a.grade && lessons) && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-lesson>{WORDS.chooseFirst}</p>}
-        {whereOnPage && ready && !whereReady(choices, travel) && <p className="text-xs font-semibold text-slate-700 mb-3">{WORDS.chooseWhere}</p>}
+        {whereOnPage && ready && !whereReady(choices, travel) && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-where>{choices.mode === 'in_person' ? WORDS.finishWhere(!!travel) : WORDS.chooseWhere}</p>}
         {perVisit > 0 && <p className="text-xs font-bold text-slate-800 mb-3" data-plan-travel-total>{WORDS.travelEach(perVisit, size)}</p>}
         <div data-wallet-main className="w-full flex flex-col items-center">
-          {creditBox(total + travelTotal, size, planPromoLine(quote, size))}
+          {creditBox(total + travelTotal, size, planPromoLine(quote, size), travelTotal > 0)}
           {error && <div className="mb-3 w-full"><Refusal text={`${error.text}${error.nothing ? ' Nothing was sent, booked or charged.' : ''}`} /></div>}
           {outOfDate && <p role="alert" className="text-xs font-semibold text-rose-700 mb-3">The plan agreement has changed. Reload this page.</p>}
           {enough(total + travelTotal) && !outOfDate && (needsAsk

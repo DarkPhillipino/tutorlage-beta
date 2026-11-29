@@ -20,11 +20,12 @@ interface WalletPayBoxProps {
   booking?: boolean;
   // A monthly plan: the number of lessons the price covers. The words speak of those lessons.
   planLessons?: number;
+  withTravel?: boolean; // the price includes the travel of an in-person plan
 }
 
 // The wallet's part of the booking page (CEO, 2 Nov 2026): enough money -> what will happen to it (the button under it says "Pay R180 from
 // your wallet"); not enough, or empty -> the balance, how much is missing and the "Add money" button. The request is not created while short.
-export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = null, state, onAddMoney, onRetry, addLabel = 'Add credit', heldNote = WALLET_COPY.heldOnRequest, booking = false, planLessons }) => {
+export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = null, state, onAddMoney, onRetry, addLabel = 'Add credit', heldNote = WALLET_COPY.heldOnRequest, booking = false, planLessons, withTravel = false }) => {
   if (state.status === 'loading' || state.status === 'closed') {
     return (
       <div role="status" data-wallet-pay className="flex items-center justify-center mb-5 text-slate-400">
@@ -57,13 +58,13 @@ export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = n
       {enough ? (
         <>
           <p className="text-xs text-slate-600">
-            {planLessons ? `These ${planLessons} lessons are` : booking ? 'This lesson is' : 'This session is'} <span className="font-bold text-[#0F172A]">{rand0(price)}</span>. {planLessons ? 'After booking them' : booking ? 'After booking it' : 'After this request'} you will have {rand0(state.available - price)} available.
+            {planLessons ? `These ${planLessons} lessons${withTravel ? ' and the travel' : ''} are` : booking ? 'This lesson is' : 'This session is'} <span className="font-bold text-[#0F172A]">{rand0(price)}</span>. {planLessons ? 'After booking them' : booking ? 'After booking it' : 'After this request'} you will have {rand0(state.available - price)} available.
           </p>
           <p className="text-[11px] text-slate-500">{heldNote}</p>
         </>
       ) : (
         <>
-          <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{planLessons ? planShortfallSentence(planLessons, price, state.available) : shortfallSentence(price, state.available)}</p>
+          <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{planLessons ? planShortfallSentence(planLessons, price, state.available, withTravel) : shortfallSentence(price, state.available)}</p>
           <button
             type="button"
             onClick={onAddMoney}

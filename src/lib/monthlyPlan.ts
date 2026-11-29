@@ -207,8 +207,8 @@ export function planPromoLine(quote: PromoQuote | null, size: number): string | 
   return n === 1 ? `${quote.percent}% code applied to your first lesson: ${rand0(quote.payRand)}` : `${quote.percent}% code applied to your first ${n} lessons: ${rand0(quote.payRand)} each`;
 }
 
-export const planShortfallSentence = (size: number, total: number, available: number): string =>
-  `Your credit has ${rand0(available)}. These ${size} lessons cost ${rand0(total)}. Add ${rand0(shortfall(total, available))} or more.`;
+export const planShortfallSentence = (size: number, total: number, available: number, withTravel = false): string =>
+  `Your credit has ${rand0(available)}. These ${size} lessons${withTravel ? ' and the travel' : ''} cost ${rand0(total)}. Add ${rand0(shortfall(total, available))} or more.`;
 
 export interface PlanBooked { paidRand: number; travelRand: number; availableRand: number | null; lessons: number }
 // What confirm_lesson_plan answered. null = not a booking (never treated as one).
@@ -338,6 +338,9 @@ export const PLAN_COPY = {
   each: (listRand: number) => `${rand0(listRand)} a lesson. No extra fee for a plan.`,
   chooseFirst: 'Choose the subject, grade, days and times to continue.',
   chooseWhere: 'Choose online or in person to continue.',
+  finishWhere: (travel: boolean) => (travel ? 'Say where the lessons will be and how far it is to continue.' : 'Say where the lessons will be to continue.'),
+  lessonFees: 'Lessons',
+  ofThatTravel: 'Of that, travel',
   creditNote: 'You check every date before anything is booked.',
   next: 'Continue',
   ask: (name: string) => `Ask ${name}`,

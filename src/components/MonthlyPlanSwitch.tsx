@@ -21,6 +21,7 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
   const [limits, setLimits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [problemAt, setProblemAt] = useState<string | null>(null); // the request whose answer was refused: said beside its buttons
   const [saved, setSaved] = useState(false);
   const [km, setKm] = useState<string | null>(null); // null: as saved
 
@@ -39,9 +40,10 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
   if (!me) return null;
   const unchanged = limits.join() === me.weekLimits.join();
 
-  const run = async (call: Promise<TutorAnswer>, showSaved: boolean) => {
+  const run = async (call: Promise<TutorAnswer>, showSaved: boolean, requestId: string | null = null) => {
     setBusy(true);
     setProblem(null);
+    setProblemAt(requestId);
     setSaved(false);
     const answer = await call;
     if ('problem' in answer) setProblem(answer.problem);
@@ -66,10 +68,11 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
             {r.mode === 'in_person' && <p className={text} data-request-travel>{me.travel && r.distanceKm !== null ? COPY.travelRequest(r.distanceKm, r.travelRand, r.travelPerVisit) : COPY.inPersonRule}</p>}
             {r.status === 'asked' ? (
               <div className="flex gap-2 pt-1">
-                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, true), false)} className={green}>{COPY.accept}</button>
-                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, false), false)} className={plain}>{COPY.decline}</button>
+                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, true), false, r.id)} className={green}>{COPY.accept}</button>
+                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, false), false, r.id)} className={plain}>{COPY.decline}</button>
               </div>
             ) : <p className="text-[11px] font-semibold text-[#15803D]">{COPY.waitingFamily}</p>}
+            {problem && problemAt === r.id && <p className="text-[11px] font-bold text-rose-700" role="alert" data-request-problem>{problem}</p>}
           </li>
         ))}
       </ul>
@@ -167,7 +170,7 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
             </div>
           </>
         )}
-        {problem && <p className="text-[11px] font-bold text-rose-600" role="alert">{problem}</p>}
+        {problem && !me.requests.some((r) => r.id === problemAt) && <p className="text-[11px] font-bold text-rose-600" role="alert">{problem}</p>}
       </div>
       {plans}
     </div>

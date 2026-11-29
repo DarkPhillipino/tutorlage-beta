@@ -158,7 +158,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
         {!hasEnded && !showTutorEarlyEnd(s, now) && (
           <p data-complete-from className="text-[11px] text-slate-500">
             You can mark this session complete from {formatSaTime(start.getTime() + s.durationHours * 3_600_000)}, when its scheduled time ends.
-            {inPerson.has(s.id) ? '' : 'Leaving the video call does not complete it.'}
+            {inPerson.has(s.id) ? '' : ' Leaving the video call does not complete it.'}
           </p>
         )}
 
