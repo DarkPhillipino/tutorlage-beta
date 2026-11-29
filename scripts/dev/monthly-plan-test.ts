@@ -69,7 +69,7 @@ async function main() {
   check('a clash names the date and offers no other tutor', clash === "Monday 14 December 2026 at 16:00: Tessa isn't available at that time. Choose another time.", clash);
 
   // where and contact
-  const visit = { mode: 'in_person' as const, place: ' Test Library ', contact: 'direct' as const, detail: ' WhatsApp 082 000 0000 ' };
+  const visit = { mode: 'in_person' as const, place: ' Test Library ', contact: 'direct' as const, detail: ' WhatsApp 082 000 0000 ', km: '' };
   check('nothing is pre-ticked', NO_CHOICES.mode === null && NO_CHOICES.contact === null);
   check('a tutor not approved: nothing to choose, nothing sent', choicesReady(NO_CHOICES, false, true) && JSON.stringify(choicesPayload(visit, false, true)) === '{}');
   check('an approved tutor: where, and for a parent the contact', !choicesReady(NO_CHOICES, true, true) && !choicesReady({ ...NO_CHOICES, mode: 'online' }, true, true)
@@ -95,6 +95,9 @@ async function main() {
     if (k === 'requestState') return ['asked', 'accepted', 'declined', 'expired'].map((s) => (v as (a: string, b: string) => string)(s, 'Tessa')).join(' ');
     if (k === 'planNext') return (v as (n: number, d: string) => string)(2, '2026-12-01T14:00:00Z');
     if (k === 'week' || k === 'weekLabel') return (v as (n: number, d: string) => string)(1, '2026-11-30');
+    const travel = { rate: 4.95, freeKm: 10, maxKm: 25, limitKm: 25, tutorMaxKm: null };
+    if (k === 'travelCharged') return (v as (n: string, t: unknown) => string)('Tessa', travel);
+    if (k === 'travelLimitHelp') return (v as (t: unknown) => string)(travel);
     return String((v as (...x: unknown[]) => unknown)('Tessa', 3, 5));
   });
   const customer = [...words(PLAN_COPY), ...words(PLAN_SWITCH_COPY), ...nine.map((p) => `${p.title} ${p.text} ${p.after ?? ''}`), ...eight.map((p) => `${p.title} ${p.text}`), PUBLIC_PAGE_COPY.plans('Tessa')].join(' | ');

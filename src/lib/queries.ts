@@ -1123,6 +1123,37 @@ export async function requestCustomPlan(params: {
   return data;
 }
 
+// AN IN-PERSON PACKAGE WITH ITS DISTANCE (travel charging): the same request, and the tutor agrees the travel by accepting. Throws the database's own error.
+export async function requestVisitPlan(params: {
+  studentId: string;
+  subjectName: string;
+  gradeLevel: string;
+  tutorId: string;
+  levelId: string;
+  from: string;
+  starts: string[];
+  price: number;
+  reference: string;
+  place: string;
+  distanceKm: number;
+}): Promise<unknown> {
+  const enrollmentId = await findOrCreateStudentEnrollment(params.studentId, params.subjectName.trim(), params.gradeLevel.trim());
+  const { data, error } = await supabase.rpc('request_visit_plan', {
+    p_student: params.studentId,
+    p_enrollment: enrollmentId,
+    p_tutor: params.tutorId,
+    p_level: params.levelId,
+    p_from: params.from,
+    p_starts: params.starts,
+    p_price: params.price,
+    p_reference: params.reference,
+    p_place: params.place,
+    p_distance_km: params.distanceKm,
+  });
+  if (error) throw error;
+  return data;
+}
+
 interface AvailableRequestRow {
   id: string;
   student_id: string;

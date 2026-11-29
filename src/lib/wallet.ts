@@ -397,6 +397,11 @@ export function topupStatusLine(t: Pick<Topup, 'status' | 'comment' | 'receivedR
 
 // A ledger line in plain words. `subject` is the request's or session's subject when it could be read.
 export function ledgerLineText(line: Pick<LedgerLine, 'kind' | 'note'>, subject: string | null, tutorView: boolean): string {
+  // Travel for an in-person visit (monthly plans): the database writes these notes, and no lesson is named on the line.
+  if (/^travel/i.test(line.note ?? '')) {
+    return /^travel returned/i.test(line.note ?? '') ? 'Travel back: the visit did not happen'
+      : line.kind === 'refund_reversal' ? 'Travel taken back: the visit did not happen' : 'Travel for a visit';
+  }
   const forRequest = subject ? `your ${subject} request` : 'your request';
   const forSession = subject ? `your ${subject} session` : 'your session';
   switch (line.kind) {

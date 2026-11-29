@@ -44,11 +44,14 @@ export interface PlanWeek { from: string; capacity: number }
 export interface PlanRequestView {
   id: string; status: 'asked' | 'accepted' | 'declined' | 'expired'; studentId: string; learner: string; enrollmentId: string; subject: string; grade: string;
   levelId: string; from: string; starts: string[]; mode: PlanMode | null; place: string | null; priceRand: number; expiresAt: string;
+  distanceKm: number | null; travelPerVisit: number; travelRand: number; // travel the family pays beyond the free distance (0: none)
 }
+// Travel charging (PM lines 95 and 98). null: the database charges none and asks no distance. limitKm is the tutor's own limit or the platform's.
+export interface PlanTravel { rate: number; freeKm: number; maxKm: number; limitKm: number; tutorMaxKm: number | null }
 export interface PlanView { id: string; learner: string; subject: string; upcoming: number; nextStart: string; mode: PlanMode | null; place: string | null; contact: ContactChoice | null; contactDetail: string | null }
 export interface PlanOffer {
   on: boolean; from: string; weeks: PlanWeek[]; capacity: number; sizes: number[]; contactAllowed: boolean; agreementVersion: string;
-  requests: PlanRequestView[]; plans: PlanView[];
+  requests: PlanRequestView[]; plans: PlanView[]; travel: PlanTravel | null;
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -59,6 +62,11 @@ const isoDay = (v: unknown): string => (/^\d{4}-\d\d-\d\d/.test(str(v)) ? str(v)
 const mode = (v: unknown): PlanMode | null => (v === 'online' || v === 'in_person' ? v : null);
 const contact = (v: unknown): ContactChoice | null => (v === 'direct' || v === 'parent' ? v : null);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+export function parseTravel(v: unknown): PlanTravel | null {
+  const t = obj(v);
+  if (!(num(t.rate) > 0)) return null;
+  return { rate: num(t.rate), freeKm: num(t.free_km), maxKm: num(t.max_km), limitKm: num(t.limit_km), tutorMaxKm: t.tutor_max_km === null || t.tutor_max_km === undefined ? null : num(t.tutor_max_km) };
+}
 
 function parseRequest(r: Record<string, unknown>): PlanRequestView | null {
   const status = str(r.status);
@@ -66,6 +74,7 @@ function parseRequest(r: Record<string, unknown>): PlanRequestView | null {
   return {
     id: str(r.id), status: status as PlanRequestView['status'], studentId: str(r.student_id), learner: str(r.learner), enrollmentId: str(r.enrollment_id), subject: str(r.subject),
     grade: str(r.grade), levelId: str(r.level_id), from: isoDay(r.from), starts: strings(r.starts), mode: mode(r.mode), place: str(r.place) || null, priceRand: num(r.price_rand), expiresAt: str(r.expires_at),
+    distanceKm: r.distance_km === null || r.distance_km === undefined ? null : num(r.distance_km), travelPerVisit: num(r.travel_per_visit), travelRand: num(r.travel_rand),
   };
 }
 const parseRequests = (v: unknown): PlanRequestView[] => list(v).map(parseRequest).filter((r): r is PlanRequestView => r !== null);
@@ -84,7 +93,7 @@ export function parsePlanOffer(data: unknown): PlanOffer | null {
   const on = d.on && weeks.length === PLAN_WEEKS;
   return {
     on, from: isoDay(d.from), weeks, capacity: on ? num(d.capacity) : 0, sizes: on ? sizesOf(d.sizes) : [], contactAllowed: d.contact_allowed === true,
-    agreementVersion: str(d.agreement_version), requests: parseRequests(d.requests), plans: parsePlans(d.plans),
+    agreementVersion: str(d.agreement_version), requests: parseRequests(d.requests), plans: parsePlans(d.plans), travel: parseTravel(d.travel),
   };
 }
 
@@ -201,12 +210,12 @@ export function planPromoLine(quote: PromoQuote | null, size: number): string | 
 export const planShortfallSentence = (size: number, total: number, available: number): string =>
   `Your credit has ${rand0(available)}. These ${size} lessons cost ${rand0(total)}. Add ${rand0(shortfall(total, available))} or more.`;
 
-export interface PlanBooked { paidRand: number; availableRand: number | null; lessons: number }
+export interface PlanBooked { paidRand: number; travelRand: number; availableRand: number | null; lessons: number }
 // What confirm_lesson_plan answered. null = not a booking (never treated as one).
 export function parsePlanBooked(data: unknown, size: number): PlanBooked | null {
   const d = obj(data);
   if (d.booked !== true || !Array.isArray(d.lessons) || d.lessons.length !== size) return null;
-  return { paidRand: num(d.paid_rand), availableRand: typeof d.available_rand === 'number' ? d.available_rand : null, lessons: d.lessons.length };
+  return { paidRand: num(d.paid_rand), travelRand: num(d.travel_rand), availableRand: typeof d.available_rand === 'number' ? d.available_rand : null, lessons: d.lessons.length };
 }
 
 // The words for a refusal. A refusal about one lesson's time names that date (the database sends it as the error's detail).
@@ -220,17 +229,36 @@ export function planRefusalWords(e: unknown, name: string): string {
 }
 
 // ---- where, and contact (an approved tutor only) ------------------------------------------------------------------------------------------------
-export interface PlanChoices { mode: PlanMode | null; place: string; contact: ContactChoice | null; detail: string }
-export const NO_CHOICES: PlanChoices = { mode: null, place: '', contact: null, detail: '' };
-export const whereReady = (c: PlanChoices): boolean => c.mode === 'online' || (c.mode === 'in_person' && c.place.trim().length >= 3);
+export interface PlanChoices { mode: PlanMode | null; place: string; contact: ContactChoice | null; detail: string; km: string }
+export const NO_CHOICES: PlanChoices = { mode: null, place: '', contact: null, detail: '', km: '' };
+// The distance as typed, "14", "14.5" or "14,5" (one decimal at most). null: not a distance.
+export function readKm(typed: string): number | null {
+  const s = typed.trim().replace(',', '.');
+  return /^\d{1,3}(\.\d)?$/.test(s) ? Number(s) : null;
+}
+export type KmProblem = 'missing' | 'far' | null;
+export function kmProblem(typed: string, travel: PlanTravel): KmProblem {
+  const km = readKm(typed);
+  return km === null ? 'missing' : km > travel.limitKm ? 'far' : null;
+}
+// What one visit costs in travel, in whole rands as the database rounds it: each km beyond the free ones, there and back. Whole tenths and cents, no float drift.
+export function travelPerVisit(typed: string, travel: PlanTravel | null): number {
+  const km = readKm(typed);
+  if (!travel || km === null) return 0;
+  const tenths = Math.round(km * 10) - Math.round(travel.freeKm * 10);
+  return tenths > 0 ? Math.round((tenths * 2 * Math.round(travel.rate * 100)) / 1000) : 0;
+}
+export const whereReady = (c: PlanChoices, travel: PlanTravel | null = null): boolean =>
+  c.mode === 'online' || (c.mode === 'in_person' && c.place.trim().length >= 3 && (!travel || kmProblem(c.km, travel) === null));
 export const contactReady = (c: PlanChoices): boolean => c.contact === 'parent' || (c.contact === 'direct' && c.detail.trim().length >= 3);
 // The contact choice belongs to a parent or guardian: an adult learner booking for themself has none to make.
-export const choicesReady = (c: PlanChoices, allowed: boolean, guardian: boolean): boolean => !allowed || (whereReady(c) && (!guardian || contactReady(c)));
-export function choicesPayload(c: PlanChoices, allowed: boolean, guardian: boolean): Record<string, string> {
+export const choicesReady = (c: PlanChoices, allowed: boolean, guardian: boolean, travel: PlanTravel | null = null): boolean => !allowed || (whereReady(c, travel) && (!guardian || contactReady(c)));
+export function choicesPayload(c: PlanChoices, allowed: boolean, guardian: boolean, travel: PlanTravel | null = null): Record<string, string> {
   if (!allowed || !c.mode) return {};
   return {
     mode: c.mode,
     ...(c.mode === 'in_person' ? { place: c.place.trim() } : {}),
+    ...(c.mode === 'in_person' && travel && readKm(c.km) !== null ? { distance_km: String(readKm(c.km)) } : {}),
     ...(guardian && c.contact ? { contact: c.contact, ...(c.contact === 'direct' ? { contact_detail: c.detail.trim() } : {}) } : {}),
   };
 }
@@ -332,6 +360,19 @@ export const PLAN_COPY = {
   place: 'Where will the lessons be?',
   placeHint: 'Street address or name of the place',
   travel: (name: string) => `Up to 10 km each way by road the lesson price is all, and ${name} pays their own travel. Further away, at your request, you also pay travel: R4.95 for each km beyond those 10, there and back, agreed before the lesson. For now Tutorlage takes it from your lesson credit by hand. ${name} may refuse a place.`,
+  travelCharged: (name: string, t: PlanTravel) => `Up to ${t.freeKm} km each way by road the lesson price is all, and ${name} pays their own travel. Further away, at your request, you also pay travel: R${t.rate.toFixed(2)} for each km beyond those ${t.freeKm}, there and back, charged once a visit from your lesson credit and paid to ${name} in full. ${name} agrees it first. ${name} teaches in person up to ${t.limitKm} km each way.`,
+  km: 'Distance each way by road, in km',
+  kmHint: 'For example 14',
+  kmMissing: 'Type the distance as a number, for example 14 or 14.5.',
+  kmFar: (name: string, limit: number) => `${name} teaches in person up to ${limit} km each way by road. Further away, choose online.`,
+  noTravel: 'No travel to pay at this distance.',
+  travelEach: (perVisit: number, visits: number) => `Travel: ${rand0(perVisit)} a visit, ${rand0(perVisit * visits)} for ${visits} ${visits === 1 ? 'visit' : 'visits'}.`,
+  travelAgreed: (name: string, total: number, perVisit: number) => (total > 0 ? `Travel agreed by ${name}: ${rand0(total)} (${rand0(perVisit)} a visit).` : 'No travel to pay.'),
+  travelAsked: (total: number, perVisit: number) => `Travel asked: ${rand0(total)} (${rand0(perVisit)} a visit).`,
+  travelLabel: 'Travel',
+  withTravel: 'Lessons and travel',
+  travelAskNote: (name: string) => `${name} agrees the travel first. Nothing is booked or charged until ${name} accepts and you confirm.`,
+  travelBack: 'Travel goes back to your credit whenever the lesson price does. A lesson you cancel on the day keeps both.',
   adultThere: 'For a learner under 18, you or an adult you choose is there for the whole lesson, and the tutor gives no transport.',
   detail: 'Number or app the tutor may use',
   accept: 'I accept the monthly plan agreement',
@@ -386,7 +427,7 @@ export async function planCall(client: PlanClient, fn: 'cancel_plan_request' | '
 // ---- the tutor ---------------------------------------------------------------------------------------------------------------------------------
 export interface TutorWeek extends PlanWeek { booked: number; limit: number }
 export interface MyPlanSettings {
-  booksOnConfirm: boolean; on: boolean; weekLimits: number[]; weeks: TutorWeek[]; sizes: number[]; contactAllowed: boolean; requests: PlanRequestView[]; plans: PlanView[];
+  booksOnConfirm: boolean; on: boolean; weekLimits: number[]; weeks: TutorWeek[]; sizes: number[]; contactAllowed: boolean; requests: PlanRequestView[]; plans: PlanView[]; travel: PlanTravel | null;
 }
 
 export function parseMyPlanSettings(data: unknown): MyPlanSettings | null {
@@ -396,7 +437,7 @@ export function parseMyPlanSettings(data: unknown): MyPlanSettings | null {
   return {
     booksOnConfirm: d.books_on_confirm === true, on: d.on === true, weekLimits: limits.length === PLAN_WEEKS ? limits : [3, 3, 3, 3],
     weeks: list(d.weeks).map((w) => ({ from: isoDay(w.from), capacity: num(w.capacity), booked: num(w.booked), limit: num(w.limit) })),
-    sizes: sizesOf(d.sizes), contactAllowed: d.contact_allowed === true, requests: parseRequests(d.requests), plans: parsePlans(d.plans),
+    sizes: sizesOf(d.sizes), contactAllowed: d.contact_allowed === true, requests: parseRequests(d.requests), plans: parsePlans(d.plans), travel: parseTravel(d.travel),
   };
 }
 
@@ -425,6 +466,8 @@ async function tutorCall(client: PlanClient, fn: string, args: Record<string, un
   }
 }
 export const saveMyPlanSettings = (client: PlanClient, on: boolean, limits: number[]): Promise<TutorAnswer> => tutorCall(client, 'set_my_plan_settings', { p_on: on, p_week_limits: limits });
+// null: the platform's own limit
+export const saveMyTravelLimit = (client: PlanClient, km: number | null): Promise<TutorAnswer> => tutorCall(client, 'set_my_travel_limit', { p_km: km });
 export const answerPlanRequest = (client: PlanClient, id: string, accept: boolean): Promise<TutorAnswer> => tutorCall(client, 'answer_plan_request', { p_request: id, p_accept: accept });
 
 export const PLAN_SWITCH_COPY = {
@@ -451,5 +494,11 @@ export const PLAN_SWITCH_COPY = {
   decline: 'Decline',
   waitingFamily: 'You accepted. Waiting for the family to confirm: nothing is booked yet.',
   inPersonRule: 'Up to 10 km each way by road you pay your own travel. To refuse a place, decline.',
+  travelRequest: (km: number, total: number, perVisit: number) => (total > 0
+    ? `${km} km each way. Travel: ${rand0(total)} (${rand0(perVisit)} a visit), added to your earnings in full, visit by visit. Accepting agrees it.`
+    : `${km} km each way. No travel is paid. To refuse a place, decline.`),
+  travelLimit: 'Furthest in-person lesson, km each way by road',
+  travelLimitHelp: (t: PlanTravel) => `Up to ${t.freeKm} km you pay your own travel. Further, the family pays R${t.rate.toFixed(2)} a km beyond those ${t.freeKm}, there and back. At most ${t.maxKm} km.`,
+  travelLimitSave: 'Save distance',
   plans: 'Your monthly plans',
 } as const;

@@ -34,6 +34,7 @@ const PAGE = {
   subjects: [{ subject: 'English Home Language', min_grade: 'Grade 4', max_grade: 'Grade 12' }, { subject: 'Geography', min_grade: 'Grade 8', max_grade: 'Grade 12' }],
   hours: 'Monday to Friday, 4pm to 8pm; Saturday and Sunday, 9am to 8pm', taking_requests: true, photo: null,
 };
+const TRAVEL = { rate: 4.95, free_km: 10, max_km: 25, limit_km: 25, tutor_max_km: null };
 const GRADES = ['Grade R', ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)].map((name) => ({ name }));
 
 interface Confirm { p_starts: string[]; p_prices: number[]; p_reference: string; p_agreement: string; p_student: string; p_level: string; p_from: string; p_choices: Record<string, string>; p_request: string | null; p_enrollment: string }
@@ -42,6 +43,7 @@ interface World {
   plans: boolean;
   caps: number[];
   visit: boolean;
+  travel: Record<string, unknown> | null; // travel charging, as the database answers it
   credit: number;
   code: boolean;
   requests: Record<string, unknown>[];
@@ -56,7 +58,7 @@ interface World {
 }
 
 async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
-  const w: World = { role: 'parent', plans: true, caps: [3, 3, 2, 2], visit: false, credit: 3500, code: true, requests: [], mine: [], confirms: [], asks: [], calls: [], timesAsked: [], singles: [], ...opts };
+  const w: World = { role: 'parent', plans: true, caps: [3, 3, 2, 2], visit: false, travel: null, credit: 3500, code: true, requests: [], mine: [], confirms: [], asks: [], calls: [], timesAsked: [], singles: [], ...opts };
   const tutor = () => ({ ...PAGE, books_on_confirm: true, plans: w.plans });
   await signInFake(page);
   await page.route(/\.(supabase\.co|workers\.dev)\//, async (route) => {
@@ -76,8 +78,9 @@ async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
       }
       if (w.fails === 'lost' && w.confirms.length === 1) return route.abort();
       const paid = body.p_prices.reduce((a, b) => a + b, 0);
+      const travelRand = Number((w.requests.find((r) => r.id === body.p_request) as { travel_rand?: number } | undefined)?.travel_rand ?? 0);
       w.requests = w.requests.filter((r) => r.id !== body.p_request);
-      return route.fulfill(json({ booked: true, plan_id: 'p-1', paid_rand: paid, discount_rand: 0, available_rand: w.credit - paid, lessons: body.p_starts.map((s, i) => ({ start: s, session_id: `s-${i}`, paid_rand: body.p_prices[i] })), already: false }));
+      return route.fulfill(json({ booked: true, plan_id: 'p-1', travel_rand: travelRand, paid_rand: paid, discount_rand: 0, available_rand: w.credit - paid, lessons: body.p_starts.map((s, i) => ({ start: s, session_id: `s-${i}`, paid_rand: body.p_prices[i] })), already: false }));
     }
     if (rpc === 'request_custom_plan') {
       const body = request.postDataJSON() as Record<string, unknown>;
@@ -86,9 +89,17 @@ async function family(page: Page, opts: Partial<World> = {}): Promise<World> {
       w.requests = [{ id: 'req-1', status: 'asked', student_id: body.p_student, learner: 'Sipho', enrollment_id: body.p_enrollment, subject: 'Geography', grade: 'Grade 10', level_id: '2C', from: body.p_from, starts: body.p_starts, mode: body.p_mode, place: body.p_place, expires_at: at(saDate(2), '12:00') }];
       return route.fulfill(json({ asked: true, request_id: 'req-1', already: false }));
     }
+    if (rpc === 'request_visit_plan') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      w.asks.push(body);
+      const per = Math.round(Math.max(Number(body.p_distance_km) - 10, 0) * 2 * 4.95);
+      const starts = body.p_starts as string[];
+      w.requests = [{ id: 'req-2', status: 'asked', student_id: body.p_student, learner: 'Sipho', enrollment_id: body.p_enrollment, subject: 'Geography', grade: 'Grade 10', level_id: '2C', from: body.p_from, starts, mode: 'in_person', place: body.p_place, distance_km: body.p_distance_km, travel_per_visit: per, travel_rand: per * starts.length, expires_at: at(saDate(2), '12:00') }];
+      return route.fulfill(json({ asked: true, request_id: 'req-2', already: false, travel_per_visit: per, travel_rand: per * starts.length }));
+    }
     if (rpc === 'tutor_plan_offer') {
       const capacity = w.caps.reduce((a, b) => a + b, 0);
-      return route.fulfill(json({ on: w.plans, from: saDate(2), weeks: w.plans ? weeksOf(w.caps) : [], capacity: w.plans ? capacity : 0, sizes: w.plans ? sizesOf(capacity) : [], contact_allowed: w.visit, agreement_version: w.visit ? '2026-11-28b' : '2026-11-28-online', requests: w.requests, plans: w.mine }));
+      return route.fulfill(json({ on: w.plans, from: saDate(2), weeks: w.plans ? weeksOf(w.caps) : [], capacity: w.plans ? capacity : 0, sizes: w.plans ? sizesOf(capacity) : [], contact_allowed: w.visit, agreement_version: w.visit ? '2026-11-28b' : '2026-11-28-online', requests: w.requests, plans: w.mine, travel: w.travel }));
     }
     if (rpc === 'cancel_plan_request' || rpc === 'set_plan_contact') {
       const body = request.postDataJSON() as Record<string, unknown>;
@@ -423,6 +434,71 @@ test.describe('monthly plans: the family', () => {
     expect(problems.pageErrors).toEqual([]);
   });
 
+  test('in person with travel charged: the distance, what each visit costs, the tutor asked first, then the confirm with the travel', async ({ page, problems }) => {
+    const w = await family(page, { visit: true, travel: TRAVEL });
+    await openPlan(page);
+    await slot(page, 1, A, '16:00');
+    const where = page.locator('[data-plan-where]');
+    await expect(where.locator('[data-plan-travel]')).toContainText('R4.95 for each km beyond those 10');
+    await expect(where.locator('[data-plan-travel]')).toContainText('Tessa teaches in person up to 25 km each way.');
+    const go = page.getByRole('button', { name: 'Continue' });
+    await expect(go).toBeDisabled();
+    await where.getByRole('radio', { name: 'In person' }).check();
+    await where.getByLabel('Where will the lessons be?').fill('12 Test Road, Kempton Park');
+    await expect(go).toBeDisabled();
+    await where.getByLabel('Distance each way by road, in km').fill('30');
+    await expect(where.locator('[data-plan-km-answer]')).toHaveText('Tessa teaches in person up to 25 km each way by road. Further away, choose online.');
+    await expect(go).toBeDisabled();
+    await where.getByLabel('Distance each way by road, in km').fill('14');
+    await expect(where.locator('[data-plan-km-answer]')).toHaveText('Travel: R40 a visit.');
+    await expect(page.locator('[data-plan-travel-total]')).toHaveText('Travel: R40 a visit, R160 for 4 visits.');
+    await expect(go).toHaveCount(0);
+    await noViolations(page, 'main');
+    await noForbiddenWords(page);
+    await noSideScroll(page);
+    await page.getByRole('button', { name: 'Ask Tessa' }).click();
+    await expect(page.locator('[data-plan-asked]')).toBeVisible();
+    expect([w.asks[0].p_distance_km, w.asks[0].p_place]).toEqual([14, '12 Test Road, Kempton Park']);
+    // let the page finish asking everything again (a reload that cuts a fetch short is an error in WebKit)
+    await page.getByRole('button', { name: "Back to Tessa's page" }).click();
+    await expect(page.locator('[data-my-request="asked"] [data-my-travel]')).toBeVisible();
+    await expect(page.locator('[data-plan-pay]')).toBeVisible();
+    await page.waitForTimeout(1000);
+    // the tutor accepted
+    w.requests = w.requests.map((r) => ({ ...r, status: 'accepted' }));
+    await page.reload();
+    await expect(page.locator('[data-my-travel]')).toHaveText('Travel asked: R160 (R40 a visit).', { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Check and confirm' }).click();
+    const step = page.locator('[data-plan-confirm]');
+    await expect(step.locator('[data-plan-travel-back]')).toContainText('A lesson you cancel on the day keeps both.');
+    await expect(step).toContainText('R160');
+    await expect(page.locator('[data-plan-where-fixed]')).toContainText('Travel agreed by Tessa: R160 (R40 a visit).');
+    await page.getByRole('radio', { name: /only through the parent or guardian/ }).check();
+    await page.getByLabel('I accept the monthly plan agreement').check();
+    await page.getByRole('button', { name: 'Confirm 4 lessons' }).click();
+    await expect(page.locator('[data-plan-booked]')).toContainText('R160');
+    expect(w.confirms[0].p_choices).toEqual({ mode: 'in_person', place: '12 Test Road, Kempton Park', distance_km: '14', contact: 'parent' });
+    expect(w.confirms[0].p_request).toBe('req-2');
+    expect(problems.pageErrors).toEqual([]);
+  });
+
+  test('in person within the free distance: no travel, booked in one step with the distance', async ({ page }) => {
+    const w = await family(page, { visit: true, travel: TRAVEL });
+    await openPlan(page);
+    await slot(page, 1, A, '16:00');
+    await page.getByRole('radio', { name: 'In person' }).check();
+    await page.getByLabel('Where will the lessons be?').fill('Test Library');
+    await page.getByLabel('Distance each way by road, in km').fill('8,5');
+    await expect(page.locator('[data-plan-km-answer]')).toHaveText('No travel to pay at this distance.');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.locator('[data-plan-where-fixed]')).toContainText('No travel to pay at this distance.');
+    await page.getByRole('radio', { name: /only through the parent or guardian/ }).check();
+    await page.getByLabel('I accept the monthly plan agreement').check();
+    await page.getByRole('button', { name: 'Confirm 4 lessons' }).click();
+    await expect(page.locator('[data-plan-booked]')).toBeVisible();
+    expect(w.confirms[0].p_choices).toEqual({ mode: 'in_person', place: 'Test Library', distance_km: '8.5', contact: 'parent' });
+  });
+
   test('a custom package with an approved tutor asks where before it is sent', async ({ page }) => {
     const w = await family(page, { visit: true });
     await openPlan(page);
@@ -562,13 +638,13 @@ test.describe('monthly plans: the family', () => {
 });
 
 // ---- the tutor ---------------------------------------------------------------------------------------------------------------------------------
-interface TutorWorld { onConfirm: boolean; on: boolean; limits: number[]; approved: boolean; requests: Record<string, unknown>[]; plans: Record<string, unknown>[]; calls: { fn: string; body: Record<string, unknown> }[]; missing?: boolean; refuse?: string }
+interface TutorWorld { travel?: Record<string, unknown>; onConfirm: boolean; on: boolean; limits: number[]; approved: boolean; requests: Record<string, unknown>[]; plans: Record<string, unknown>[]; calls: { fn: string; body: Record<string, unknown> }[]; missing?: boolean; refuse?: string }
 
 async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorWorld> {
   const w: TutorWorld = { onConfirm: true, on: false, limits: [3, 3, 3, 3], approved: false, requests: [], plans: [], calls: [], ...opts };
   const mine = () => {
     const capacity = w.limits.reduce((a, b) => a + b, 0);
-    return { is_tutor: true, page_on: true, books_on_confirm: w.onConfirm, on: w.on, week_limits: w.limits, weeks: weeksOf(w.limits).map((x) => ({ ...x, booked: 0, limit: x.capacity, open_days: 7 })), capacity, sizes: sizesOf(capacity), contact_allowed: w.approved, requests: w.requests, plans: w.plans };
+    return { is_tutor: true, page_on: true, books_on_confirm: w.onConfirm, on: w.on, week_limits: w.limits, weeks: weeksOf(w.limits).map((x) => ({ ...x, booked: 0, limit: x.capacity, open_days: 7 })), capacity, sizes: sizesOf(capacity), contact_allowed: w.approved, requests: w.requests, plans: w.plans, travel: w.travel ?? null };
   };
   await signInFake(page);
   await page.route(/\.(supabase\.co|workers\.dev)\//, async (route) => {
@@ -577,6 +653,12 @@ async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorW
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const rpc = /\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(url)?.[1];
     if (rpc === 'my_plan_settings') return w.missing ? route.fulfill(json({ code: 'PGRST202', message: 'Could not find the function' }, 404)) : route.fulfill(json(mine()));
+    if (rpc === 'set_my_travel_limit') {
+      const body = request.postDataJSON() as { p_km: number };
+      w.calls.push({ fn: rpc, body });
+      w.travel = { ...w.travel, tutor_max_km: body.p_km, limit_km: body.p_km };
+      return route.fulfill(json(mine()));
+    }
     if (rpc === 'set_my_plan_settings' || rpc === 'answer_plan_request') {
       const body = request.postDataJSON() as Record<string, unknown>;
       w.calls.push({ fn: rpc, body });
@@ -606,6 +688,21 @@ async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorW
 const REQUEST = () => ({ id: 'req-1', status: 'asked', learner: 'Sipho', subject: 'Geography', grade: 'Grade 10', starts: [3, 5, 10, 12, 17, 24].map((n) => at(saDate(n), '16:00')), price_rand: 1554, mode: 'in_person', place: '12 Test Road, Kempton Park', expires_at: at(saDate(2), '12:00') });
 
 test.describe('monthly plans: the tutor', () => {
+  test('travel: the tutor reads what accepting agrees and sets how far they teach in person', async ({ page, problems }) => {
+    const w = await teach(page, { on: true, approved: true, travel: TRAVEL, requests: [{ ...REQUEST(), distance_km: 14, travel_per_visit: 40, travel_rand: 240 }] });
+    await expect(page.locator('[data-request-travel]')).toHaveText('14 km each way. Travel: R240 (R40 a visit), added to your earnings in full, visit by visit. Accepting agrees it.');
+    const limit = page.locator('[data-travel-limit]');
+    await expect(limit.getByRole('spinbutton')).toHaveValue('25');
+    await expect(limit.getByRole('button', { name: 'Save distance' })).toBeDisabled();
+    await limit.getByRole('spinbutton').fill('15');
+    await limit.getByRole('button', { name: 'Save distance' }).click();
+    await expect(limit.getByRole('spinbutton')).toHaveValue('15');
+    expect(w.calls.at(-1)).toEqual({ fn: 'set_my_travel_limit', body: { p_km: 15 } });
+    await noViolations(page, '[data-testid="monthly-plan-switch"]');
+    await noSideScroll(page);
+    expect(problems.pageErrors).toEqual([]);
+  });
+
   test('off by default; the tutor switches plans on, sets each week, sees what families can book, switches off', async ({ page, problems }) => {
     const w = await teach(page);
     const card = page.getByTestId('monthly-plan-switch');

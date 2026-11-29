@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
-import { confirmLessonPlan, requestCustomPlan } from '../lib/queries';
+import { confirmLessonPlan, requestCustomPlan, requestVisitPlan } from '../lib/queries';
 import { CONFIRM_COPY, lessonTimes, wasRefused } from '../lib/pageConfirm';
 import {
   AGREEMENT_VERSIONS, NO_CHOICES, PLAN_COPY as WORDS, PLAN_DAYS_AHEAD, allocate, buildPicks, choicesPayload, choicesReady, emptySlots, fetchPlanOffer, lessonsAt,
-  parsePlanBooked, planLessons, planPromoLine, planRefusalWords, planTotal, shortDate, totalFor, whereReady,
+  parsePlanBooked, planLessons, planPromoLine, planRefusalWords, planTotal, readKm, shortDate, totalFor, travelPerVisit, whereReady,
   type PlanBooked, type PlanChoices, type PlanClient, type PlanLesson, type PlanOffer, type PlanRequestView, type PlanSlot,
 } from '../lib/monthlyPlan';
 import { fetchTutorTimes, type BookingPage, type TutorTimes } from '../lib/tutorBooking';
@@ -142,6 +142,12 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
 
   const [choices, setChoices] = useState<PlanChoices>(NO_CHOICES);
   const visit = o?.contactAllowed === true;
+  // Travel charging (PM lines 95 and 98): where and how far are chosen on the page, because beyond the free distance the tutor agrees the travel first.
+  const travel = visit ? o?.travel ?? null : null;
+  const whereOnPage = visit && (pack === 'custom' || travel !== null);
+  const perVisit = travel && choices.mode === 'in_person' && whereReady(choices, travel) ? travelPerVisit(choices.km, travel) : 0;
+  const travelTotal = perVisit * size; // a visit already paid for the same day and place is taken off by the database
+  const needsAsk = pack === 'custom' || perVisit > 0;
   const [addOpen, setAddOpen] = useState<number | null>(null); // the total to add credit for
   const [step, setStep] = useState<Step | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -158,17 +164,17 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   }, [step, booked, asked]);
   // What the family chose. A refusal belongs to it, and so does the reference of a custom request. (Not the dates worked out from it: they are asked again after
   // a refusal, and the refusal must stay on the screen.)
-  const askKey = JSON.stringify([a.learner?.id, a.subject, a.grade, pack, size, slots, own, choices.mode, choices.place]);
+  const askKey = JSON.stringify([a.learner?.id, a.subject, a.grade, pack, size, slots, own, choices.mode, choices.place, choices.km]);
   useEffect(() => {
     if (!step) setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askKey]);
 
   const review = () => {
-    if (!o || !ready || !lessons || !a.learner || !enough(total)) return;
+    if (!o || !ready || !lessons || !a.learner || !enough(total) || (travel && !whereReady(choices, travel))) return;
     setError(null);
     setAccepted(false);
-    setChoices(NO_CHOICES);
+    setChoices(travel ? { ...choices, contact: null, detail: '' } : NO_CHOICES);
     setStep({ reference: crypto.randomUUID(), lessons, learner: a.learner, subject: a.subject, grade: a.grade, from: o.from, total, promoLine: planPromoLine(quote, lessons.length), request: null });
   };
 
@@ -177,7 +183,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     const priced = lessonsAt(r.starts, listRand, quote);
     setError(null);
     setAccepted(false);
-    setChoices({ ...NO_CHOICES, mode: r.mode, place: r.place ?? '' });
+    setChoices({ ...NO_CHOICES, mode: r.mode, place: r.place ?? '', km: r.distanceKm === null ? '' : String(r.distanceKm) });
     setStep({ reference: crypto.randomUUID(), lessons: priced, learner: { id: r.studentId, name: r.learner }, subject: r.subject, grade: r.grade, from: r.from, total: planTotal(priced), promoLine: planPromoLine(quote, priced.length), request: r });
   };
 
@@ -185,12 +191,13 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   const stepLessons = step?.request ? lessonsAt(step.request.starts, listRand, quote) : step?.lessons ?? [];
   const stepTotal = step?.request ? planTotal(stepLessons) : step?.total ?? 0;
   const stepPromo = step?.request ? planPromoLine(quote, stepLessons.length) : step?.promoLine ?? null;
+  const stepTravel = step?.request?.travelRand ?? 0;
 
   const version = visit ? AGREEMENT_VERSIONS.visit : AGREEMENT_VERSIONS.online;
-  const chosenAll = !!step && choicesReady(choices, visit, a.isGuardian);
+  const chosenAll = !!step && choicesReady(choices, visit, a.isGuardian, travel);
   // The tutor's approval changed between asking and confirming: what was accepted can no longer be confirmed.
   const changedSince = !!step?.request && visit !== !!step.request.mode;
-  const canConfirm = !!step && !changedSince && accepted && chosenAll && enough(stepTotal);
+  const canConfirm = !!step && !changedSince && accepted && chosenAll && enough(stepTotal + stepTravel);
 
   const confirm = async () => {
     if (!a.page || !step || !canConfirm || busyRef.current) return;
@@ -218,7 +225,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         prices: sent.lessons.map((l) => l.price),
         reference: step.reference,
         agreementVersion: version,
-        choices: choicesPayload(choices, visit, a.isGuardian),
+        choices: choicesPayload(choices, visit, a.isGuardian, travel),
         request: step.request ? { id: step.request.id, enrollmentId: step.request.enrollmentId } : undefined,
       }), sent.lessons.length);
       if (!result) throw new Error('no answer');
@@ -237,7 +244,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     }
   };
 
-  const canAsk = ready && enough(total) && (!visit || whereReady(choices));
+  const canAsk = ready && enough(total + travelTotal) && (!visit || whereReady(choices, travel));
   const ask = async () => {
     if (!a.page || !o || !canAsk || !lessons || !a.learner || busyRef.current) return;
     busyRef.current = true;
@@ -246,11 +253,12 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     // the same reference while nothing changes, so a retry after a lost answer asks only once
     if (askRef.current.key !== askKey) askRef.current = { key: askKey, reference: crypto.randomUUID() };
     try {
-      await requestCustomPlan({
+      const asking = {
         studentId: a.learner.id, subjectName: a.subject, gradeLevel: a.grade, tutorId: a.page.tutorId, levelId: a.page.levelId, from: o.from,
         starts: lessons.map((l) => l.iso), price: total, reference: askRef.current.reference,
-        mode: visit ? choices.mode : null, place: visit && choices.mode === 'in_person' ? choices.place.trim() : null,
-      });
+      };
+      if (travel && choices.mode === 'in_person') await requestVisitPlan({ ...asking, place: choices.place.trim(), distanceKm: readKm(choices.km)! });
+      else await requestCustomPlan({ ...asking, mode: visit ? choices.mode : null, place: visit && choices.mode === 'in_person' ? choices.place.trim() : null });
       setAsked(true);
       askRef.current = { key: '', reference: '' };
       clearPicks();
@@ -301,7 +309,8 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <p className="text-sm text-slate-700">{WORDS.bookedMore(name, b.step.lessons.length)}</p>
         <DateList lessons={b.step.lessons} />
         <Rows rows={[
-          [CONFIRM_COPY.learner, b.step.learner.name], [CONFIRM_COPY.subject, b.step.subject], [CONFIRM_COPY.paid, rand0(b.result.paidRand)],
+          [CONFIRM_COPY.learner, b.step.learner.name], [CONFIRM_COPY.subject, b.step.subject], [CONFIRM_COPY.paid, rand0(b.result.paidRand + b.result.travelRand)],
+          ...(b.result.travelRand > 0 ? [[WORDS.travelLabel, rand0(b.result.travelRand)] as [string, string]] : []),
           ...(b.result.availableRand === null ? [] : [[CONFIRM_COPY.creditNow, rand0(b.result.availableRand)] as [string, string]]),
         ]} />
         <p className="text-xs text-slate-600">{WORDS.renewal}</p>
@@ -331,8 +340,10 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
           <DateList lessons={stepLessons} />
           <Rows rows={[
             [WORDS.totalLabel, rand0(stepTotal)],
-            ...(a.wallet.state.status === 'ready' && enough(stepTotal) ? [[WORDS.left, rand0(a.wallet.state.available - stepTotal)] as [string, string]] : []),
+            ...(stepTravel > 0 ? [[WORDS.travelLabel, rand0(stepTravel)] as [string, string], [WORDS.withTravel, rand0(stepTotal + stepTravel)] as [string, string]] : []),
+            ...(a.wallet.state.status === 'ready' && enough(stepTotal + stepTravel) ? [[WORDS.left, rand0(a.wallet.state.available - stepTotal - stepTravel)] as [string, string]] : []),
           ]} />
+          {stepTravel > 0 && <p className="text-xs text-slate-700" data-plan-travel-back>{WORDS.travelBack}</p>}
           {stepPromo && <p data-promo-applied className="text-xs font-extrabold text-[#15803D]">{stepPromo}</p>}
           <div className="text-xs text-slate-700 border-t border-slate-200 pt-2" data-cancel-rule>
             <span className="font-bold">{CONFIRM_COPY.cancelHeading}: </span>{CONFIRM_COPY.cancelSelf} {CONFIRM_COPY.cancelTutor}
@@ -342,12 +353,16 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
           <h2 className="text-base font-extrabold">{WORDS.agreement}</h2>
           <p className="text-xs text-slate-600">{WORDS.between(name)}{a.isGuardian ? '' : ` ${WORDS.forYourself}`}</p>
           {changedSince && <p role="alert" className="text-xs font-semibold text-rose-700" data-plan-changed>{WORDS.changedSince(name)}</p>}
-          {visit && (step.request
+          {visit && (step.request || travel
             ? (
               <div className="text-sm" data-plan-where-fixed>
                 <p className="font-extrabold">{WORDS.where}</p>
-                <p>{WORDS.planWhere(step.request.mode, step.request.place)}</p>
-                {step.request.mode === 'in_person' && <p className="text-xs text-slate-700 mt-1">{WORDS.travel(name)} {WORDS.adultThere}</p>}
+                <p>{WORDS.planWhere(choices.mode, choices.place.trim())}</p>
+                {choices.mode === 'in_person' && (
+                  <p className="text-xs text-slate-700 mt-1">
+                    {travel ? (step.request ? WORDS.travelAgreed(name, step.request.travelRand, step.request.travelPerVisit) : WORDS.noTravel) : WORDS.travel(name)} {WORDS.adultThere}
+                  </p>
+                )}
               </div>
             )
             : <PlanWhere name={name} choices={choices} onChange={setChoices} disabled={busy} />)}
@@ -358,7 +373,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
           </label>
           <CancelRuleBox rule={cancelRule} showRule={false} />
           {error && <Refusal text={`${error.text}${error.nothing ? ` ${CONFIRM_COPY.nothing}` : ''}`} />}
-          {!enough(stepTotal) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal, count, null)}</div>}
+          {!enough(stepTotal + stepTravel) && <div className="flex flex-col items-center text-center">{creditBox(stepTotal + stepTravel, count, null)}</div>}
           {(!accepted || !chosenAll) && <p className="text-xs font-semibold text-slate-700" data-tick-first>{visit ? WORDS.chooseAll : WORDS.tickFirst}</p>}
           <button type="button" onClick={() => void confirm()} disabled={busy || !canConfirm} className={LINK_BUTTON}>
             {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{CONFIRM_COPY.confirming}</span> : WORDS.confirm(count)}
@@ -405,8 +420,8 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
               }}
               onLesson={(id, key) => setOwn(key ? { ...own, [id]: key } : Object.fromEntries(Object.entries(own).filter(([k]) => k !== id)))} />
           )}
-          {pack === 'custom' && visit && <PlanWhere name={name} choices={choices} onChange={setChoices} disabled={busy} />}
-          <p className="text-xs text-slate-600" data-wait-note>{pack === 'custom' ? WORDS.customNote(name) : WORDS.note(name)}</p>
+          {whereOnPage && <PlanWhere name={name} choices={choices} onChange={setChoices} disabled={busy} travel={travel} />}
+          <p className="text-xs text-slate-600" data-wait-note>{pack === 'custom' ? WORDS.customNote(name) : needsAsk ? WORDS.travelAskNote(name) : WORDS.note(name)}</p>
         </>
       )}
     </div>
@@ -419,14 +434,15 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         <p className="text-xs text-slate-600 mb-4">{WORDS.each(listRand)}</p>
         {!learnerReady && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-learner>{WORDS.chooseLearner}</p>}
         {learnerReady && !(a.subject && a.grade && lessons) && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-lesson>{WORDS.chooseFirst}</p>}
-        {pack === 'custom' && visit && ready && !whereReady(choices) && <p className="text-xs font-semibold text-slate-700 mb-3">{WORDS.chooseWhere}</p>}
+        {whereOnPage && ready && !whereReady(choices, travel) && <p className="text-xs font-semibold text-slate-700 mb-3">{WORDS.chooseWhere}</p>}
+        {perVisit > 0 && <p className="text-xs font-bold text-slate-800 mb-3" data-plan-travel-total>{WORDS.travelEach(perVisit, size)}</p>}
         <div data-wallet-main className="w-full flex flex-col items-center">
-          {creditBox(total, size, planPromoLine(quote, size))}
+          {creditBox(total + travelTotal, size, planPromoLine(quote, size))}
           {error && <div className="mb-3 w-full"><Refusal text={`${error.text}${error.nothing ? ' Nothing was sent, booked or charged.' : ''}`} /></div>}
           {outOfDate && <p role="alert" className="text-xs font-semibold text-rose-700 mb-3">The plan agreement has changed. Reload this page.</p>}
-          {enough(total) && !outOfDate && (pack === 'custom'
+          {enough(total + travelTotal) && !outOfDate && (needsAsk
             ? <button type="button" onClick={() => void ask()} disabled={busy || !canAsk} className={LINK_BUTTON}>{busy ? WORDS.asking : WORDS.ask(name)}</button>
-            : <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>)}
+            : <button type="button" onClick={review} disabled={!ready || (!!travel && !whereReady(choices, travel))} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>)}
         </div>
       </section>
       {addCredit}

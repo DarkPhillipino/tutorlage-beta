@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import {
-  PLAN_COPY, PLAN_SWITCH_COPY as COPY, answerPlanRequest, fetchMyPlanSettings, saParts, saveMyPlanSettings, shortDate,
+  PLAN_COPY, PLAN_SWITCH_COPY as COPY, answerPlanRequest, fetchMyPlanSettings, saParts, saveMyPlanSettings, saveMyTravelLimit, shortDate,
   type MyPlanSettings, type PlanClient, type TutorAnswer,
 } from '../lib/monthlyPlan';
 
@@ -22,6 +22,7 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [km, setKm] = useState<string | null>(null); // null: as saved
 
   useEffect(() => {
     let live = true;
@@ -62,7 +63,7 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
             <p className={text}>{COPY.requestCount(r.starts.length, r.priceRand)}</p>
             <p className={text}>{when(r.starts)} (SAST)</p>
             {r.mode && <p className={`${text} font-semibold`}>{PLAN_COPY.planWhere(r.mode, r.place)}</p>}
-            {r.mode === 'in_person' && <p className={text}>{COPY.inPersonRule}</p>}
+            {r.mode === 'in_person' && <p className={text} data-request-travel>{me.travel && r.distanceKm !== null ? COPY.travelRequest(r.distanceKm, r.travelRand, r.travelPerVisit) : COPY.inPersonRule}</p>}
             {r.status === 'asked' ? (
               <div className="flex gap-2 pt-1">
                 <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, true), false)} className={green}>{COPY.accept}</button>
@@ -106,6 +107,17 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
             <p className="text-[11px] font-semibold text-[#0F172A] leading-relaxed" data-plans-state={me.on ? 'on' : 'off'}>{me.on ? COPY.on : COPY.off}</p>
             <p className="text-[11px] text-slate-600 leading-relaxed">{COPY.explain}</p>
             {me.contactAllowed && <p className={`${text} font-semibold`} data-plans-approved>{COPY.approved}</p>}
+            {me.contactAllowed && me.travel && (
+              <div className="space-y-1" data-travel-limit>
+                <label className="flex items-center justify-between gap-3 min-h-9">
+                  <span className="text-xs font-semibold text-[#0F172A]">{COPY.travelLimit}</span>
+                  <input type="number" min={0} max={me.travel.maxKm} step={1} aria-label={COPY.travelLimit} disabled={busy} value={km ?? String(me.travel.tutorMaxKm ?? me.travel.maxKm)}
+                    onChange={(e) => { setSaved(false); setKm(e.target.value); }} className="min-h-9 w-20 rounded-lg border border-slate-300 bg-slate-100 text-sm font-bold text-center" />
+                </label>
+                <p className="text-[11px] text-slate-600">{COPY.travelLimitHelp(me.travel)}</p>
+                <button type="button" disabled={busy || km === null || !/^\d{1,3}$/.test(km)} onClick={() => void run(saveMyTravelLimit(client, Number(km)), true).then(() => setKm(null))} className={plain}>{COPY.travelLimitSave}</button>
+              </div>
+            )}
             <fieldset className="space-y-1">
               <legend className="text-[11px] font-bold text-slate-600 mb-1">{COPY.limits}</legend>
               <p className="text-[11px] text-slate-600">{COPY.limitsHelp}</p>
