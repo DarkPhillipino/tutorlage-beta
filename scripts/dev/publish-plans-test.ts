@@ -42,7 +42,7 @@ async function main() {
   const switchSource = read('src/components/MonthlyPlanSwitch.tsx');
   check('the tutor is shown the agreement, told that saving accepts it, and asked again when it changes', /planAgreement\(me\.priceRand, me\.contactAllowed\)/.test(switchSource) && /me\.on && me\.agreedVersion !== me\.agreementVersion/.test(switchSource));
   const terms = read('supabase/migrations/20261202110000_plans_terms.sql');
-  check('the database moves to the version the site shows', /'2026-11-30'::text/.test(terms) && /LEGAL_VERSION = '2026-11-30'/.test(read('src/pages/LegalPage.tsx')));
+  check('the database moves to the version the site shows', /'2026-11-29b'::text/.test(terms) && /LEGAL_VERSION = '2026-11-29b'/.test(read('src/pages/LegalPage.tsx')));
 
   if (failed > 0) { console.log(`${failed} FAILED`); process.exit(1); }
   console.log('ALL PASS');

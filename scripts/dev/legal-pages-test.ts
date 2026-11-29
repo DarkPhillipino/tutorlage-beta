@@ -235,7 +235,7 @@ function partBSections(text: string): Set<string> {
   check('monthly plans are described in the Terms and the Privacy Policy: booked all or none, requests, the tutor\'s acceptance, travel distance, what is stored and when it goes',
     /\*\*Monthly plans\.\*\*/.test(t) && /every lesson is booked and paid for from your lesson credit at that moment, or none is/.test(t) && /is your acceptance of the monthly plan agreement/.test(t)
     && /You give the distance by road when you book/.test(t) && /Monthly plans and in-person lessons/.test(docs.privacy) && /closed, the place and the number are deleted/.test(docs.privacy));
-  check('the version moved to 2026-11-30 (monthly plans) with its date', /LEGAL_VERSION = '2026-11-30'/.test(page) && /LAST_UPDATED = '30 November 2026'/.test(page));
+  check('the version moved to 2026-11-29b (monthly plans) with its date', /LEGAL_VERSION = '2026-11-29b'/.test(page) && /LAST_UPDATED = '29 November 2026'/.test(page));
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
