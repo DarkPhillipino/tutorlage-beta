@@ -83,6 +83,8 @@ begin
     raise exception 'Give a short reason, or choose the document this rests on';
   end if;
 
+  -- the sign-up work's general "a subject was approved" notice stays quiet: this sends its own
+  perform set_config('tutorlage.preapproval', 'on', true);
   select * into c from public.tutor_subject_competencies x where x.tutor_id = p_tutor and x.subject_name = v_subject and x.curriculum = v_curriculum for update;
   v_created := not found;
   if v_created then
@@ -95,6 +97,7 @@ begin
     v_comp := c.id;
     update public.tutor_subject_competencies set verification_status = 'verified', min_grade_level = v_min, max_grade_level = v_max, updated_at = now() where id = v_comp;
   end if;
+  perform set_config('tutorlage.preapproval', '', true);
   v_note := 'Approved in advance. ' || coalesce(v_reason, '') || case when p_document is not null then ' Rests on the tutor''s document: ' || replace(v_doc, '_', ' ') || '.' else '' end;
   insert into public.tutor_subject_reviews (competency_id, reviewed_by, reviewed_at, review_note, criteria_met) values (v_comp, auth.uid(), now(), btrim(v_note), '{}')
   on conflict (competency_id) do update set reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, review_note = excluded.review_note, criteria_met = excluded.criteria_met;
