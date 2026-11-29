@@ -727,6 +727,8 @@ test.describe('monthly plans: the tutor', () => {
     await card.getByRole('combobox').nth(3).selectOption('2');
     await card.getByRole('button', { name: 'Save weekly maximums' }).click();
     await expect(card.locator('[data-plans-offers]')).toHaveText('Families can book 4, 8 or 10 lessons, or ask for a custom package.');
+    // the four week boxes clear of the sticky header: a control half under it is reported as too small a target
+    await card.getByRole('combobox').first().evaluate((el) => el.closest('fieldset')!.scrollIntoView({ block: 'center' }));
     await noViolations(page, '[data-testid="monthly-plan-switch"]');
     await card.getByRole('button', { name: 'Switch off monthly plans' }).click();
     await expect(card.locator('[data-plans-state="off"]')).toBeVisible();
