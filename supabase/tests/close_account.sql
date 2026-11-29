@@ -642,8 +642,8 @@ begin
       into n5 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(arr2);
     select count(*) filter (where has_function_privilege('service_role', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute'))
       into n6 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('close_account_claim_tasks', 'close_account_task_result');
-    r := r || format('I1 %s built: row security on %s of 4 tables; 3 triggers on the record (the two append-only guards and, since 6 Nov, platform_suggestions_on_closure); 7 callable functions open only to signed-in users=%s; 19 internal functions open to no API role=%s; the 2 Worker functions open only to the server key=%s',
-      case when n = 4 and n2 = 4 and n3 = 3 and n4 = 7 and n5 = 19 and n6 = 2 then 'ok' else 'FAIL' end, n, n4, n5, n6) || E'\n';
+    r := r || format('I1 %s built: row security on %s of 4 tables; 4 triggers on the record (the two append-only guards, platform_suggestions_on_closure since 6 Nov and close_account_monthly_plans since monthly plans); 7 callable functions open only to signed-in users=%s; 19 internal functions open to no API role=%s; the 2 Worker functions open only to the server key=%s',
+      case when n = 4 and n2 = 4 and n3 = 4 and n4 = 7 and n5 = 19 and n6 = 2 then 'ok' else 'FAIL' end, n, n4, n5, n6) || E'\n';
     select count(*) filter (where p.prosecdef), count(*) filter (where p.proconfig::text like '%search_path=public%'), count(*) into n, n2, n3 from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname = any(arr || arr2 || array['close_account_claim_tasks', 'close_account_task_result', 'account_deletion_records_are_append_only', 'keep_closed_profile_after_auth_delete']);
     r := r || format('I2 %s every new function has a pinned search path (%s of %s) and all but the record trigger and closure_text() are definers (%s)', case when n3 = 30 and n2 = 30 and n = 28 then 'ok' else 'FAIL' end, n2, n3, n) || E'\n';
