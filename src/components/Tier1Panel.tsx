@@ -19,6 +19,8 @@ import {
   submitModuleCheck,
   submitTier1Test,
 } from '../lib/tier1';
+import { fetchModule7Offered } from '../lib/module7';
+import { supabase } from '../lib/supabaseClient';
 import { getErrorMessage } from '../lib/errors';
 
 // The Tier 1 route for tutors without a teaching qualification (master backlog item 7; the CEO, 9 Oct: "build
@@ -45,6 +47,13 @@ const Rich: React.FC<{ text: string }> = ({ text }) => (
 );
 
 export const Tier1Panel: React.FC<{ tutorId: string }> = ({ tutorId }) => {
+  // Module 7 shows only where the database offers it to this tutor.
+  const [module7, setModule7] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetchModule7Offered(supabase).then((on) => { if (live) setModule7(on); });
+    return () => { live = false; };
+  }, [tutorId]);
   const [subjects, setSubjects] = useState<Tier1Subject[]>([]);
   const [modules, setModules] = useState<Tier1Module[]>([]);
   const [training, setTraining] = useState<Tier1TrainingRow[]>([]);
@@ -118,15 +127,15 @@ export const Tier1Panel: React.FC<{ tutorId: string }> = ({ tutorId }) => {
         {status && status.route === 'documents' && (
           <>
             <AcademicStep tutorId={tutorId} status={status} onSaved={refresh} />
-            <SafeguardingStep modules={modules} status={status} onChanged={refresh} />
-            <VerifiedStep status={status} />
+            {module7 && <SafeguardingStep modules={modules} status={status} onChanged={refresh} />}
+            <VerifiedStep status={status} step={module7 ? 3 : 2} />
             <OptionalGuide modules={modules} />
           </>
         )}
         {status && status.route !== 'documents' && (
           <>
             <AcademicStep tutorId={tutorId} status={status} onSaved={refresh} />
-            <TrainingStep modules={modules} training={training} onChanged={refresh} />
+            <TrainingStep modules={module7 ? modules : modules.filter((m) => m.module !== 7)} all={module7} training={training} onChanged={refresh} />
             <TestStep status={status} result={result} onStart={async () => {
               setError(null);
               try {
@@ -216,7 +225,7 @@ const AcademicStep: React.FC<{ tutorId: string; status: Tier1Status; onSaved: ()
   );
 };
 
-const TrainingStep: React.FC<{ modules: Tier1Module[]; training: Tier1TrainingRow[]; onChanged: () => void }> = ({ modules, training, onChanged }) => {
+const TrainingStep: React.FC<{ modules: Tier1Module[]; all: boolean; training: Tier1TrainingRow[]; onChanged: () => void }> = ({ modules, all, training, onChanged }) => {
   const [open, setOpen] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const byModule = useMemo(() => new Map(training.map((t) => [t.module, t])), [training]);
@@ -224,7 +233,7 @@ const TrainingStep: React.FC<{ modules: Tier1Module[]; training: Tier1TrainingRo
 
   return (
     <div className="space-y-2">
-      <StepHeading n={2} title="Training (all seven modules)" done={done} />
+      <StepHeading n={2} title={all ? 'Training (all seven modules)' : 'Training'} done={done} />
       {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
       <ul className="space-y-1.5">
         {modules.map((m) => {
@@ -310,11 +319,11 @@ const SafeguardingStep: React.FC<{ modules: Tier1Module[]; status: Tier1Status; 
   );
 };
 
-const VerifiedStep: React.FC<{ status: Tier1Status }> = ({ status }) => {
+const VerifiedStep: React.FC<{ status: Tier1Status; step: number }> = ({ status, step }) => {
   const ok = status.subjectVerified && status.academicOk;
   return (
     <div className="space-y-2">
-      <StepHeading n={3} title={`${status.subject} on your profile`} done={ok} />
+      <StepHeading n={step} title={`${status.subject} on your profile`} done={ok} />
       {ok ? (
         <p className="text-xs font-bold text-[#15803D]">
           {status.subject} is verified on your profile. You may start with a lower top grade; Tutorlage can widen it as you build a record.

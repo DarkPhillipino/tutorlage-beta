@@ -33,6 +33,9 @@ begin
       create function pg_temp.kinds(p_tutor uuid) returns text language sql as $f$
         select coalesce(string_agg(kind, ',' order by kind), 'none') from public.tutor_drift_findings where tutor_id = p_tutor and resolved_at is null $f$ $mk$;
 
+    -- The Module 7 rule is off (CEO, 29 Nov 2026); this test is about the rule, so it switches it on (undone with everything else).
+    insert into public.system_settings (setting_key, setting_value) values ('module7_gate_on', 'true'::jsonb)
+      on conflict (setting_key) do update set setting_value = excluded.setting_value;
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data) values
       (v_off, z, 'authenticated', 'authenticated', 'dr.off.' || uid || '@example.invalid', jsonb_build_object('first_name', 'Vic', 'surname', 'Officer', 'date_of_birth', adult), '{}'),
       (v_sup, z, 'authenticated', 'authenticated', 'dr.sup.' || uid || '@example.invalid', jsonb_build_object('first_name', 'Sam', 'surname', 'Support', 'date_of_birth', adult), '{}'),

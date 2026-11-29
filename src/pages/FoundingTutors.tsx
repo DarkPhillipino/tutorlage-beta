@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { fetchModule7Offered } from '../lib/module7';
 import { BASE_PATH } from '../lib/siteUrl';
 import { SUPPORT_EMAIL } from '../lib/businessInfo';
 import { capsGradeBand } from '../lib/subjectGradeDefaults';
@@ -87,6 +88,12 @@ const MoreBlock: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
 
 // The page while anybody may sign up at once.
 const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ moreOpen, toggleMore }) => {
+  const [module7, setModule7] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetchModule7Offered(supabase).then((on) => { if (live) setModule7(on); });
+    return () => { live = false; };
+  }, []);
   const open = FOUNDING_COPY.signUpNow;
   const more = FOUNDING_COPY.more;
   const signUp = (extra: string) => (
@@ -117,7 +124,7 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
               <p>{more.earn}</p>
               <p className="mt-2">{open.priorHours}</p>
             </MoreBlock>
-            <MoreBlock title={open.startTitle}><p>{open.start}</p></MoreBlock>
+            <MoreBlock title={open.startTitle}><p>{module7 ? open.start : open.startNoModule}</p></MoreBlock>
             <MoreBlock title={open.afterTitle}><p>{open.after}</p></MoreBlock>
             <MoreBlock title={more.docsTitle}>
               <p className="mb-1">{open.docsIntro}</p>

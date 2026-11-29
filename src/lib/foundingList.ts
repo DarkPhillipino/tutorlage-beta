@@ -64,6 +64,8 @@ export const FOUNDING_COPY = {
     priorHours: 'Proven hours you have tutored outside Tutorlage count towards the hours a level needs. Moving up by experience also needs ratings from learners on Tutorlage.',
     startTitle: 'How to start.',
     start: 'Sign up, upload your documents and finish one training module.',
+    // While Module 7 is not offered (CEO, 29 Nov 2026), which is also what shows when the database gives no clear answer.
+    startNoModule: 'Sign up and upload your documents.',
     afterTitle: 'After you sign up.',
     after: 'A person checks your documents; this can take up to a week. When you are verified you can accept requests.',
     docsIntro: 'You upload these after you sign up:',

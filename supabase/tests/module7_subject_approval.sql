@@ -59,6 +59,9 @@ begin
     select coalesce(array_agg(k.id), '{}') into v_crit from public.curriculum_criteria k where k.curriculum::text = v_cur and k.active;
     -- Independent of live data (23 Nov 2026): production now holds real exemptions, so E0 compares with the count BEFORE this test's setup, not with 0.
     perform set_config('tlt.base_m7', (select count(*)::text from public.module7_exemptions), true);
+    -- The Module 7 rule is off (CEO, 29 Nov 2026); this test is about the rule, so it switches it on (undone with everything else).
+    insert into public.system_settings (setting_key, setting_value) values ('module7_gate_on', 'true'::jsonb)
+      on conflict (setting_key) do update set setting_value = excluded.setting_value;
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data) values
       (v_off, z, 'authenticated', 'authenticated', 'm7.o.' || uid || '@example.invalid', jsonb_build_object('first_name', 'Vic', 'surname', 'Officer', 'date_of_birth', adult), '{}'),
       (v_ta, z, 'authenticated', 'authenticated', 'm7.a.' || uid || '@example.invalid', jsonb_build_object('role', 'tutor', 'first_name', 'Ana', 'surname', 'A', 'date_of_birth', adult), '{}'),
@@ -101,10 +104,10 @@ begin
     insert into public.tutor_credentials (tutor_id, credential_code, document_id, status, obtained_on, verified_by, verified_at)
       select v_ta, 'sace_registered_teacher', d.id, 'verified', current_date, v_off, now() from public.tutor_verification_documents d where d.tutor_id = v_ta and d.document_type = 'teaching_qualification';
     t := pg_temp.run_as(v_off, format('select public.admin_approve_subjects_on_credential(%L::uuid)::text', v_ta));
-    r := r || pg_temp.chk('M9', 'a teacher with a verified credential but no Module 7: the credential route is refused too', t, 'ERR: ' || v_m7);
+    r := r || pg_temp.chk('M9', 'a qualified teacher (SACE) with no Module 7 is never asked for it: the credential route approves (PM line 120)', (t like '%"approved": 1%')::text, 'true');
     insert into public.tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (v_ta, 7, 'complete', 'scenario_check', now());
     t := pg_temp.run_as(v_off, format('select (public.admin_approve_subjects_on_credential(%L::uuid)->>%L)', v_ta, 'approved'));
-    r := r || pg_temp.chk('M9b', 'once Module 7 and the code are done, the same press approves the claimed subject', t, '1');
+    r := r || pg_temp.chk('M9b', 'pressing again approves nothing more', t, '0');
     r := r || pg_temp.chk('M8', 'who may run it did not change (signed-in only; the admin check is inside)',
       has_function_privilege('anon', 'public.admin_review_tutor_subject(uuid, text, text, uuid[])', 'execute')::text || '/' || has_function_privilege('authenticated', 'public.admin_review_tutor_subject(uuid, text, text, uuid[])', 'execute')::text, 'false/true');
     -- ===== THE TEMPORARY EXEMPTION (CEO order 18 Nov: Odi, Amree, Amira while they set up their accounts) =====
@@ -155,9 +158,9 @@ begin
     update public.module7_exemptions set ends_at = now() - interval '1 second' where tutor_id = v_ty;
     v_cy := pg_temp.mkcomp(v_ty, v_cur, 'Physical Sciences');
     t := pg_temp.run_as(v_off, format('select public.admin_review_tutor_subject(%L::uuid, %L, %L, %L::uuid[])::text', v_cy, 'approve', 'zz checked', v_crit::text));
-    r := r || pg_temp.chk('E9', 'after the end date a NEW subject approval is refused again (checklist route)', t, 'ERR: ' || v_m7);
+    r := r || pg_temp.chk('E9', 'a qualified teacher is approved on the checklist route after an exemption has ended too (PM line 120)', t, '');
     t := pg_temp.run_as(v_off, format('select (public.admin_approve_subjects_on_credential(%L::uuid)->>%L)', v_ty, 'approved'));
-    r := r || pg_temp.chk('E9b', '... and on the teaching-credential route', t, 'ERR: ' || v_m7);
+    r := r || pg_temp.chk('E9b', '... and the credential route has nothing left to approve', t, '0');
     r := r || pg_temp.chk('E9c', 'the page read now says not active', (select (a ->> 'active') from (select pg_temp.run_as(v_sup, format('select public.admin_module7_exemption(%L::uuid)::text', v_ty))::jsonb a) q), 'false');
     t := pg_temp.run_as(v_off, format('select public.admin_review_tutor_subject(%L::uuid, %L, %L, %L::uuid[])::text', v_cy, 'reject', 'not enough evidence', '{}'));
     r := r || pg_temp.chk('E9d', 'a rejection is never blocked, exemption or not', t, '');

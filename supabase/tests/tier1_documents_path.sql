@@ -67,6 +67,9 @@ begin
   end $f$;
 
   select jsonb_object_agg(id::text, answer) into v_good from public.tier1_scenarios;
+  -- The Module 7 rule is off (CEO, 29 Nov 2026); this test is about the rule, so it switches it on (undone with everything else).
+  insert into public.system_settings (setting_key, setting_value) values ('module7_gate_on', 'true'::jsonb)
+    on conflict (setting_key) do update set setting_value = excluded.setting_value;
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data) values
     (ad, z, 'authenticated', 'authenticated', 'td.ad.' || ad || '@example.invalid', jsonb_build_object('first_name', 'Ann', 'date_of_birth', adult), '{}'),
     (ls, z, 'authenticated', 'authenticated', 'td.ls.' || ls || '@example.invalid', jsonb_build_object('role', 'student', 'first_name', 'Sam', 'date_of_birth', adult), '{}'),
