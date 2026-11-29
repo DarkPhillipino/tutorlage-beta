@@ -235,7 +235,9 @@ function partBSections(text: string): Set<string> {
   check('monthly plans are described in the Terms and the Privacy Policy: booked all or none, requests, the tutor\'s acceptance, travel distance, what is stored and when it goes',
     /\*\*Monthly plans\.\*\*/.test(t) && /every lesson is booked and paid for from your lesson credit at that moment, or none is/.test(t) && /is your acceptance of the monthly plan agreement/.test(t)
     && /You give the distance by road when you book/.test(t) && /Monthly plans and in-person lessons/.test(docs.privacy) && /closed, the place and the number are deleted/.test(docs.privacy));
-  check('the version moved to 2026-11-29b (monthly plans) with its date', /LEGAL_VERSION = '2026-11-29b'/.test(page) && /LAST_UPDATED = '29 November 2026'/.test(page));
+  check('where visitors come from is described: no cookie, no IP address or search words, the account keeps the first source, how long',
+    /\*\*Where visitors come from\.\*\*/.test(docs.privacy) && /No cookie is set, and we keep no IP address, full referring address or search words/.test(docs.privacy) && /\*\*How you found us\*\*/.test(docs.privacy) && /Visit counts: 25 months/.test(docs.privacy));
+  check('the version moved to 2026-12-01 (visitor sources) with its date, and the database file sets the same one', /LEGAL_VERSION = '2026-12-01'/.test(page) && /LAST_UPDATED = '1 December 2026'/.test(page) && /'2026-12-01'::text/.test(read('supabase/migrations/20261204110000_sources_terms.sql')));
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);

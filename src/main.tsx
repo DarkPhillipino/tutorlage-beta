@@ -15,6 +15,8 @@ import {installGlobalErrorLogging, setErrorSender} from './lib/errorLog.ts';
 import {sendClientError} from './lib/errorLogSender.ts';
 import {rememberPromoCodeFromUrl} from './lib/promoCode.ts';
 import {countCodeOpenFromUrl} from './lib/foundingCount.ts';
+import {rememberFirstSource} from './lib/visitCounter.ts';
+import {SourceTracker} from './components/SourceTracker.tsx';
 import {pendingBookingCode} from './lib/bookingPath.ts';
 // Side-effect import: initializes i18next before anything renders.
 import './lib/i18n.ts';
@@ -32,6 +34,8 @@ installGlobalErrorLogging();
 rememberPromoCodeFromUrl();
 // The same address's ?code= is also counted (the Codes page's "opens"), with the founding page's own counter and the same random visitor id.
 countCodeOpenFromUrl();
+// Where this visitor first came from (kept in the browser; PM line 118). Before any redirect changes the address.
+rememberFirstSource();
 
 // Fire-and-forget: components render with the built-in ZAR fallback until
 // this resolves, so it doesn't need to block first paint.
@@ -81,6 +85,7 @@ createRoot(document.getElementById('root')!).render(
       {/* A screen that throws shows a plain "Something went wrong" page with a way out, not a blank white one. */}
       <AppErrorBoundary homeHref={`${BASE_PATH}/`}>
       <AuthProvider>
+        <SourceTracker />
         {/* Master 7cm: a password-reset link that landed on the wrong page is sent on to /reset-password. */}
         <RecoveryRedirect />
         <RouteMeta />

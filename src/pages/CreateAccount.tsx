@@ -1,3 +1,4 @@
+import { sourceSignupMetadata } from '../lib/visitCounter';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2, GraduationCap, BookOpen, AlertCircle, MailCheck, Users } from 'lucide-react';
@@ -155,6 +156,7 @@ export default function CreateAccount() {
           phone_number: phoneNumber,
           role,
           date_of_birth: dateOfBirth,
+          ...sourceSignupMetadata(),
           // The database attaches a valid code to the new account (or keeps what was typed for an admin). It travels in the sign-up metadata, so
           // it survives the e-mail confirmation step.
           ...(role !== 'tutor' ? promoSignupMetadata(promoCode) : {}),

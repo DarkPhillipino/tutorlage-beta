@@ -1,3 +1,4 @@
+import { sourceSignupMetadata } from '../lib/visitCounter';
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Loader2, MailCheck } from 'lucide-react';
@@ -107,6 +108,7 @@ export default function TutorSignUp() {
           role,
           date_of_birth: dateOfBirth,
           ...promoSignupMetadata(page.code),
+          ...sourceSignupMetadata(),
           [BOOKING_META_KEY]: page.code,
           ...(versions && { accepted_terms_version: versions.termsVersion, accepted_privacy_version: versions.privacyVersion }),
         },

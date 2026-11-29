@@ -25,6 +25,7 @@ This policy explains what personal information Tutorlage collects, why, who it i
 | **Communications** | Emails to support@ and safety@, in-app problem reports, notifications we send you (in the app and, once we switch it on, by email: for example that a top-up was approved, or that your tutor has not joined yet; we keep a record that the email was sent, never its text) | Anyone who contacts us |
 | **What you type in the Suggestions box** | The text (up to 1,000 characters), your role and the date. Our team reads it and may keep an internal note on it that you cannot see. Please do not put other people's personal details in a suggestion | Anyone who sends one |
 | **Join-list details** | What you type into the "Join the list" form on our tutor page: first name, surname, WhatsApp number, email address, date of birth, the subjects and grades you could teach, when you could teach, the weeks you are not available, whether you have passed a teaching practicum, whether you have a police clearance (yes or not yet; not the document), how many parents you could tell about us, your tutoring history, how you heard of us, whether you have a device, data and a bank account, and your consent choices | People who join the list |
+| **How you found us** | The first source of your visit (a link tag, a tutor’s code, or the kind of site that sent you) and the days you visited public pages, against a random number; with your account, that first source (§11) | Visitors and account holders |
 | **Technical data** | IP address, browser and device details, and times of access, recorded in our service providers' logs when you use the site and sign in | Everyone, including visitors |
 | **Feedback** (closed test only) | Your answers to our feedback forms | Testers |
 
@@ -146,7 +147,9 @@ We will ask your consent before using your information for a purpose not listed 
 - **What we keep in your browser's storage**:
   - your sign-in session, so you stay signed in;
   - your language choice;
-  - while you sign up with Google, the role you chose.
+  - while you sign up with Google, the role you chose;
+  - a random number, and how you first reached us (a tag in the link, a tutor's code, or the kind of site that sent you, such as a Google search or WhatsApp), so that we can count visits.
+- **Where visitors come from.** We count visits to our public pages and sign-up pages against that random number. No cookie is set, and we keep no IP address, full referring address or search words with a count. If you create an account, we keep that first source with it, to see which of our messages bring tutors and families.
 - **Other services' pages.** When you use Google sign-in, that service sets its own cookies under its own policy.
 - **Clearing storage.** You can clear your browser's storage at any time. You will then be signed out.
 
@@ -177,6 +180,7 @@ We will ask your consent before using your information for a purpose not listed 
 |---|---|
 | Account details | While your account is open, then deleted within 90 days of closing, except what is below |
 | Bookings, payments, lesson credit records, refunds, payouts and the session records behind them | **7 years** after the end of the financial year they fall in, because they are part of the company's accounting records |
+| Where visitors come from | Visit counts: 25 months. The first source kept with an account: while the account is open, then removed when it is closed |
 | Acceptance and consent records | While the account is open plus 5 years, as evidence of what was agreed |
 | The place of in-person lessons, and a number or app given for direct contact | While the account of the person who booked, and of the learner, is open. After either is closed, the place and the number are deleted with the rest of that account's data (within 90 days). The record of what was agreed is kept with the acceptance records, and travel amounts with the payment records |
 | Learners' school results | While the learner's account is open and consent stands. Deleted within 90 days of the account closing or consent being withdrawn. A mark that has counted towards a tutor's level is then kept only as an anonymous number |
