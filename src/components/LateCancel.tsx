@@ -41,7 +41,7 @@ export const LateCancelQuestion: React.FC<{ late: LateCancel; note: string; note
   if (late.asking) return <span role="status" className={noteClass}>Checking what comes back…</span>;
   if (late.noRefund) {
     return (
-      <span role="alert" data-late-cancel className="basis-full w-full text-xs font-bold text-[#0F172A] bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-2">
+      <span role="alert" data-late-cancel className="block basis-full w-full text-xs font-bold text-[#0F172A] bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-2">
         {SAME_DAY_COPY.lateQuestion(late.terms!.priceRand)}
       </span>
     );
