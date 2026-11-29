@@ -96,7 +96,7 @@ begin
 
     -- B. the booking page and its times
     j := (pg_temp.run_as(pa, format('select public.tutor_booking_page(%L)::text', ccode)))::jsonb;
-    r := r || pg_temp.chk('B1', 'signed in, no code: the booking page names the tutor to address', (j ->> 'tutor_id') = ta::text || '', 'true');
+    r := r || pg_temp.chk('B1', 'signed in, no code: the booking page names the tutor to address', ((j ->> 'tutor_id') = ta::text)::text, 'true');
     d3 := to_char((now() at time zone 'Africa/Johannesburg')::date + 3, 'YYYY-MM-DD');
     j := (pg_temp.run_as(pa, format('select public.tutor_page_times(%L, 1, 10)::text', ccode)))::jsonb;
     select x -> 'times' into k from jsonb_array_elements(j -> 'days') x where x ->> 'date' = d3;

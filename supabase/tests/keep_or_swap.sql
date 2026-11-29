@@ -165,12 +165,25 @@ begin
     r := r || 'K10 FAIL: a 4th waiting request for the same tutor was accepted' || E'\n';
   exception when others then r := r || format('K10 a 4th waiting request for the same tutor is refused: %s', sqlerrm) || E'\n'; end;
 
-  -- not allowed: a tutor never met, an unapproved tutor, a tutor of another subject, a higher price level than the tutor's
+  -- a tutor never met: since 25 Nov 2026 a family may ask from the tutor's public page (on by default since 24 Nov; PM line 109); with the page off it may not
+  begin
+    insert into session_requests (student_id, enrollment_id, requested_by_profile_id, requested_start, duration_hours, paystack_reference, min_sub_tier_id, requested_tutor_id)
+      values (v_l, e_l, v_l, now() + interval '3 days', 1, 'kos_d0', '1A', v_d);
+    raise exception 'kos_accepted';   -- undone again, so the counts below are as before
+  exception when others then r := r || case when sqlerrm = 'kos_accepted' then 'K11 a tutor never met whose public page is on can be asked: ok' else format('K11 FAIL: a tutor never met with a public page was refused: %s', sqlerrm) end || E'
+'; end;
+  reset role;
+  update public.tutor_public_profile set is_public = false where tutor_id = v_d;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_l, 'role','authenticated')::text, true);
+  set local role authenticated;
+  -- not allowed: a tutor never met whose page is off, an unapproved tutor, a tutor of another subject, a higher price level than the tutor's
   begin
     insert into session_requests (student_id, enrollment_id, requested_by_profile_id, requested_start, duration_hours, paystack_reference, min_sub_tier_id, requested_tutor_id)
       values (v_l, e_l, v_l, now() + interval '3 days', 1, 'kos_d1', '1A', v_d);
-    r := r || 'K11 FAIL: addressed a tutor never met' || E'\n';
-  exception when others then r := r || format('K11 a tutor never met is refused: %s', sqlerrm) || E'\n'; end;
+    r := r || 'K11b FAIL: addressed a tutor never met whose page is off' || E'
+';
+  exception when others then r := r || format('K11b a tutor never met whose page is off is refused: %s', sqlerrm) || E'
+'; end;
   begin
     insert into session_requests (student_id, enrollment_id, requested_by_profile_id, requested_start, duration_hours, paystack_reference, min_sub_tier_id, requested_tutor_id)
       values (v_l, e_l, v_l, now() + interval '3 days', 1, 'kos_u1', '1A', v_u);

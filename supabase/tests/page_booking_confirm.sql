@@ -94,7 +94,7 @@ begin
   r := r || pg_temp.chk('14 nobody books another family''s child', (t like 'ERR:%')::text || ' ' || pg_temp.state(ln), 'true 5000/0 req 0 les 0');
   t := pg_temp.book(np, ch2, ta, e_ch2, d3, 280);
   r := r || pg_temp.chk('15 a guardian without a phone number: refused', (t like '%phone number%')::text || ' ' || pg_temp.state(np), 'true 5000/0 req 0 les 0');
-  insert into learner_tutor_choices (learner_id, tutor_id, choice) values (ln, ta, 'avoid');
+  insert into learner_tutor_choices (learner_id, tutor_id, choice, chosen_by) values (ln, ta, 'avoid', ln);
   t := pg_temp.book(ln, ln, ta, e_ln, d3, 280);
   r := r || pg_temp.chk('16 "try someone else" still holds', (t like '%try someone else%')::text || ' ' || pg_temp.state(ln), 'true 5000/0 req 0 les 0');
   delete from learner_tutor_choices where learner_id = ln;
@@ -103,7 +103,7 @@ begin
   j := case when t like 'ERR%' then null else t::jsonb end; s := (j ->> 'session_id')::uuid;
   r := r || pg_temp.chk('17 booked on confirm', coalesce(j ->> 'booked', t) || ' ' || pg_temp.state(pa), 'true 4720/0 req 1 les 1');
   r := r || pg_temp.chk('18 the lesson and the money as an acceptance makes them', (select concat_ws('/', x.status, x.tutor_id = ta, x.gross_amount::int, x.tutor_payout_amount::int = 280 - round(280 * x.platform_commission_pct / 100), x.wallet_paid, q.status, q.payment_status, q.resulting_session_id = x.id) from sessions x join session_requests q on q.resulting_session_id = x.id where x.id = s), 'scheduled/t/280/t/t/accepted/wallet_paid/t');
-  r := r || pg_temp.chk('19 the tutor''s bell: booked, learner, subject, time; no "please accept"', (select count(*) || '/' || count(*) filter (where type = 'session_booked' and title = 'A lesson was booked from your page' and body like 'Booked: Cy (Zorology), %10:00 SAST. You do not need to accept it.%') from notifications where profile_id = ta and type <> 'public_page_live'), '1/1'); -- verifying the made-up tutor sends its own "page is live" bell
+  r := r || pg_temp.chk('19 the tutor''s bell: booked, learner, subject, time; no "please accept"', (select count(*) || '/' || count(*) filter (where type = 'session_booked' and title = 'A lesson was booked from your page' and body like 'Booked: Cy (Zorology), %10:00 SAST. You do not need to accept it.%') from notifications where profile_id = ta and type not in ('public_page_live', 'tutor_approved', 'subject_verified')), '1/1'); -- verifying the made-up tutor sends its own "page is live" bell and decision bells
   r := r || pg_temp.chk('20 the family''s bell', (select count(*) || '/' || count(*) filter (where title = 'Your lesson is booked' and body like 'Your lesson with Odette (Zorology), %10:00 SAST, is booked. R280 was taken from your credit.%') from notifications where profile_id = pa and type = 'request_accepted'), '1/1');
   t := pg_temp.book(pa, ch, ta, e_ch, d3, 280, '2C', v_ref);
   r := r || pg_temp.chk('21 a second tap books and charges nothing more', coalesce((case when t like 'ERR%' then null else t::jsonb end) ->> 'already', t) || ' ' || pg_temp.state(pa), 'true 4720/0 req 1 les 1');

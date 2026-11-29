@@ -158,7 +158,7 @@ begin
 
     -- S. since 25 Nov 2026 (JOB LINK) a learner with no code gets the same fit check while the tutor's page is on; with the page off, a stranger learns nothing (S6)
     r := r || pg_temp.chk('S1', 'no code, outside the hours: refused by the fit check', pg_temp.ask(ls, ls, ta, e_ls, pg_temp.at_sa(3, '15:00')), m_time);
-    r := r || pg_temp.chk('S2', 'no code, inside the hours: accepted', (pg_temp.ask(ls, ls, ta, e_ls, pg_temp.at_sa(3, '10:00')) !~ '^ERR')::text, 'true');
+    r := r || pg_temp.chk('S2', 'no code, inside the hours: accepted', (pg_temp.ask(ls, ls, ta, e_ls, pg_temp.at_sa(12, '10:00')) !~ '^ERR')::text, 'true');
     r := r || pg_temp.chk('S3', 'no code, calling the check directly: the same answer',
       pg_temp.run_as(ls, format('select public.addressed_fit_problem(%L, %L, %L, %L, null, null, %L, 1)', ls, ls, ta, e_ls, pg_temp.at_sa(3, '15:00'))), substr(m_time, 6));
     r := r || pg_temp.chk('S4', 'nobody can use the check in the name of the linked family',
