@@ -119,7 +119,7 @@ begin
              from public.late_cancellations where session_id = p_s), 'none') $f$ $mk$;
   execute $mk$ create function pg_temp.due(p_s uuid) returns void language sql as $f$
       update public.late_cancellations set pay_due_at = now() - interval '1 minute' where session_id = p_s $f$ $mk$;
-  execute $mk$ create function pg_temp.accept(p_u uuid, p_version text default '2026-11-28b', p_offset interval default '-1 hour') returns void language sql as $f$
+  execute $mk$ create function pg_temp.accept(p_u uuid, p_version text default '2026-11-29', p_offset interval default '-1 hour') returns void language sql as $f$
       insert into public.policy_acceptances (profile_id, accepted_by_profile_id, document, version, accepted_at, method)
       values (p_u, p_u, 'terms', p_version, now() + p_offset, 'reaccept_prompt') $f$ $mk$;
 
@@ -180,7 +180,7 @@ begin
   w0 := pg_temp.wb(v_q);
   r := r || pg_temp.chk('R3', 'it cancels today without any extra step and gets the full price back', pg_temp.cancel(v_q, ses) || ' / ' || pg_temp.state(ses) || ' / ' || (pg_temp.av(v_q) - split_part(w0, '/', 1)::int), '1 / cancelled_by_student cancelled wallet_refunded / 200');
   ses := pg_temp.book(v_q, v_qm, e_qm, 1, v_t);
-  perform pg_temp.accept(v_q, '2026-11-28b', '1 second');   -- accepted AFTER the request was made
+  perform pg_temp.accept(v_q, '2026-11-29', '1 second');   -- accepted AFTER the request was made
   r := r || pg_temp.chk('R4', 'accepting after the booking does not change that booking', (select public.late_cancel_rule_applies(id)::text from session_requests where resulting_session_id = ses), 'false');
   perform pg_temp.today(ses);
   r := r || pg_temp.chk('R5', 'so today it is still refunded in full', pg_temp.cancel(v_q, ses) || ' / ' || pg_temp.state(ses), '1 / cancelled_by_student cancelled wallet_refunded');

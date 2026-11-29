@@ -20,7 +20,7 @@
 -- Undo: Drake/programmer/rollbacks/20261128200000_same_day_cancel_ROLLBACK.sql
 
 insert into public.system_settings (setting_key, setting_value, description) values
-  ('same_day_cancel_since_terms_version', '"2026-11-28b"'::jsonb,
+  ('same_day_cancel_since_terms_version', '"2026-11-29"'::jsonb,
    'A lesson requested after its payer accepted this Terms version or a later one: a family cancelling on the day of the lesson gets no refund. Delete to switch the rule off.'),
   ('late_cancel_pay_after_hours', '48'::jsonb,
    'Hours after the scheduled end before the tutor is paid their share of a lesson the family cancelled on the day (time for proof of a serious event).')

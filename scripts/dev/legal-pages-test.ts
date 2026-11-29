@@ -232,7 +232,7 @@ function partBSections(text: string): Set<string> {
     && /applies to a lesson you request or book after you have accepted a version of these Terms that contains it/.test(t) && /only the person who booked, or a parent or guardian, can cancel on the day/.test(t) && /48 hours after it would have ended/.test(t)
     && /Cancel on the day of the lesson and there is no refund/.test(docs.refunds) && /We do not need medical details/.test(docs.refunds) && !/the full price goes back to your credit at once \(§4\)\.\n> - Until/.test(docs.refunds)
     && !/Until a session starts, you can cancel it yourself and the full price/.test(docs.refunds));
-  check('the version moved to 2026-11-28b (direct contact and in-person lessons for approved tutors where the parent agrees) with its date', /LEGAL_VERSION = '2026-11-28b'/.test(page) && /LAST_UPDATED = '28 November 2026'/.test(page));
+  check('the version moved to 2026-11-29 (direct contact and in-person lessons for approved tutors where the parent agrees) with its date', /LEGAL_VERSION = '2026-11-29'/.test(page) && /LAST_UPDATED = '29 November 2026'/.test(page));
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);

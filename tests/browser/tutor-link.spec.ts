@@ -289,7 +289,7 @@ test('booked on confirm: a refusal says nothing was booked; a lost answer is ret
 
 // The cancelling rule (CEO, 28 Nov 2026): a family that has not yet accepted the Terms that carry it ticks once; nothing is booked until it does.
 test('booked on confirm: new Terms waiting — an empty box, nothing booked without the tick, the acceptance saved before the booking (axe clean)', async ({ page, problems }) => {
-  const w = await world(page, { onConfirm: true, pending: [{ document: 'terms', version: '2026-11-28b' }, { document: 'privacy', version: '2026-11-28b' }] });
+  const w = await world(page, { onConfirm: true, pending: [{ document: 'terms', version: '2026-11-29' }, { document: 'privacy', version: '2026-11-29' }] });
   // the account has accepted an earlier version, so the gate lets the family in
   await page.route(/\/rest\/v1\/policy_acceptances/, (route) => route.fulfill(json([{ document: 'terms' }, { document: 'privacy' }])));
   await toConfirmStep(page);

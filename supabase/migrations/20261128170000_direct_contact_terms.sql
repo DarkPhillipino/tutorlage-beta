@@ -1,5 +1,5 @@
 -- DIRECT CONTACT AND IN-PERSON LESSONS FOR APPROVED TUTORS (CEO, 28 Nov 2026): a tutor Tutorlage has approved may contact a learner under 18 directly,
--- and may teach in person, where the parent or guardian has agreed. Apply only after the site that shows the Terms 2026-11-28b is live.
+-- and may teach in person, where the parent or guardian has agreed. Apply only after the site that shows the Terms 2026-11-29 is live.
 -- Changes: two bullets of the safeguarding module (module 7) gain the exceptions, and the two current-version settings move (every account gets the app's
 -- notice that the Terms were updated). Nothing else changes; no tutor is approved by this file (the approval is the company's own record).
 -- Undo: remove the two added sentences from module 7 and set the two version settings back to '2026-11-28', after the previous site is back.
@@ -25,5 +25,5 @@ begin
 end
 $mig$;
 
-update public.system_settings set setting_value = to_jsonb('2026-11-28b'::text)
+update public.system_settings set setting_value = to_jsonb('2026-11-29'::text)
  where setting_key in ('current_terms_version', 'current_privacy_version');

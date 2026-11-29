@@ -21,8 +21,8 @@ check('the app, the database setting and the published version agree on the firs
   mig.includes(`'"${SAME_DAY_TERMS_VERSION}"'::jsonb`) && /LEGAL_VERSION = '([^']+)'/.exec(page)![1] >= SAME_DAY_TERMS_VERSION, SAME_DAY_TERMS_VERSION);
 check('the rule sentence on every screen is the Terms\' own words, and the page confirm step uses it', terms.includes(CANCEL_RULE_SENTENCE) && CONFIRM_COPY.cancelSelf === CANCEL_RULE_SENTENCE);
 
-check('the tick is offered when the waiting Terms carry the rule: this version or a later one', offersCancelRule([{ document: 'terms', version: '2026-11-28b' }]) && offersCancelRule([{ document: 'terms', version: '2026-12-01' }]));
-check('and not for the earlier version, the Privacy Policy alone, nothing waiting or an odd answer', !offersCancelRule([{ document: 'terms', version: '2026-11-28' }]) && !offersCancelRule([{ document: 'privacy', version: '2026-11-28b' }]) && !offersCancelRule([]) && !offersCancelRule(null) && !offersCancelRule({}));
+check('the tick is offered when the waiting Terms carry the rule: this version or a later one', offersCancelRule([{ document: 'terms', version: '2026-11-29' }]) && offersCancelRule([{ document: 'terms', version: '2026-12-01' }]));
+check('and not for the earlier version, the Privacy Policy alone, nothing waiting or an odd answer', !offersCancelRule([{ document: 'terms', version: '2026-11-28' }]) && !offersCancelRule([{ document: 'privacy', version: '2026-11-29' }]) && !offersCancelRule([]) && !offersCancelRule(null) && !offersCancelRule({}));
 
 check('the South African day turns at 22:00 UTC', saDay(Date.parse('2026-11-28T21:59:00Z')) === '2026-11-28' && saDay(Date.parse('2026-11-28T22:00:00Z')) === '2026-11-29');
 

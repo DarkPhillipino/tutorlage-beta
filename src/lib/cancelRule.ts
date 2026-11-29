@@ -5,7 +5,7 @@
 import { rand0 } from './wallet';
 
 // The first Terms version that carries the rule. The database holds the same value in the setting same_day_cancel_since_terms_version.
-export const SAME_DAY_TERMS_VERSION = '2026-11-28b';
+export const SAME_DAY_TERMS_VERSION = '2026-11-29';
 
 // The Terms' own words (Part A, section 8). Change them only together with the Terms.
 export const CANCEL_RULE_SENTENCE =
