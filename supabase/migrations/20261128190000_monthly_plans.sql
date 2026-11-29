@@ -22,7 +22,7 @@ insert into public.system_settings (setting_key, setting_value, description) val
    'The version of the monthly plan agreement for online lessons (eight points). Change it only together with the words in the app.'),
   ('current_plan_agreement_version_visit', '"2026-11-28b"'::jsonb,
    'The version of the monthly plan agreement for a tutor approved for direct contact and in-person lessons (nine points). Change it only together with the words in the app.'),
-  ('direct_contact_since_terms_version', '"2026-11-28b"'::jsonb,
+  ('direct_contact_since_terms_version', '"2026-11-29"'::jsonb,
    'Direct contact and in-person lessons are offered for approved tutors only while the current Terms version is this one or later. Delete to switch both off.')
 on conflict (setting_key) do nothing;
 

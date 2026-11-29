@@ -284,9 +284,11 @@ begin
 
   -- H. DIRECT CONTACT AND IN PERSON
   r := r || pg_temp.chk('H1 only a super admin approves', concat_ws(' | ', pg_temp.run_as(tb, format('select public.admin_set_tutor_contact_approval(%L, true)::text', tb)), pg_temp.run_as(fm, format('select public.admin_set_tutor_contact_approval(%L, true)::text', tb)), (select count(*)::text from tutor_contact_approvals where tutor_id = tb)), 'ERR: Super admins only | ERR: Super admins only | 0');
+  -- the Terms of 29 Nov carry contact and in person; an older current version offers nothing
+  update system_settings set setting_value = '"2026-11-28"'::jsonb where setting_key = 'current_terms_version';
   t := pg_temp.run_as(sa, format('select public.admin_set_tutor_contact_approval(%L, true)::text', tb));
-  r := r || pg_temp.chk('H2 approved, but not offered while the current Terms are older than 2026-11-28b', (pg_temp.js(t) ->> 'approved') || ' ' || (pg_temp.js(t) ->> 'offered') || ' ' || (select (changed_by = sa)::text from tutor_contact_approvals where tutor_id = tb), 'true false true');
-  update system_settings set setting_value = '"2026-11-28b"'::jsonb where setting_key = 'current_terms_version';
+  r := r || pg_temp.chk('H2 approved, but not offered while the current Terms are older than 2026-11-29', (pg_temp.js(t) ->> 'approved') || ' ' || (pg_temp.js(t) ->> 'offered') || ' ' || (select (changed_by = sa)::text from tutor_contact_approvals where tutor_id = tb), 'true false true');
+  update system_settings set setting_value = '"2026-11-29"'::jsonb where setting_key = 'current_terms_version';
   j := pg_temp.js(pg_temp.run_as(pa, format('select public.tutor_plan_offer(%L)::text', code_b)));
   r := r || pg_temp.chk('H3 with those Terms current: offered, with the nine-point agreement', (j ->> 'contact_allowed') || ' ' || (j ->> 'agreement_version') || ' ' || (pg_temp.js(pg_temp.run_as(pa, format('select public.tutor_plan_offer(%L)::text', code_a))) ->> 'contact_allowed'), 'true 2026-11-28b false');
   vp := pg_temp.on_days(array[2, 9, 16, 23], '18:00');
