@@ -65,7 +65,7 @@ export const PlanMine: React.FC<{ name: string; offer: PlanOffer; onCheck: (r: P
         <ul className="space-y-2">
           {offer.requests.map((r) => (
             <li key={r.id} className={`border rounded-xl px-3 py-3 space-y-2 ${r.status === 'accepted' ? 'border-[#15803D]' : 'border-slate-200'}`} data-my-request={r.status}>
-              <p className="text-sm font-extrabold">{WORDS.requestTitle(r.starts.length, r.learner)}</p>
+              <p className="text-sm font-extrabold">{WORDS.requestTitle(r.starts.length, r.learner, r.travelRand > 0)}</p>
               <p className="text-xs text-slate-700">{r.starts.map((s) => `${shortDate(saParts(s).date)} ${saParts(s).time}`).join(', ')}</p>
               {offer.travel && r.mode === 'in_person' && r.travelRand > 0 && <p className="text-xs text-slate-700" data-my-travel>{WORDS.travelAsked(r.travelRand, r.travelPerVisit)}</p>}
               <p className="text-xs font-semibold">{WORDS.requestState(r.status, name)}</p>

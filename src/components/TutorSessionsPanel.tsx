@@ -12,6 +12,8 @@ import { sessionHasEnded } from '../lib/sessionTiming';
 import { formatSaDateTime, formatSaTime } from '../lib/saTime';
 import { showTutorEarlyEnd, tutorEarlyEndMessage } from '../lib/earlyEnd';
 import { CancelSessionControl, ReportProblemControl, SessionRoomControl } from './UpcomingSessionsPanel';
+import { useInPersonLessons } from '../lib/inPersonHooks';
+import { InPersonLine } from './InPersonLine';
 import { LearnersITaughtPanel } from './LearnersITaughtPanel';
 
 interface TutorSessionsPanelProps {
@@ -36,6 +38,8 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
   const freeSessionIds = useFreeIds('session', sessions.map((s) => s.id));
   // WALLETS (2 Nov 2026): which sessions were paid from a learner's wallet (the tutor's share arrives in their own wallet on completion).
   const walletSessionIds = useWalletIds('session', sessions.map((s) => s.id));
+  // In-person lessons of a monthly plan: the place, and no video call or meeting link.
+  const inPerson = useInPersonLessons(sessions.map((s) => s.id));
 
   useEffect(() => {
     setIsLoading(true);
@@ -139,7 +143,8 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
 
         {/* Tutorlage's own video call for this session (master 7bm): the main way to hold it. Shown from 15 minutes before the start
             until an hour after the session should have ended (the card says when it opens until then). */}
-        {!hasEnded && FEATURES.videoRooms && (
+        {inPerson.has(s.id) && <InPersonLine place={inPerson.get(s.id)!} />}
+        {!hasEnded && FEATURES.videoRooms && !inPerson.has(s.id) && (
           <SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} isTutor />
         )}
 
@@ -153,7 +158,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
         {!hasEnded && !showTutorEarlyEnd(s, now) && (
           <p data-complete-from className="text-[11px] text-slate-500">
             You can mark this session complete from {formatSaTime(start.getTime() + s.durationHours * 3_600_000)}, when its scheduled time ends.
-            Leaving the video call does not complete it.
+            {inPerson.has(s.id) ? '' : 'Leaving the video call does not complete it.'}
           </p>
         )}
 
@@ -167,11 +172,11 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
               {busyId === s.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
               Mark session complete
             </button>
-            {FEATURES.videoRooms && (
+            {FEATURES.videoRooms && !inPerson.has(s.id) && (
               <SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} isTutor />
             )}
           </>
-        ) : (
+        ) : inPerson.has(s.id) ? null : (
           <div className="space-y-1">
             {FEATURES.videoRooms && <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Or use your own meeting link (optional)</p>}
             <div className="flex flex-col sm:flex-row gap-2">
@@ -199,7 +204,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
         )}
 
         {/* Only when there is no video call to fall back on (video rooms off): without a link the learner cannot reach the tutor. */}
-        {!hasEnded && !s.meetingUrl && !FEATURES.videoRooms && (
+        {!hasEnded && !s.meetingUrl && !FEATURES.videoRooms && !inPerson.has(s.id) && (
           <p className="text-[11px] text-amber-700 font-semibold">
             Add the link your learner will use to join — they can't reach you without it.
           </p>

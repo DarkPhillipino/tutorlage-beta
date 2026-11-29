@@ -354,6 +354,7 @@ export const PLAN_COPY = {
   between: (name: string) => `Between you and ${name}, for the lessons listed above.`,
   forYourself: 'You are booking for yourself, so "the parent" below means you.',
   contactForYourself: 'This choice is made by a parent or guardian, so there is none for you to make.',
+  contactForTutor: 'The parent or guardian ticks one for each plan: direct contact about lessons and school work, or contact only through the parent or guardian.',
   where: 'Where',
   online: 'Online',
   inPerson: 'In person',
@@ -386,7 +387,7 @@ export const PLAN_COPY = {
   another: 'Book something else',
   // the family's own requests and plans with this tutor
   mine: (name: string) => `Your plans with ${name}`,
-  requestTitle: (n: number, learner: string) => `Custom package: ${n} ${n === 1 ? 'lesson' : 'lessons'} for ${learner}`,
+  requestTitle: (n: number, learner: string, withTravel = false) => `${withTravel ? 'Package with travel' : 'Custom package'}: ${n} ${n === 1 ? 'lesson' : 'lessons'} for ${learner}`,
   requestState: (status: PlanRequestView['status'], name: string) =>
     ({ asked: `Waiting for ${name} to answer. Nothing is booked or charged.`, accepted: `${name} accepted. Check and confirm to book. Nothing is booked yet.`, declined: `${name} cannot take it. Nothing was booked or charged.`, expired: 'It ran out. Nothing was booked or charged.' })[status],
   check: 'Check and confirm',
@@ -428,6 +429,8 @@ export async function planCall(client: PlanClient, fn: 'cancel_plan_request' | '
 export interface TutorWeek extends PlanWeek { booked: number; limit: number }
 export interface MyPlanSettings {
   booksOnConfirm: boolean; on: boolean; weekLimits: number[]; weeks: TutorWeek[]; sizes: number[]; contactAllowed: boolean; requests: PlanRequestView[]; plans: PlanView[]; travel: PlanTravel | null;
+  // The tutor's acceptance of the plan agreement: the version that applies, the one recorded at the last save, and the price the agreement names.
+  agreementVersion: string; agreedVersion: string; priceRand: number;
 }
 
 export function parseMyPlanSettings(data: unknown): MyPlanSettings | null {
@@ -438,6 +441,7 @@ export function parseMyPlanSettings(data: unknown): MyPlanSettings | null {
     booksOnConfirm: d.books_on_confirm === true, on: d.on === true, weekLimits: limits.length === PLAN_WEEKS ? limits : [3, 3, 3, 3],
     weeks: list(d.weeks).map((w) => ({ from: isoDay(w.from), capacity: num(w.capacity), booked: num(w.booked), limit: num(w.limit) })),
     sizes: sizesOf(d.sizes), contactAllowed: d.contact_allowed === true, requests: parseRequests(d.requests), plans: parsePlans(d.plans), travel: parseTravel(d.travel),
+    agreementVersion: str(d.agreement_version), agreedVersion: str(d.agreed_version), priceRand: num(d.price_rand),
   };
 }
 
@@ -487,7 +491,11 @@ export const PLAN_SWITCH_COPY = {
   needs: 'Monthly plans need a page where families book without asking you first: a request that waits for your answer cannot hold your times for 4 weeks. Switch your page on and accept the current Terms of Service to offer plans.',
   saved: 'Saved',
   failed: 'We could not save that. Check your connection and try again.',
-  requests: 'Custom package requests',
+  requests: 'Package requests',
+  agreementRead: 'Read the monthly plan agreement',
+  agreementAccept: 'Switching plans on, or saving them, accepts this agreement for every plan families book from your page.',
+  agreementChanged: 'The agreement has changed since you last saved. Read it, then accept it to keep offering plans on its terms.',
+  agreementAgain: 'Accept the new agreement',
   requestLine: (learner: string, subject: string, grade: string) => `${learner}: ${subject}, ${grade}`,
   requestCount: (n: number, price: number) => `${n} ${n === 1 ? 'lesson' : 'lessons'}, ${rand0(price)} from the family's lesson credit`,
   accept: 'Accept',

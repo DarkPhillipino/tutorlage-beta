@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import {
-  PLAN_COPY, PLAN_SWITCH_COPY as COPY, answerPlanRequest, fetchMyPlanSettings, saParts, saveMyPlanSettings, saveMyTravelLimit, shortDate,
+  PLAN_COPY, PLAN_SWITCH_COPY as COPY, answerPlanRequest, fetchMyPlanSettings, planAgreement, saParts, saveMyPlanSettings, saveMyTravelLimit, shortDate,
   type MyPlanSettings, type PlanClient, type TutorAnswer,
 } from '../lib/monthlyPlan';
 
@@ -136,6 +136,24 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
               ))}
             </fieldset>
             <p className={`${text} font-semibold`} data-plans-offers>{unchanged ? COPY.offers(me.sizes) : ''}</p>
+            {me.agreementVersion && me.priceRand > 0 && (
+              <div className="space-y-1" data-tutor-agreement>
+                <details className="border border-slate-200 rounded-lg px-3 py-2">
+                  <summary className="text-xs font-bold text-[#0F172A] cursor-pointer min-h-6">{COPY.agreementRead}</summary>
+                  <ol className="list-decimal pl-5 pt-2 space-y-2 text-[11px] leading-relaxed text-slate-800">
+                    {planAgreement(me.priceRand, me.contactAllowed).map((p) => (
+                      <li key={p.title}><span className="font-bold">{p.title}</span> {p.contact ? PLAN_COPY.contactForTutor : p.text}{p.after && <span className="block">{p.after}</span>}</li>
+                    ))}
+                  </ol>
+                </details>
+                {me.on && me.agreedVersion !== me.agreementVersion ? (
+                  <>
+                    <p className="text-[11px] font-bold text-amber-800" data-agreement-changed>{COPY.agreementChanged}</p>
+                    <button type="button" disabled={busy} onClick={() => void run(saveMyPlanSettings(client, true, me.weekLimits), true)} className={green}>{COPY.agreementAgain}</button>
+                  </>
+                ) : <p className="text-[11px] text-slate-600" data-agreement-accept>{COPY.agreementAccept}</p>}
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               {me.on ? (
                 <>

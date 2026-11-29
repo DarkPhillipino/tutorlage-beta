@@ -11,6 +11,8 @@ import { fetchMyLearners, type LinkedLearner } from '../lib/guardian';
 import { getErrorMessage } from '../lib/errors';
 import { FEATURES } from '../lib/features';
 import { openSessionRoom, sessionRoomWindow } from '../lib/videoRooms';
+import { useInPersonLessons } from '../lib/inPersonHooks';
+import { InPersonLine } from './InPersonLine';
 import { roomOpensAt } from '../lib/sessionTiming';
 import { showEarlyEndCheckIn, EARLY_END_QUESTION, EARLY_END_BODY } from '../lib/earlyEnd';
 import { formatSaDate, formatSaDateTime } from '../lib/saTime';
@@ -54,6 +56,8 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
   // WALLETS (2 Nov 2026): which of them were paid from a wallet, so the screen says the price is on hold / that a cancel is refunded as credit.
   const walletRequestIds = useWalletIds('request', waiting.map((r) => r.id));
   const walletSessionIds = useWalletIds('session', sessions.map((s) => s.id));
+  // In-person lessons of a monthly plan: the place, and no video call or meeting link.
+  const inPerson = useInPersonLessons(sessions.map((s) => s.id));
   // Early end (15 Nov 2026): every 30 seconds the clock moves on and the sessions are read again quietly, so the check-in appears (and goes away
   // if the tutor comes back) without a reload.
   const [clock, setClock] = useState(() => Date.now());
@@ -235,8 +239,8 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
                   {freeSessionIds.has(s.id) && <span data-free-session className="ml-2 text-[10px] font-bold text-[#15803D] bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{FREE_SESSION_LEARNER_BADGE}: you won't be charged</span>}
                   {walletSessionIds.has(s.id) && <span data-wallet-session className="ml-2 text-[10px] font-bold text-[#15803D] bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{WALLET_COPY.sessionBadge}</span>}
                 </div>
-                <AddToCalendarButton lesson={{ id: s.id, subjectName: s.subjectName, otherName: s.tutorName, scheduledStart: s.scheduledStart, durationHours: s.durationHours }} />
-                {s.meetingUrl ? (
+                <AddToCalendarButton lesson={{ id: s.id, subjectName: s.subjectName, otherName: s.tutorName, scheduledStart: s.scheduledStart, durationHours: s.durationHours, inPerson: inPerson.has(s.id) }} />
+                {inPerson.has(s.id) ? <InPersonLine place={inPerson.get(s.id)!} /> : s.meetingUrl ? (
                   <div className="space-y-1">
                     <a
                       href={s.meetingUrl}
@@ -260,7 +264,7 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
                   <p className="text-[11px] text-slate-500">Your tutor will add the link to join before the session starts.</p>
                 )}
                 {/* Tutorlage's own video room for this session (master 7bm); off until FEATURES.videoRooms is switched on. */}
-                {FEATURES.videoRooms && (
+                {FEATURES.videoRooms && !inPerson.has(s.id) && (
                   <SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} />
                 )}
                 {showEarlyEndCheckIn(s, now) && <EarlyEndCheckIn sessionId={s.id} onAnswered={() => setRetryCount((c) => c + 1)} />}

@@ -6,6 +6,8 @@ import { describeWhen } from '../lib/sessionTiming';
 import { FEATURES } from '../lib/features';
 import { SessionRoomControl } from './UpcomingSessionsPanel';
 import { AddToCalendarButton } from './AddToCalendarButton';
+import { useInPersonLessons } from '../lib/inPersonHooks';
+import { InPersonLine } from './InPersonLine';
 
 interface TutorNextSessionsProps {
   tutorId: string;
@@ -20,6 +22,7 @@ interface TutorNextSessionsProps {
 // when there are none, so a tutor with no sessions sees no empty box.
 export const TutorNextSessions: React.FC<TutorNextSessionsProps> = ({ tutorId, refreshKey, onOpenSessions }) => {
   const [sessions, setSessions] = useState<TutorSession[]>([]);
+  const inPerson = useInPersonLessons(sessions.slice(0, 3).map((s) => s.id));
 
   useEffect(() => {
     let cancelled = false;
@@ -58,9 +61,10 @@ export const TutorNextSessions: React.FC<TutorNextSessionsProps> = ({ tutorId, r
               <div className="text-xs text-slate-500">
                 {describeWhen(s.scheduledStart)} · {s.durationHours}h
               </div>
-              <AddToCalendarButton lesson={{ id: s.id, subjectName: s.subjectName, otherName: s.studentName, scheduledStart: s.scheduledStart, durationHours: s.durationHours }} />
+              <AddToCalendarButton lesson={{ id: s.id, subjectName: s.subjectName, otherName: s.studentName, scheduledStart: s.scheduledStart, durationHours: s.durationHours, inPerson: inPerson.has(s.id) }} />
             </div>
-            {FEATURES.videoRooms && (
+            {inPerson.has(s.id) && <InPersonLine place={inPerson.get(s.id)!} />}
+            {FEATURES.videoRooms && !inPerson.has(s.id) && (
               <SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} isTutor />
             )}
           </div>

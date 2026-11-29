@@ -9,6 +9,7 @@ export interface LessonForCalendar {
   otherName: string;
   scheduledStart: string; // ISO timestamptz
   durationHours: number;
+  inPerson?: boolean; // the place is not written into the file: it can be a home address
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -64,7 +65,7 @@ export function lessonCalendarText(lesson: LessonForCalendar, now: Date = new Da
     `DTSTART:${icsTime(start)}`,
     `DTEND:${icsTime(end)}`,
     `SUMMARY:${icsEscape(title)}`,
-    `DESCRIPTION:${icsEscape('Open Tutorlage when it is time to start your lesson.')}`,
+    `DESCRIPTION:${icsEscape(lesson.inPerson ? 'This lesson is in person. Open Tutorlage for the place.' : 'Open Tutorlage when it is time to start your lesson.')}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];
