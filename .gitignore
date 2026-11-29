@@ -36,3 +36,4 @@ CONTEXT.md
 # Playwright output (npm run test:browsers)
 /test-results/
 /playwright-report/
+supabase/.temp/
