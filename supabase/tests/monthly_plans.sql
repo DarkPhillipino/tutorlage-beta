@@ -106,7 +106,7 @@ begin
   delete from system_settings where setting_key = 'travel_rate_rand_per_km';
 
   -- A. THE TUTOR'S SWITCH AND ROOM
-  t := pg_temp.run_as(ta, 'select (public.my_plan_settings() - ''weeks'' - ''requests'' - ''plans'' - ''is_tutor'' - ''travel'')::text');
+  t := pg_temp.run_as(ta, 'select (public.my_plan_settings() - ''weeks'' - ''requests'' - ''plans'' - ''is_tutor'' - ''travel'' - ''agreement_version'' - ''agreed_version'' - ''price_rand'')::text');
   r := r || pg_temp.chk('A1 off by default, 3 a week prefilled, so room for 12: 4, 8 and 12', t, '{"on": false, "sizes": [4, 8, 12], "page_on": true, "capacity": 12, "week_limits": [3, 3, 3, 3], "contact_allowed": false, "books_on_confirm": true}');
   r := r || pg_temp.chk('A2 the public page offers none while off', public.public_tutor_page(code_a) ->> 'plans', 'false');
   t := pg_temp.plan(pa, ch, ta, e_ch, w4, pg_temp.flat(4, 280));
