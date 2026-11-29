@@ -1,6 +1,6 @@
 // The browser side of "where people come from" (see visitSource.ts for the rules). Nothing here may disturb a page: every failure is swallowed.
 import {
-  type FirstSource, type VisitEvent, dueToday, firstSourceOf, hasSavedSignIn, keepFirstSource, pageGroupOf, storedSource, todayInSouthAfrica, visitBody,
+  type FirstSource, type VisitEvent, SOURCE_ACCOUNT_KEY, dueToday, firstSourceOf, hasSavedSignIn, isNewAccount, keepFirstSource, pageGroupOf, storedSource, todayInSouthAfrica, visitBody,
 } from './visitSource';
 
 const store = (): Storage | null => {
@@ -52,6 +52,21 @@ export async function countPage(path: string): Promise<void> {
     }
   } catch {
     // Counting must never disturb the page.
+  }
+}
+
+// The first source filed with a NEW account, once per account on this browser. Not for robots or a browser with counting off.
+export async function fileAccountSource(userId: string, createdAt: string | null | undefined): Promise<void> {
+  try {
+    const s = store();
+    if (!s || !isNewAccount(createdAt) || s.getItem(SOURCE_ACCOUNT_KEY) === userId) return;
+    const visitor = await visitorNumber();
+    if (!visitor) return;
+    const { supabase } = await import('./supabaseClient');
+    const { error } = await supabase.rpc('record_my_source', { p_visitor: visitor });
+    if (!error) s.setItem(SOURCE_ACCOUNT_KEY, userId);
+  } catch {
+    // Not recorded this time; tried again at the next start.
   }
 }
 

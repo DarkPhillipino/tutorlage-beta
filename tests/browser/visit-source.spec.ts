@@ -64,8 +64,30 @@ test('?nocount=1 counts nothing, then or later', async ({ page }) => {
   expect(calls).toEqual([]);
 });
 
-test('a signed-in person is not counted as a visitor; the account gets the source once', async ({ page }) => {
+// The shared made-up sign-in, with the day the account was made.
+async function signInMade(page: Page, daysAgo: number): Promise<void> {
   await signInFake(page);
+  await page.addInitScript((made) => {
+    for (const key of Object.keys(localStorage)) {
+      if (!/^sb-.+-auth-token$/.test(key)) continue;
+      const s = JSON.parse(localStorage.getItem(key)!) as { user: Record<string, unknown> };
+      s.user.created_at = made;
+      localStorage.setItem(key, JSON.stringify(s));
+    }
+  }, new Date(Date.now() - daysAgo * 86_400_000).toISOString());
+}
+
+test('an account made long ago sends nothing at all', async ({ page }) => {
+  await signInMade(page, 40);
+  const calls = await watch(page);
+  await page.goto('/about');
+  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+  expect(calls).toEqual([]);
+});
+
+test('a signed-in person is not counted as a visitor; a new account gets the source once', async ({ page }) => {
+  await signInMade(page, 1);
   const calls = await watch(page);
   await page.goto('/about');
   await expect.poll(() => calls.map((c) => c.fn), { timeout: 15_000 }).toEqual(['record_my_source']);

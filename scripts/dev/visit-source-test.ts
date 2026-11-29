@@ -1,7 +1,7 @@
 // Where people come from (PM line 118): the rules that run in the browser. No network, no browser.
 import { readFileSync } from 'node:fs';
 import {
-  type SourceStore, dueToday, firstSourceOf, hasSavedSignIn, keepFirstSource, pageGroupOf, referrerKind, todayInSouthAfrica, visitBody,
+  type SourceStore, dueToday, firstSourceOf, hasSavedSignIn, isNewAccount, keepFirstSource, pageGroupOf, referrerKind, todayInSouthAfrica, visitBody,
 } from '../../src/lib/visitSource';
 
 let failed = 0;
@@ -26,6 +26,7 @@ keepFirstSource(s, faculty);
 check('the FIRST source stays', keepFirstSource(s, { source: 'google', tag: null, page: 'home' }).tag === 'f1');
 check('once per event per day', dueToday(s, 'visit', '2026-12-01') && !dueToday(s, 'visit', '2026-12-01') && dueToday(s, 'signup_open', '2026-12-01') && dueToday(s, 'visit', '2026-12-02'));
 check('the day is the South African day', todayInSouthAfrica(new Date('2026-11-30T22:30:00Z')) === '2026-12-01');
+check('only an account made in the last 14 days is given a source', isNewAccount('2026-11-20T00:00:00Z', Date.parse('2026-11-29T00:00:00Z')) && !isNewAccount('2026-11-01T00:00:00Z', Date.parse('2026-11-29T00:00:00Z')) && !isNewAccount(undefined) && !isNewAccount('not a date'));
 check('a browser with a saved sign-in is not a new visitor', hasSavedSignIn(['x', 'sb-abc-auth-token']) && !hasSavedSignIn(['tutorlage.source']));
 check('what is sent holds exactly the number, the event and the three words', Object.keys(visitBody('n', 'visit', faculty)).join() === 'p_visitor,p_event,p_source,p_tag,p_page');
 const counter = readFileSync('src/lib/visitCounter.ts', 'utf8');

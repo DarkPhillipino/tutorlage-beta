@@ -111,6 +111,12 @@ export function dueToday(store: SourceStore | null, event: VisitEvent, day: stri
 
 export const todayInSouthAfrica = (now: Date = new Date()): string => new Date(now.getTime() + 2 * 3_600_000).toISOString().slice(0, 10);
 
+// Only a new account is given a source (the database refuses older ones too), so an older account's browser sends nothing.
+export function isNewAccount(createdAt: string | null | undefined, now: number = Date.now()): boolean {
+  const made = Date.parse(createdAt ?? '');
+  return Number.isFinite(made) && now - made < 14 * 86_400_000;
+}
+
 // Someone signed in on this browser is not a new visitor: the database client keeps its sign-in under a key of this shape.
 export function hasSavedSignIn(keys: string[]): boolean {
   return keys.some((k) => /^sb-.+-auth-token/.test(k));
