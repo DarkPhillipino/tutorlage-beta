@@ -41,16 +41,15 @@ export const ConfirmBooking: React.FC<{
   error: { text: string; nothing: boolean } | null;
   onConfirm: () => void;
   onChange: () => void;
-  accept?: React.ReactNode; // the one-time tick for the Terms that carry the cancelling rule (CancelRuleBox)
-}> = ({ lesson, price, promoLine, creditLeft, busy, error, onConfirm, onChange, accept = null }) => (
+  cancelSelf?: string; // the family's side of the cancelling rule, as it applies to this account (useCancelRule)
+}> = ({ lesson, price, promoLine, creditLeft, busy, error, onConfirm, onChange, cancelSelf = WORDS.cancelSelf }) => (
   <section className={`${LINK_CARD} space-y-3`} data-confirm-step>
     <h2 className="text-base font-extrabold">{WORDS.heading}</h2>
     <Rows rows={[...facts(lesson), [WORDS.price, rand0(price)], [WORDS.left, rand0(creditLeft)]]} />
     {promoLine && <p data-promo-applied className="text-xs font-extrabold text-[#15803D]">{promoLine}</p>}
     <div className="text-xs text-slate-700 border-t border-slate-200 pt-2" data-cancel-rule>
-      <span className="font-bold">{WORDS.cancelHeading}: </span>{WORDS.cancelSelf} {WORDS.cancelTutor}
+      <span className="font-bold">{WORDS.cancelHeading}: </span>{cancelSelf} {WORDS.cancelTutor}
     </div>
-    {accept}
     {error && (
       <div role="alert" data-booking-refusal className="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />

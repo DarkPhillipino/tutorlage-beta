@@ -378,12 +378,6 @@ export const PricesPage: React.FC<PricesPageProps> = ({
     sendingRef.current = true;
     setIsSending(true);
     try {
-      // Saved before the request exists, so the request is covered by the Terms just accepted.
-      if (!freeOpen && !(await cancelRule.accept())) {
-        sendingRef.current = false;
-        setIsSending(false);
-        return;
-      }
       const reference = crypto.randomUUID();
 
       const created = await createSessionRequest({

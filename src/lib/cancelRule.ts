@@ -11,15 +11,14 @@ export const SAME_DAY_TERMS_VERSION = '2026-11-29';
 export const CANCEL_RULE_SENTENCE =
   'Cancel before the day of the lesson and the full price goes back to your credit at once; cancel on the day and there is no refund, unless something serious came up that you can prove, such as a death or a stay in hospital.';
 
+// What an account that has not recorded those Terms is still under (the words used before the rule).
+export const EARLIER_CANCEL_SENTENCE =
+  'Until a session starts, you can cancel it yourself from your sessions list and the full price goes back to your credit at once.';
+export const cancelSentence = (earlier: boolean): string => (earlier ? EARLIER_CANCEL_SENTENCE : CANCEL_RULE_SENTENCE);
+
 export const SAME_DAY_COPY = {
   // beside a booking whose lesson is today
   today: 'This lesson is today: once it is booked, cancelling gives no refund.',
-  // the box a family ticks the first time it books under the new Terms
-  newRule: 'The cancelling rule has changed.',
-  accept: 'I accept the new Terms of Service and Privacy Policy',
-  terms: 'Read the Terms of Service',
-  privacy: 'Read the Privacy Policy',
-  needAccept: 'Tick the box to accept the new Terms before you book.',
   // the cancel button
   beforeDay: 'From the day of the lesson there is no refund.',
   lateQuestion: (price: number) =>
@@ -33,6 +32,14 @@ export function offersCancelRule(pending: unknown): boolean {
   return Array.isArray(pending) && pending.some((row) => {
     const r = (row ?? {}) as { document?: unknown; version?: unknown };
     return r.document === 'terms' && typeof r.version === 'string' && r.version >= SAME_DAY_TERMS_VERSION;
+  });
+}
+
+// The account's accepted Terms rows: true when one of them is a version that carries the rule.
+export function coveredByRule(rows: unknown): boolean {
+  return Array.isArray(rows) && rows.some((row) => {
+    const version = (row as { version?: unknown } | null)?.version;
+    return typeof version === 'string' && version >= SAME_DAY_TERMS_VERSION;
   });
 }
 

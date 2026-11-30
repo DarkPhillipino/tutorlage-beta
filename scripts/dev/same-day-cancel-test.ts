@@ -1,7 +1,7 @@
 // No refund for a family cancelling on the day of the lesson (CEO, 28 Nov 2026): the pure rules, the words and the wiring of the screens.
 // The money itself is proved by supabase/tests/same_day_cancel.sql (rolled back on dev). Run: npx tsx scripts/dev/same-day-cancel-test.ts
 import { readFileSync } from 'node:fs';
-import { CANCEL_RULE_SENTENCE, SAME_DAY_COPY, SAME_DAY_TERMS_VERSION, isLateRefusal, offersCancelRule, parseCancelTerms, saDay } from '../../src/lib/cancelRule';
+import { CANCEL_RULE_SENTENCE, EARLIER_CANCEL_SENTENCE, SAME_DAY_COPY, SAME_DAY_TERMS_VERSION, cancelSentence, coveredByRule, isLateRefusal, offersCancelRule, parseCancelTerms, saDay } from '../../src/lib/cancelRule';
 import { CONFIRM_COPY } from '../../src/lib/pageConfirm';
 import { comingLine, fetchComing, ledgerLineText, type WalletClient } from '../../src/lib/wallet';
 import { CLOSE_COPY } from '../../src/lib/closeAccount';
@@ -21,7 +21,7 @@ check('the app, the database setting and the published version agree on the firs
   mig.includes(`'"${SAME_DAY_TERMS_VERSION}"'::jsonb`) && /LEGAL_VERSION = '([^']+)'/.exec(page)![1] >= SAME_DAY_TERMS_VERSION, SAME_DAY_TERMS_VERSION);
 check('the rule sentence on every screen is the Terms\' own words, and the page confirm step uses it', terms.includes(CANCEL_RULE_SENTENCE) && CONFIRM_COPY.cancelSelf === CANCEL_RULE_SENTENCE);
 
-check('the tick is offered when the waiting Terms carry the rule: this version or a later one', offersCancelRule([{ document: 'terms', version: '2026-11-29' }]) && offersCancelRule([{ document: 'terms', version: '2026-12-01' }]));
+check('the waiting Terms carry the rule: this version or a later one', offersCancelRule([{ document: 'terms', version: '2026-11-29' }]) && offersCancelRule([{ document: 'terms', version: '2026-12-01' }]));
 check('and not for the earlier version, the Privacy Policy alone, nothing waiting or an odd answer', !offersCancelRule([{ document: 'terms', version: '2026-11-28' }]) && !offersCancelRule([{ document: 'privacy', version: '2026-11-29' }]) && !offersCancelRule([]) && !offersCancelRule(null) && !offersCancelRule({}));
 
 check('the South African day turns at 22:00 UTC', saDay(Date.parse('2026-11-28T21:59:00Z')) === '2026-11-28' && saDay(Date.parse('2026-11-28T22:00:00Z')) === '2026-11-29');
@@ -41,9 +41,10 @@ check('both places a family cancels a booked lesson ask first; the tutor\'s butt
 const box = read('src/components/CancelRuleBox.tsx');
 const prices = read('src/components/PricesPage.tsx');
 const tutorPage = read('src/components/TutorBookingPage.tsx');
-check('the tick starts empty and the acceptance is saved before anything is booked', /useState\(false\)[\s\S]*if \(!ticked\)[\s\S]*await acceptCurrentPolicies\(\)/.test(box));
-check('the request screen accepts before it creates the request', prices.indexOf('await cancelRule.accept()') > 0 && prices.indexOf('await cancelRule.accept()') < prices.indexOf('await createSessionRequest('));
-check('the tutor\'s page accepts before it sends a request, and before it confirms a booking', tutorPage.indexOf('await cancelRule.accept()') < tutorPage.indexOf('await createSessionRequest(') && tutorPage.lastIndexOf('await cancelRule.accept()') < tutorPage.indexOf('await confirmPageBooking(') && (tutorPage.match(/cancelRule\.accept\(\)/g) ?? []).length === 2 && /accept=\{<CancelRuleBox rule=\{cancelRule\} showRule=\{false\} \/>\}/.test(tutorPage));
+const monthly = read('src/components/MonthlyPlanBooking.tsx');
+check('no booking screen asks for the Terms or tells of a change: the bell does that', [box, prices, tutorPage, monthly, read('src/components/ConfirmBooking.tsx')].every((s) => !/acceptCurrentPolicies|accept the new Terms|rule has changed|type="checkbox"[^>]*cancelRule/.test(s)) && !/cancelRule\.accept\(/.test(prices + tutorPage + monthly));
+check('an account without those Terms is shown the earlier words, a covered one the rule', cancelSentence(true) === EARLIER_CANCEL_SENTENCE && cancelSentence(false) === CANCEL_RULE_SENTENCE && coveredByRule([{ version: '2026-11-29b' }]) && !coveredByRule([{ version: '2026-11-16' }]) && !coveredByRule([]) && !coveredByRule(null));
+check('all four booking screens use the words that apply to the account', /<CancelRuleBox rule=\{cancelRule\}/.test(prices) && /<CancelRuleBox rule=\{cancelRule\}/.test(tutorPage) && /cancelSelf=\{cancelRule\.sentence\}/.test(tutorPage) && /\{cancelRule\.sentence\} \{CONFIRM_COPY\.cancelTutor\}/.test(monthly));
 
 // the tutor's screens
 const fake = (late: { data: unknown; error: unknown }) => ({

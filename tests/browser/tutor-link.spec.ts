@@ -287,25 +287,23 @@ test('booked on confirm: a refusal says nothing was booked; a lost answer is ret
   await expect(page.getByRole('alert')).toContainText("Tessa isn't available at that time. Choose another time. Nothing was booked and no credit was taken.");
 });
 
-// The cancelling rule (CEO, 28 Nov 2026): a family that has not yet accepted the Terms that carry it ticks once; nothing is booked until it does.
-test('booked on confirm: new Terms waiting — an empty box, nothing booked without the tick, the acceptance saved before the booking (axe clean)', async ({ page, problems }) => {
+// A change of the Terms is told in the notification bell only (CEO, 30 Nov 2026): the booking screens ask for nothing, and an account that has not
+// recorded the Terms carrying the cancelling rule is shown the earlier words.
+test('booked on confirm: new Terms waiting — no box and no notice, the earlier cancelling words, booked without accepting (axe clean)', async ({ page, problems }) => {
   const w = await world(page, { onConfirm: true, pending: [{ document: 'terms', version: '2026-11-29' }, { document: 'privacy', version: '2026-11-29' }] });
   // the account has accepted an earlier version, so the gate lets the family in
-  await page.route(/\/rest\/v1\/policy_acceptances/, (route) => route.fulfill(json([{ document: 'terms' }, { document: 'privacy' }])));
+  await page.route(/\/rest\/v1\/policy_acceptances/, (route) => route.fulfill(json(/version=gte/.test(route.request().url()) ? [] : [{ document: 'terms' }, { document: 'privacy' }])));
   await toConfirmStep(page);
-  const box = page.getByRole('checkbox', { name: 'I accept the new Terms of Service and Privacy Policy' });
-  await expect(box).not.toBeChecked();
-  await expect(page.locator('[data-accept-cancel-rule]')).toContainText('The cancelling rule has changed.');
-  await page.getByRole('button', { name: 'Confirm booking' }).click();
-  await expect(page.getByRole('alert')).toContainText('Tick the box to accept the new Terms before you book.');
-  expect(w.calls).toEqual([]);
+  await expect(page.locator('[data-cancel-rule]')).toContainText('Until a session starts, you can cancel it yourself');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText(/new Terms|rule has changed/i)).toHaveCount(0);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await box.check();
+  const folder = process.env.SHOTS_DIR;
+  if (folder) await page.screenshot({ path: `${folder}/confirm-no-terms-box-${page.viewportSize()!.width}.png`, fullPage: true });
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   await expect(page.getByRole('heading', { name: 'Booked' })).toBeVisible();
-  expect(w.calls).toEqual(['accept', 'confirm']);
+  expect(w.calls).toEqual(['confirm']);
   expect(problems.pageErrors).toEqual([]);
 });
 

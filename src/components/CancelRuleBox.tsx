@@ -1,65 +1,40 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { acceptCurrentPolicies } from '../lib/queries';
-import { CANCEL_RULE_SENTENCE, SAME_DAY_COPY, offersCancelRule } from '../lib/cancelRule';
+import { SAME_DAY_COPY, SAME_DAY_TERMS_VERSION, cancelSentence, coveredByRule, offersCancelRule } from '../lib/cancelRule';
 
-// The cancelling rule beside a booking button (CEO, 28 Nov 2026), and the one-time tick by which a family that already has an account accepts the Terms
-// that carry it. Until the family ticks, nothing is booked from that screen; the acceptance is saved before the booking is made, so the booking is
-// covered. If the question cannot be asked, no tick is shown and the family stays under the earlier rule (a full refund until the lesson starts).
+// The cancelling rule beside a booking button (CEO, 28 Nov 2026). A change of the Terms is told in the notification bell only: nothing about it, and no
+// tick, is shown where a family books or pays (CEO, 30 Nov 2026). The database applies the rule only to an account that has recorded the Terms which
+// carry it, so any other account is shown the earlier words. If the questions cannot be asked, the current rule is shown: no money is ever kept without
+// the family confirming it at the moment of cancelling.
 export function useCancelRule(userId: string | null | undefined) {
-  const [needs, setNeeds] = useState(false);
-  const [ticked, setTicked] = useState(false);
-  const [asked, setAsked] = useState(false); // a booking was tried without the tick
+  const [earlier, setEarlier] = useState(false);
 
   useEffect(() => {
+    setEarlier(false);
     if (!userId) return;
     let alive = true;
     void (async () => {
       try {
         const pending = await supabase.rpc('my_pending_acceptances');
-        if (alive) setNeeds(offersCancelRule(pending.data));
+        if (!offersCancelRule(pending.data)) return;
+        // A newer version may be waiting from an account that already accepted one carrying the rule: that account stays covered.
+        const accepted = await supabase.from('policy_acceptances').select('version').eq('profile_id', userId).eq('document', 'terms').gte('version', SAME_DAY_TERMS_VERSION).limit(1);
+        if (alive && !accepted.error) setEarlier(!coveredByRule(accepted.data));
       } catch {
-        if (alive) setNeeds(false);
+        // keep the current rule's words
       }
     })();
     return () => { alive = false; };
   }, [userId]);
 
-  // true = go on and book. false = the box still has to be ticked. Throws if the acceptance could not be saved (the caller shows it; nothing is booked).
-  const accept = useCallback(async (): Promise<boolean> => {
-    if (!needs) return true;
-    if (!ticked) {
-      setAsked(true);
-      return false;
-    }
-    await acceptCurrentPolicies();
-    setNeeds(false);
-    return true;
-  }, [needs, ticked]);
-
-  return { needs, ticked, setTicked, asked, accept };
+  return { earlier, sentence: cancelSentence(earlier) };
 }
 
 export type CancelRule = ReturnType<typeof useCancelRule>;
 
-export const CancelRuleBox: React.FC<{ rule: CancelRule; lessonToday?: boolean; showRule?: boolean }> = ({ rule, lessonToday = false, showRule = true }) => (
+export const CancelRuleBox: React.FC<{ rule: CancelRule; lessonToday?: boolean }> = ({ rule, lessonToday = false }) => (
   <div className="space-y-2" data-cancel-rule-box>
-    {showRule && <p className="text-xs text-slate-700">{CANCEL_RULE_SENTENCE}</p>}
-    {lessonToday && <p data-cancel-today className="text-xs font-bold text-[#0F172A]">{SAME_DAY_COPY.today}</p>}
-    {rule.needs && (
-      <div className="bg-white border border-slate-300 rounded-xl px-3 py-2.5 space-y-1.5" data-accept-cancel-rule>
-        <p className="text-xs font-extrabold text-[#0F172A]">{SAME_DAY_COPY.newRule}</p>
-        <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer min-h-11">
-          <input type="checkbox" checked={rule.ticked} onChange={(e) => rule.setTicked(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0" />
-          <span className="font-bold">{SAME_DAY_COPY.accept}</span>
-        </label>
-        <p className="flex flex-wrap gap-x-4 text-xs">
-          <Link to="/terms" target="_blank" className="inline-block py-2 font-bold text-[#15803D] underline">{SAME_DAY_COPY.terms}</Link>
-          <Link to="/privacy" target="_blank" className="inline-block py-2 font-bold text-[#15803D] underline">{SAME_DAY_COPY.privacy}</Link>
-        </p>
-        {rule.asked && !rule.ticked && <p role="alert" className="text-xs font-semibold text-rose-700">{SAME_DAY_COPY.needAccept}</p>}
-      </div>
-    )}
+    <p className="text-xs text-slate-700">{rule.sentence}</p>
+    {lessonToday && !rule.earlier && <p data-cancel-today className="text-xs font-bold text-[#0F172A]">{SAME_DAY_COPY.today}</p>}
   </div>
 );

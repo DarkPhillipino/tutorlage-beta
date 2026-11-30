@@ -158,7 +158,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
   const walletEnough = walletAvailable && wallet.state.status === 'ready' && payPrice > 0 && wallet.state.available >= payPrice;
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
 
-  // The cancelling rule (CEO, 28 Nov 2026): a family that has not yet accepted the Terms that carry it ticks once, beside the button that books.
+  // The cancelling rule (CEO, 28 Nov 2026), shown beside the button that books, in the words that apply to this account.
   const cancelRule = useCancelRule(freeOpen ? null : user?.id);
   const [isSending, setIsSending] = useState(false);
   const sendingRef = useRef(false);
@@ -183,12 +183,6 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     setIsSending(true);
     setSendError(null);
     try {
-      // Saved before the request exists, so the request is covered by the Terms just accepted.
-      if (way !== 'free' && !(await cancelRule.accept())) {
-        sendingRef.current = false;
-        setIsSending(false);
-        return;
-      }
       const reference = crypto.randomUUID();
       const created = await createSessionRequest({
         studentId: isGuardian ? bookingFor!.id : user.id,
@@ -259,12 +253,6 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     setIsSending(true);
     setStepError(null);
     try {
-      try {
-        if (!(await cancelRule.accept())) return; // the finally below frees the button
-      } catch (e) {
-        setStepError({ text: getErrorMessage(e, 'Your acceptance could not be saved. Please try again.'), nothing: true });
-        return;
-      }
       const result = parseBooked(await confirmPageBooking({
         studentId: isGuardian ? bookingFor!.id : user.id,
         subjectName: subject,
@@ -390,7 +378,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
   if (booked) return frame(<BookedPanel lesson={booked.lesson} paid={booked.result.paidRand} creditNow={booked.result.availableRand} onAnother={another} />, true);
   if (step) {
     return frame(
-      <ConfirmBooking lesson={step.lesson} price={step.price} promoLine={step.promoLine} creditLeft={step.left} busy={isSending} error={stepError} onConfirm={() => void confirm()} onChange={() => { setStep(null); setStepError(null); }} accept={<CancelRuleBox rule={cancelRule} showRule={false} />} />,
+      <ConfirmBooking lesson={step.lesson} price={step.price} promoLine={step.promoLine} creditLeft={step.left} busy={isSending} error={stepError} onConfirm={() => void confirm()} onChange={() => { setStep(null); setStepError(null); }} cancelSelf={cancelRule.sentence} />,
       true,
     );
   }
