@@ -126,7 +126,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
             <div className="flex items-center space-x-2">
               <div className="text-sm font-bold text-[#0F172A] truncate">{tutor.name}</div>
               {tutor.verified && (
-                <span className="inline-flex items-center text-[10px] font-bold bg-emerald-100 text-[#15803D] px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                <span className="inline-flex items-center text-[10px] font-bold bg-emerald-100 text-[#166534] px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
                   <ShieldCheck className="w-3 h-3 mr-0.5" />
                   Verified
                 </span>
@@ -314,7 +314,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
       {!PAYMENTS_NOT_OPEN && <PayoutAccountPanel tutorId={tutor.id} />}
 
       {/* Set working hours */}
-      <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} />
+      <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} termsNote={false} />
 
       {/* Calendar: availability (open vs booked) + upcoming sessions */}
       <TutorCalendar availability={availability} sessions={sessions} />

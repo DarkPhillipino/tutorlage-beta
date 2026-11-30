@@ -30,6 +30,7 @@ interface AvailabilityEditorProps {
   tutorId: string;
   availability: TutorAvailabilitySlot[];
   onChange: (slots: TutorAvailabilitySlot[]) => void;
+  termsNote?: boolean;
 }
 
 const selectClass =
@@ -43,7 +44,7 @@ const rowButtonClass =
 // until the tutor changes them (tutor_availability holds a repeating weekly pattern, one row per day and time range, so nothing expires).
 // RLS: "Tutors manage own availability" (auth.uid() = tutor_id). What Save writes is decided in lib/availabilityPlan.ts: the picked
 // time REPLACES the hours of the ticked days; a second time on a day is its own button.
-export const AvailabilityEditor: React.FC<AvailabilityEditorProps> = ({ tutorId, availability, onChange }) => {
+export const AvailabilityEditor: React.FC<AvailabilityEditorProps> = ({ tutorId, availability, onChange, termsNote = true }) => {
   const [days, setDays] = useState<number[]>([]);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
@@ -194,7 +195,8 @@ export const AvailabilityEditor: React.FC<AvailabilityEditorProps> = ({ tutorId,
         </span>
       </p>
 
-      <BooksOnConfirmNote tutorId={tutorId} />
+      {/* On the Teaching page the public page card, above, already says it: once is enough. */}
+      {termsNote && <BooksOnConfirmNote tutorId={tutorId} />}
 
       {setFromSignup && hasAny && (
         <p className="text-xs font-semibold text-[#15803D] mb-2" data-testid="hours-from-signup">

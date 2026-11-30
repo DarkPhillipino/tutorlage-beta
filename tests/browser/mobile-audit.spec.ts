@@ -157,11 +157,14 @@ async function openAs(page: Page, w: World, path = '/') {
 
 const mobileTab = (page: Page, name: RegExp) => page.locator('header').getByRole('button', { name }).last();
 const manageAccount = (page: Page) => page.locator('header button:has(svg.lucide-user)');
+// A tutor opens on Teach (30 Nov 2026): the learn page is one tap away.
+const toLearn = async (page: Page, role: string) => { if (role === 'tutor') await mobileTab(page, /^Learn$/).click(); };
 
 for (const role of ['student', 'parent', 'tutor'] as const) {
   test.describe(`375 px, signed in as a ${role}`, () => {
     test(`${role}: the learn page and its windows`, async ({ page, problems }) => {
       await openAs(page, { role, learners: role === 'parent' });
+      await toLearn(page, role);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
       await check(page, `in-${role}-learn`, problems);
 
@@ -201,6 +204,7 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
       await check(page, `in-${role}-wallet`, problems);
 
       await page.goto('/');
+      await toLearn(page, role);
       await expect(page.locator('#root h1').first()).toBeVisible({ timeout: 15_000 });
       await page.getByRole('button', { name: /^Notifications/ }).click();
       await page.waitForTimeout(300);
@@ -259,6 +263,7 @@ test('375 px, signed in with the wallet open: the add-money window', async ({ pa
 for (const role of ['student', 'parent', 'tutor'] as const) {
   test(`375 px, signed in as a ${role} with a long name and rows in the lists`, async ({ page, problems }) => {
     await openAs(page, { role, data: true, wallet: 'open', levels: true, learners: role === 'parent' });
+    await toLearn(page, role);
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
     await check(page, `rows-${role}-learn`, problems);
 
@@ -285,6 +290,7 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
     await check(page, `rows-${role}-sessions`, problems);
 
     await page.goto('/');
+    await toLearn(page, role);
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
     await mobileTab(page, /^Teach$/).click();
     await page.waitForTimeout(700);
@@ -295,7 +301,6 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
       await page.waitForTimeout(700);
       await check(page, 'rows-tutor-teaching', problems);
       await page.goto('/');
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
     }
     await mobileTab(page, /^Learn$/).click();
 

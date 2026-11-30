@@ -73,7 +73,7 @@ export const TutorCalendar: React.FC<TutorCalendarProps> = ({ availability, sess
                         <div
                           key={slot.id}
                           className={`rounded-md px-1 py-0.5 text-center leading-tight ${
-                            booked ? 'bg-[#0F172A] text-white' : 'bg-emerald-100 text-[#15803D]'
+                            booked ? 'bg-[#0F172A] text-white' : 'bg-emerald-100 text-[#166534]'
                           }`}
                         >
                           <div className="text-[9px] font-bold">{formatTime(slot.startTime)}</div>

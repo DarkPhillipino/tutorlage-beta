@@ -18,9 +18,11 @@ async function open(page: Page, o: { role?: string; requests?: unknown[]; offer?
     const rpc = /\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(url)?.[1];
     if (rpc === 'available_requests_for_tutor') { state.asked += 1; return route.fulfill(json(state.requests)); }
     if (/\/rest\/v1\/profiles\?/.test(url)) return route.fulfill(json([{ id: ME, full_name: 'Browser Tutor With A Rather Long Name', role: o.role ?? 'tutor', avatar_url: null }]));
+    // an earlier version of the Terms accepted: a newer one is offered, never forced
+    if (/policy_acceptances/.test(url)) return route.fulfill(json([{ document: 'terms' }, { document: 'privacy' }]));
     if (rpc === 'my_date_of_birth') return route.fulfill(json('1990-05-05'));
     if (rpc === 'my_needs_surname') return route.fulfill(json(false));
-    if (rpc === 'my_pending_acceptances') return route.fulfill(json(o.offer ? [{ policy: 'terms', version: '2099-01-01', required: false }] : []));
+    if (rpc === 'my_pending_acceptances') return route.fulfill(json(o.offer ? [{ document: 'terms', version: '2099-01-01', required: false }] : []));
     if (rpc === 'my_page_books_on_confirm') return route.fulfill(json(!o.offer));
     if (rpc === 'my_public_profile') return route.fulfill(json({ is_tutor: true, code: 'TESSA', can_be_public: true, is_public: true }));
     if (/\/rest\/v1\/tutor_profiles/.test(url)) return route.fulfill(json({ id: ME, headline: 'Maths', hourly_rate: 100, currency_code: 'ZAR', is_verified: true, onboarding_status: 'verified', avg_rating: 0, total_reviews_count: 0, total_completed_hours: 0, total_sessions_completed: 0, teaching_mode: 'online', is_dispatch_active: false, current_sub_tier_id: null, repeat_student_rate_pct: 0, avg_grade_uplift_pct: 0, qualified_uplift_students_count: 0, institution_id: null, profiles: { full_name: 'Browser Tutor', avatar_url: null }, tutor_subject_competencies: [], tier_definitions: null, schools_institutions: null }));
