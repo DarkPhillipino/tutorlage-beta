@@ -1,7 +1,7 @@
 // No refund for a family cancelling on the day of the lesson (CEO, 28 Nov 2026): the pure rules, the words and the wiring of the screens.
 // The money itself is proved by supabase/tests/same_day_cancel.sql (rolled back on dev). Run: npx tsx scripts/dev/same-day-cancel-test.ts
 import { readFileSync } from 'node:fs';
-import { CANCEL_RULE_SENTENCE, EARLIER_CANCEL_SENTENCE, SAME_DAY_COPY, SAME_DAY_TERMS_VERSION, cancelSentence, coveredByRule, isLateRefusal, offersCancelRule, parseCancelTerms, saDay } from '../../src/lib/cancelRule';
+import { CANCEL_RULE_SENTENCE, EARLIER_CANCEL_SENTENCE, SAME_DAY_COPY, SAME_DAY_TERMS_VERSION, cancelSentence, cancelledWords, coveredByRule, fetchNotRefunded, isLateRefusal, offersCancelRule, parseCancelTerms, saDay } from '../../src/lib/cancelRule';
 import { CONFIRM_COPY } from '../../src/lib/pageConfirm';
 import { comingLine, fetchComing, ledgerLineText, type WalletClient } from '../../src/lib/wallet';
 import { CLOSE_COPY } from '../../src/lib/closeAccount';
@@ -61,6 +61,13 @@ async function main() {
     && ledgerLineText({ kind: 'refund', note: 'Serious event: lesson refunded' }, null, false) === 'Refund: a serious event'
     && ledgerLineText({ kind: 'refund_reversal', note: 'A lesson cancelled on the day was refunded' }, null, true) === 'Taken back: a cancelled lesson was refunded to the family');
   check('closing an account warns when a lesson is today, and not for a tutor', /may not be refunded/.test(CLOSE_COPY.sessions(1, 'parent', true)) && /refunded in full\.$/.test(CLOSE_COPY.sessions(1, 'parent', false)) && /Each learner is refunded in full/.test(CLOSE_COPY.sessions(1, 'tutor', true)));
+
+  // the family's Cancelled list (PM line 125)
+  check('the list says which lesson was not refunded', cancelledWords('cancelled_by_student', true) === 'cancelled on the day · not refunded' && cancelledWords('cancelled_by_student', false) === 'cancelled' && cancelledWords('cancelled_by_tutor', true) === 'cancelled by the tutor');
+  const known = await fetchNotRefunded({ rpc: async () => ({ data: [{ session_id: 'a' }, { x: 1 }], error: null }) }, ['a', 'b']);
+  const none = await fetchNotRefunded({ rpc: async () => ({ data: null, error: { code: 'PGRST202' } }) }, ['a']);
+  const offline = await fetchNotRefunded({ rpc: async () => { throw new Error('offline'); } }, ['a']);
+  check('an older database or no connection: the list reads as before', known.size === 1 && known.has('a') && none.size === 0 && offline.size === 0 && (await fetchNotRefunded({ rpc: async () => { throw new Error('not asked'); } }, [])).size === 0);
 
   if (failed > 0) {
     console.log(`${failed} FAILED`);

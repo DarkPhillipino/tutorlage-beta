@@ -24,6 +24,8 @@ import type { MyTutor } from '../lib/keepOrSwap';
 import { KeepOrSwapChoice } from './KeepOrSwapChoice';
 import { AddToCalendarButton } from './AddToCalendarButton';
 import { MyTutorsPanel, type BookAgainLearner } from './MyTutorsPanel';
+import { cancelledWords, fetchNotRefunded } from '../lib/cancelRule';
+import { supabase } from '../lib/supabaseClient';
 
 interface UpcomingSessionsPanelProps {
   // The signed-in user's id: the learner's own, or the guardian's.
@@ -105,6 +107,15 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
       })
       .finally(() => setIsLoading(false));
   }, [studentId, isGuardian, page, retryCount]);
+
+  // Which cancelled lessons kept the money (the history page only).
+  const [notRefunded, setNotRefunded] = useState<Set<string>>(new Set());
+  const cancelledIds = page ? sessions.filter((s) => s.status === 'cancelled_by_student').map((s) => s.id).join(',') : '';
+  useEffect(() => {
+    let live = true;
+    fetchNotRefunded(supabase, cancelledIds ? cancelledIds.split(',') : []).then((set) => { if (live) setNotRefunded(set); });
+    return () => { live = false; };
+  }, [cancelledIds]);
 
   if (isLoading) {
     return (
@@ -334,7 +345,7 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
                 {s.learnerName && <span className="font-semibold text-slate-500"> · for {s.learnerName}</span>}
               </div>
               <div className="text-xs text-slate-500">
-                {formatSaDate(s.scheduledStart)} · {s.status === 'cancelled_by_tutor' ? 'cancelled by the tutor' : 'cancelled'}
+                {formatSaDate(s.scheduledStart)} · {cancelledWords(s.status, notRefunded.has(s.id))}
               </div>
             </div>
           ))}

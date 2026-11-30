@@ -103,10 +103,16 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
   }, [subject, subjects]);
   // The grade follows the learner when the tutor covers it; otherwise it is asked.
   const gradeKey = `${subject}|${learnerGrade}|${grades.join(',')}`;
+  // A grade the family picked stays when the learner's own grade or the grade list arrives late (it used to jump back). Choosing another learner starts again.
+  const learnerKey = isGuardian ? (bookingFor?.id ?? '') : (user?.id ?? '');
+  const pickedBy = useRef<{ learner: string } | null>(null);
   useEffect(() => {
-    setGrade((g) => (grades.includes(learnerGrade) ? learnerGrade : grades.includes(g) ? g : grades.length === 1 ? grades[0] : ''));
+    const picked = pickedBy.current;
+    if (picked && picked.learner && picked.learner !== learnerKey) pickedBy.current = null;
+    else if (picked && !picked.learner) picked.learner = learnerKey; // picked before the learner was known
+    setGrade((g) => (pickedBy.current && grades.includes(g) ? g : grades.includes(learnerGrade) ? learnerGrade : grades.includes(g) ? g : grades.length === 1 ? grades[0] : ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gradeKey]);
+  }, [gradeKey, learnerKey]);
 
   const [hours, setHours] = useState<number>(DEFAULT_SESSION_HOURS);
   const [asap, setAsap] = useState(false);
@@ -414,7 +420,7 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
           </div>
           <div>
             <label className={LINK_LABEL} htmlFor="lessonGrade">{WORDS.grade}</label>
-            <select id="lessonGrade" value={grade} onChange={(e) => setGrade(e.target.value)} disabled={!subject} className={`${LINK_INPUT} disabled:opacity-60`}>
+            <select id="lessonGrade" value={grade} onChange={(e) => { pickedBy.current = e.target.value ? { learner: learnerKey } : null; setGrade(e.target.value); }} disabled={!subject} className={`${LINK_INPUT} disabled:opacity-60`}>
               <option value="">{WORDS.chooseGrade}</option>
               {grades.map((g) => <option key={g} value={g}>{g}</option>)}
             </select>

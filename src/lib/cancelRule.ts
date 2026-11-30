@@ -48,6 +48,20 @@ export const saDay = (ms: number = Date.now()): string => new Date(ms + 2 * 3_60
 
 export interface CancelTerms { ruleApplies: boolean; noRefundNow: boolean; priceRand: number }
 
+// THE FAMILY'S CANCELLED LIST: which of these lessons were cancelled on the day and not refunded (my_unrefunded_cancellations). Any doubt: none, and the
+// list reads as before.
+export async function fetchNotRefunded(client: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  try {
+    const { data, error } = await client.rpc('my_unrefunded_cancellations', { p_sessions: ids.slice(0, 500) });
+    if (error || !Array.isArray(data)) return new Set();
+    return new Set((data as { session_id?: unknown }[]).map((d) => d.session_id).filter((x): x is string => typeof x === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+export const cancelledWords = (status: string, notRefunded: boolean): string => (status === 'cancelled_by_tutor' ? 'cancelled by the tutor' : notRefunded ? 'cancelled on the day · not refunded' : 'cancelled');
+
 // One row of my_cancel_terms(). null = nothing known (not this person's lesson to lose money on, an older database, or a failed read): the screen
 // then keeps its ordinary words, and the database still refuses to keep money that was not confirmed.
 export function parseCancelTerms(data: unknown, sessionId: string): CancelTerms | null {
