@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import {
-  PLAN_COPY, PLAN_SWITCH_COPY as COPY, answerPlanRequest, fetchMyPlanSettings, planAgreement, saParts, saveMyPlanSettings, saveMyTravelLimit, shortDate,
+  PLAN_COPY, PLAN_SWITCH_COPY as COPY, fetchMyPlanSettings, planAgreement, saveMyPlanSettings, saveMyTravelLimit,
   type MyPlanSettings, type PlanClient, type TutorAnswer,
 } from '../lib/monthlyPlan';
 
@@ -10,18 +10,16 @@ const plain = 'min-h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs 
 const box = 'bg-white border border-slate-300 rounded-xl px-3 py-3 space-y-2';
 const title = 'text-xs font-extrabold text-[#0F172A]';
 const text = 'text-[11px] text-slate-700 leading-relaxed';
-const when = (starts: string[]) => starts.map((s) => `${shortDate(saParts(s).date)} ${saParts(s).time}`).join(', ');
 
 // THE TUTOR'S MONTHLY PLANS (PM lines 91 to 96, 28 Nov 2026), under "Your public page". Default off. The tutor switches plans on and says the most lessons a week
-// for each of the four weeks; the packages families see follow from that and the free times. Custom package requests are accepted or declined here, and each
-// running plan shows where it is taught and how the parent allows contact. Only a page where families book without asking can offer plans. Anything that goes
+// for each of the four weeks; the packages families see follow from that and the free times. Custom package requests are answered among "Your bounties"
+// (PackageRequests), and each running plan shows where it is taught and how the parent allows contact. Only a page where families book without asking can offer plans. Anything that goes
 // wrong on loading shows nothing.
 export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = supabase as unknown as PlanClient }) => {
   const [me, setMe] = useState<MyPlanSettings | null>(null);
   const [limits, setLimits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [problemAt, setProblemAt] = useState<string | null>(null); // the request whose answer was refused: said beside its buttons
   const [saved, setSaved] = useState(false);
   const [km, setKm] = useState<string | null>(null); // null: as saved
 
@@ -40,10 +38,9 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
   if (!me) return null;
   const unchanged = limits.join() === me.weekLimits.join();
 
-  const run = async (call: Promise<TutorAnswer>, showSaved: boolean, requestId: string | null = null) => {
+  const run = async (call: Promise<TutorAnswer>, showSaved: boolean) => {
     setBusy(true);
     setProblem(null);
-    setProblemAt(requestId);
     setSaved(false);
     const answer = await call;
     if ('problem' in answer) setProblem(answer.problem);
@@ -54,30 +51,6 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
     }
     setBusy(false);
   };
-
-  const requests = me.requests.length > 0 && (
-    <div className={box} data-tutor-requests>
-      <p className={title}>{COPY.requests}</p>
-      <ul className="space-y-2">
-        {me.requests.map((r) => (
-          <li key={r.id} className="border border-slate-200 rounded-lg px-3 py-2 space-y-1" data-tutor-request={r.status}>
-            <p className="text-xs font-bold text-[#0F172A]">{COPY.requestLine(r.learner, r.subject, r.grade)}</p>
-            <p className={text}>{COPY.requestCount(r.starts.length, r.priceRand)}</p>
-            <p className={text}>{when(r.starts)} (SAST)</p>
-            {r.mode && <p className={`${text} font-semibold`}>{PLAN_COPY.planWhere(r.mode, r.place)}</p>}
-            {r.mode === 'in_person' && <p className={text} data-request-travel>{me.travel && r.distanceKm !== null ? COPY.travelRequest(r.distanceKm, r.travelRand, r.travelPerVisit) : COPY.inPersonRule}</p>}
-            {r.status === 'asked' ? (
-              <div className="flex gap-2 pt-1">
-                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, true), false, r.id)} className={green}>{COPY.accept}</button>
-                <button type="button" disabled={busy} onClick={() => void run(answerPlanRequest(client, r.id, false), false, r.id)} className={plain}>{COPY.decline}</button>
-              </div>
-            ) : <p className="text-[11px] font-semibold text-[#15803D]">{COPY.waitingFamily}</p>}
-            {problem && problemAt === r.id && <p className="text-[11px] font-bold text-rose-700" role="alert" data-request-problem>{problem}</p>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 
   const plans = me.plans.length > 0 && (
     <div className={box} data-tutor-plans>
@@ -97,7 +70,6 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
 
   return (
     <div className="space-y-2" data-testid="monthly-plan-switch">
-      {requests}
       <div className={box}>
         <p className={title}>{COPY.title}</p>
         {!me.booksOnConfirm ? (
@@ -170,7 +142,7 @@ export const MonthlyPlanSwitch: React.FC<{ client?: PlanClient }> = ({ client = 
             </div>
           </>
         )}
-        {problem && !me.requests.some((r) => r.id === problemAt) && <p className="text-[11px] font-bold text-rose-600" role="alert">{problem}</p>}
+        {problem && <p className="text-[11px] font-bold text-rose-600" role="alert">{problem}</p>}
       </div>
       {plans}
     </div>

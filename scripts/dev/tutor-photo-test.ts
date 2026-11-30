@@ -109,8 +109,8 @@ async function main() {
   check('the card shows nothing to anyone who is not a tutor', /!me\.isTutor/.test(card) && /return null/.test(card));
   check('the card never writes the approved copy or the public page (it only calls the three own-photo functions and the private folder)', !/public_tutor_page|tutor_photo\b|photo_data/.test(card) && /uploadMyPhoto/.test(card) && /removeMyPhoto/.test(card));
   check('the card makes no request to any other site and sends no personal data in an address', !/fetch\(|https?:\/\//.test(card.replace(/https?:\/\/www\.w3\.org[^'"]*/g, '')));
-  const teach = read('src/components/TeachGoScreen.tsx');
-  check('the Teach screen loads the card lazily, once', (teach.match(/MyPhotoCard/g) ?? []).length === 3 && /React\.lazy\(\(\) => import\('\.\/MyPhotoCard'\)\)/.test(teach));
+  const teach = read('src/components/TeachingPage.tsx');
+  check('the Teaching page loads the card lazily, once', (teach.match(/MyPhotoCard/g) ?? []).length === 3 && /React\.lazy\(\(\) => import\('\.\/MyPhotoCard'\)\)/.test(teach));
   check('the public page and the share card are not changed by this run', !/tutorPhoto|my_photo|tutor-photos/.test(read('src/pages/TutorPublicPage.tsx') + read('src/components/ShareCard.tsx') + read('src/lib/shareCard.ts') + read('src/lib/publicTutorPage.ts')));
   const mig = read('supabase/migrations/20261125110000_tutor_photo_upload.sql');
   check('the migration never writes the approved copy and keeps the bucket private with a 2 MB limit', !/set\s+photo_data\s*=\s*[^n]/i.test(mig.replace(/photo_data = null/g, '')) && /'tutor-photos', 'tutor-photos', false, 2097152/.test(mig));

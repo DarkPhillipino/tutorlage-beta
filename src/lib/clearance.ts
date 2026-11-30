@@ -16,7 +16,7 @@ export interface ClearanceStatus {
   expiresOn: string | null;
 }
 
-const WHERE = 'Open the menu, choose the Teaching tab and add it under "Verification Documents".';
+const WHERE = 'Open your Teaching page (the button on the Teach screen) and add it under "Verification Documents".';
 
 export const CLEARANCE_COPY: Record<ClearanceProblem, string> = {
   police_clearance_missing: `You need a police clearance certificate on file to accept requests. Add one that was issued in the last 10 months. ${WHERE}`,

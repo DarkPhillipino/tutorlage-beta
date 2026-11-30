@@ -67,7 +67,7 @@ const teach = read('src/components/TeachGoScreen.tsx');
 const queue = read('src/components/AvailableRequestsQueue.tsx');
 const next = read('src/components/TutorNextSessions.tsx');
 const room = read('src/components/UpcomingSessionsPanel.tsx');
-check('the Teach screen lists the tutor\'s upcoming sessions, above the tier progress and the request list', /<TutorNextSessions tutorId=\{tutorId\} refreshKey=\{sessionsVersion\} onOpenSessions=\{onOpenSessions\} \/>/.test(teach) && teach.indexOf('<TutorNextSessions') < teach.indexOf('{/* Tier progress */}') && teach.indexOf('<TutorNextSessions') < teach.indexOf('<AvailableRequestsQueue'));
+check('the Teach screen shows the bounty dashboard first, then the upcoming sessions, then the alerts card', /<TutorNextSessions tutorId=\{tutorId\} refreshKey=\{sessionsVersion\} onOpenSessions=\{onOpenSessions\} \/>/.test(teach) && teach.indexOf('<AvailableRequestsQueue') > 0 && teach.indexOf('<AvailableRequestsQueue') < teach.indexOf('<TutorNextSessions') && teach.indexOf('<TutorNextSessions') < teach.indexOf('<TurnOnAlertsCard') && !/isDispatchActive|Tap GO|<MapPin/.test(teach));
 check('each one has "Start video call" for the tutor ("Join video call" for a learner), and says when the call opens until then', /isTutor \? 'Start video call' : 'Join video call'/.test(room) && /The video call opens at \{roomOpensAt\(scheduledStart\)\}/.test(room) && /<SessionRoomControl[^>]*isTutor \/>/.test(next));
 check('the card shows nothing when the tutor has no upcoming sessions, and reloads when a request is accepted and every 30 seconds', /if \(sessions\.length === 0\) return null;/.test(next) && /\[tutorId, refreshKey\]/.test(next) && /30_000/.test(next));
 check('accepting a request refreshes that card and the notice says where the session is', /if \(result\.status === 'booked'\) onAccepted\?\.\(\);/.test(queue) && /under "Your upcoming sessions" on this page/.test(queue) && /onAccepted=\{\(\) => setSessionsVersion\(\(v\) => v \+ 1\)\}/.test(teach) && !/Your Sessions — add the meeting link there/.test(queue));
@@ -75,7 +75,7 @@ check('the Sessions list puts sessions that are coming up or under way FIRST, so
 check('on a session that has not ended, the video call button comes BEFORE the optional meeting link box', panel.indexOf('SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} isTutor />') < panel.indexOf('aria-label="Meeting link"') && /Or use your own meeting link \(optional\)/.test(panel));
 check('the "add a link or they cannot reach you" warning only shows when there is no video call to use', /!hasEnded && !s\.meetingUrl && !FEATURES\.videoRooms/.test(panel));
 check('"Mark session complete" is only on a session that has ended', /hasEnded \? \(\s*<>\s*<button\s+onClick=\{\(\) => run\(s\.id, \(\) => completeSession\(s\.id\)\)\}/.test(panel));
-check('the tutor tips no longer tell the tutor to add a link as the first step', !/Add your meeting link as soon as you accept/.test(teach) && /Start the video call from "Your upcoming sessions"/.test(teach));
+check('the tutor tips (now on the Teaching page) no longer tell the tutor to add a link as the first step', !/Add your meeting link as soon as you accept/.test(read('src/components/TeachingPage.tsx')) && /Start the video call from "Your upcoming sessions"/.test(read('src/components/TeachingPage.tsx')));
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

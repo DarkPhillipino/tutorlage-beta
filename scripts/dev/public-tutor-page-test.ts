@@ -80,8 +80,8 @@ async function main() {
   check('robots.txt disallows /t/ and the sitemap has no /t/ entry', /^Disallow: \/t\/$/m.test(robotsTxt(PAGE_META)) && !/\/t\//.test(sitemapXml(PAGE_META)) && !PAGE_META.some((m) => m.path.startsWith('/t/')));
   const main = read('src/main.tsx');
   check('the routes /t/:code, /book and /signup exist, before the catch-all', /<Route path="\/t\/:code" element=\{<TutorPublicPage \/>\} \/>/.test(main) && /<Route path="\/t\/:code\/book"/.test(main) && /<Route path="\/t\/:code\/signup"/.test(main) && main.indexOf('/t/:code/signup') < main.indexOf('path="*"'));
-  const teach = read('src/components/TeachGoScreen.tsx');
-  check('the Teach screen has the card and says it is WAVE-marked', /<PublicPageCard \/>/.test(teach) && /WAVE-MARKED/.test(teach));
+  const teach = read('src/components/TeachingPage.tsx');
+  check('the Teaching page has the card, and the Teach screen no longer does', /<PublicPageCard \/>/.test(teach) && !/PublicPageCard/.test(read('src/components/TeachGoScreen.tsx')));
   const card = code('src/components/PublicPageCard.tsx');
   check('the card needs the tick before it switches on, and offers copy and switch off once public', /disabled=\{busy \|\| !ticked\}/.test(card) && /COPY\.copy/.test(card) && /COPY\.switchOff/.test(card) && !/\.from\(/.test(card));
   const mig = read('supabase/migrations/20261124120000_public_tutor_profile.sql');

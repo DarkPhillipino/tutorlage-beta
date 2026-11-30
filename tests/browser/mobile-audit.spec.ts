@@ -211,12 +211,18 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
       await manageAccount(page).click();
       await page.waitForTimeout(300);
       await check(page, `in-${role}-account-profile`, problems);
-      for (const [tab, name] of [['sessions', 'Sessions & History'], ['billing', 'Payment Methods'], ['teaching', 'Teaching']]) {
+      for (const [tab, name] of [['sessions', 'Sessions & History'], ['billing', 'Payment Methods']]) {
         const button = page.getByRole('button', { name }).last();
         if (!(await button.count())) continue;
         await button.click();
         await page.waitForTimeout(400);
         await check(page, `in-${role}-account-${tab}`, problems);
+      }
+      if (role === 'tutor') {
+        await page.goto('/teaching');
+        await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
+        await page.waitForTimeout(700);
+        await check(page, 'in-tutor-teaching', problems);
       }
     });
   });
@@ -265,7 +271,7 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
     await manageAccount(page).click();
     await page.waitForTimeout(300);
     await check(page, `rows-${role}-account`, problems);
-    for (const [tab, name] of [['sessions', 'Sessions & History'], ['teaching', 'Teaching']]) {
+    for (const [tab, name] of [['sessions', 'Sessions & History']]) {
       const button = page.getByRole('button', { name }).last();
       if (!(await button.count())) continue;
       await button.click();
@@ -283,6 +289,14 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
     await mobileTab(page, /^Teach$/).click();
     await page.waitForTimeout(700);
     await check(page, `rows-${role}-teach`, problems);
+    if (role === 'tutor') {
+      await page.goto('/teaching');
+      await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
+      await page.waitForTimeout(700);
+      await check(page, 'rows-tutor-teaching', problems);
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
+    }
     await mobileTab(page, /^Learn$/).click();
 
     await page.getByRole('button', { name: 'See prices' }).click();

@@ -30,8 +30,8 @@ check('a next tier that was not read gives no step (not a wrong one)', pickNextS
 check('a "next tier" that is the wrong tier is ignored', pickNextSubTier('1D', 1, tier(1), def(3, 'A')) === null);
 check('the label names the level only when the step crosses tiers', isNextTierStep({ tierId: 1 }, def(2, 'A')) && !isNextTierStep({ tierId: 1 }, def(1, 'B')));
 
-const screen = fs.readFileSync(new URL('../../src/components/TeachGoScreen.tsx', import.meta.url), 'utf8');
-check('the screen uses pickNextSubTier and still says "Top tier reached" only when there is no next step', /pickNextSubTier\(/.test(screen) && /nextSubTier \? \(/.test(screen) && /Top tier reached/.test(screen));
+const screen = fs.readFileSync(new URL('../../src/components/LevelProgressCard.tsx', import.meta.url), 'utf8');
+check('the level card uses pickNextSubTier and says "Top tier reached" only for a tutor with a level and no next step', /pickNextSubTier\(/.test(screen) && /if \(nextSubTier\) \{/.test(screen) && /return tutor\.tier \? \(/.test(screen) && /Top tier reached/.test(screen));
 check('the screen does not read tier 4 as a next step', /LAST_TIER_SHOWN_AS_NEXT_STEP/.test(screen));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');

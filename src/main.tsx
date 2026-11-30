@@ -1,6 +1,6 @@
 import {StrictMode, Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BrowserRouter, Routes, Route, Navigate} from 'react-router-dom';
+import {BrowserRouter, Routes, Route, Navigate, useLocation} from 'react-router-dom';
 import {RecoveryRedirect} from './lib/RecoveryRedirect.tsx';
 import {FEATURES} from './lib/features.ts';
 import {AuthProvider, useAuth} from './lib/AuthContext.tsx';
@@ -68,8 +68,9 @@ const GuardedTutorDocuments = lazyRoute(() => import('./pages/guarded.tsx').then
 // An account just made on a tutor's booking path (the confirmation e-mail lands here, on any phone) goes straight to that tutor's booking page, with no home page in between.
 function HomeRoute() {
   const {session, loading} = useAuth();
+  const {pathname} = useLocation();
   if (loading) return <PageLoading />;
-  if (!session) return <Landing />;
+  if (!session) return pathname === '/teaching' ? <Navigate to="/signin/tutor" replace /> : <Landing />;
   const booking = pendingBookingCode(session.user);
   return booking ? <Navigate to={`/t/${booking}/book`} replace /> : <GuardedApp />;
 }
@@ -123,6 +124,8 @@ createRoot(document.getElementById('root')!).render(
           {FEATURES.tutorOnboarding && <Route path="/tutor-documents" element={<GuardedTutorDocuments />} />}
           {/* The start page for visitors, the app for signed-in people (the checks the app needs are in pages/guarded.tsx). */}
           <Route path="/" element={<HomeRoute />} />
+          {/* The Teaching page (CEO, 30 Nov 2026): the same app at its own address; the same element, so moving between the two reloads nothing. */}
+          <Route path="/teaching" element={<HomeRoute />} />
           {/* Any other address: a plain "we can't find that page" (it used to open the app, or bounce a visitor to sign-in). */}
           <Route path="/t/:code" element={<TutorPublicPage />} />
           {/* From a tutor's page to booking that tutor (PM line 79, 25 Nov 2026): sign-in and the booking page at /book, sign-up at /signup. */}

@@ -8,26 +8,26 @@
 // and `tier_freeze`) open the Teach screen, where the level is shown (CEO, 19 Oct 2026: tell a tutor when an admin gives them a level).
 // Wallet notices (wallets, 2 Nov 2026: a top-up added or not received, a payout requested, paid or not paid, an adjustment: types written by
 // the database that start with `wallet_`) open the Wallet page.
-// The notice that hours were set from a tutor's sign-up answer (type `hours_autofilled`, 23 Nov 2026) opens the Teaching tab of the account menu, where the hours editor is.
-export type NotificationTarget = 'sessions' | 'teach' | 'terms' | 'wallet' | 'hours';
+// Since 30 Nov 2026 the level, the public page, the photo, the subjects and the hours are on the Teaching page, so their notices open it; requests stay on Teach.
+export type NotificationTarget = 'sessions' | 'teach' | 'terms' | 'wallet' | 'teaching';
 
 const TEACH_TYPES = new Set([
   'request_for_you',
   'request_for_you_reminder',
   'session_booked',
-  'tier_promotion',
-  'tier_demotion',
-  'tier_freeze',
-  'public_page_live',
-  'weekly_post_ready',
   // A custom package asked for, cancelled, or a parent's change of the contact choice (monthly plans, 28 Nov 2026): answered under Teach.
   'plan_request',
+]);
+const TEACHING_TYPES = new Set([
+  'tier_promotion', 'tier_demotion', 'tier_freeze', 'public_page_live', 'weekly_post_ready', 'hours_autofilled',
+  // subjects approved or not, and an approval made in advance or withdrawn
+  'subject_verified', 'subject_rejected', 'subject_preapproved', 'subject_preapproval_withdrawn',
 ]);
 const TERMS_TYPES = new Set(['terms_updated']);
 
 export function notificationTarget(type: string): NotificationTarget {
   if (TERMS_TYPES.has(type)) return 'terms';
   if (type.startsWith('wallet_')) return 'wallet';
-  if (type === 'hours_autofilled') return 'hours';
+  if (TEACHING_TYPES.has(type)) return 'teaching';
   return TEACH_TYPES.has(type) ? 'teach' : 'sessions';
 }

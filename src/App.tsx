@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './lib/AuthContext';
 import { Header } from './components/Header';
 import { SubHeaderBanner } from './components/SubHeaderBanner';
@@ -8,6 +8,8 @@ import { SuggestionsGrid } from './components/SuggestionsGrid';
 import { PricesPage } from './components/PricesPage';
 import { LevelSelectionPage } from './components/LevelSelectionPage';
 import { TeachGoScreen } from './components/TeachGoScreen';
+import { TeachingPage } from './components/TeachingPage';
+import { TEACHING_PATH, opensOnTeach } from './lib/teachingPage';
 import { FoundingTeachGate } from './components/FoundingGate';
 import { AboutPage } from './components/AboutPage';
 import { InstitutionModal } from './components/InstitutionModal';
@@ -45,6 +47,7 @@ import { institutionSaveTarget, institutionMessage, savesOnOwnProfile } from './
 
 export default function App() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, profile, signOut } = useAuth();
   const { isViewOnlyLearner } = useAccountStatus();
   const [activeNav, setActiveNav] = useState<string>('learn');
@@ -235,11 +238,43 @@ export default function App() {
     }
   };
 
+  // THE TEACHING PAGE has its own address (/teaching); everything else of the app is the one address "/".
+  const onTeachingPage = location.pathname === TEACHING_PATH;
+  const leaveTeachingPage = () => {
+    if (window.location.pathname.endsWith(TEACHING_PATH)) navigate('/');
+  };
+  const openTeachingPage = () => {
+    setIsManageAccountOpen(false);
+    setBookAgain(null);
+    setActiveNav('teach');
+    setView('teach');
+    navigate(TEACHING_PATH);
+    window.scrollTo({ top: 0 });
+  };
+  // A tutor opens on Teach after signing in and when the app is opened at its start address (CEO, 30 Nov 2026); a link to a particular place still goes
+  // there. Families are as before. Once, as soon as the account's role is known.
+  const openedWith = useRef(typeof window === 'undefined' ? '' : window.location.search);
+  const openingChosen = useRef(false);
+  useEffect(() => {
+    if (openingChosen.current || !role) return;
+    openingChosen.current = true;
+    if (opensOnTeach(role, location.pathname, openedWith.current)) {
+      setActiveNav('teach');
+      setView('teach');
+    }
+  }, [role, location.pathname]);
+  useEffect(() => {
+    if (!onTeachingPage || !role) return;
+    if (role !== 'tutor') navigate('/', { replace: true });
+    else { setActiveNav('teach'); setView('teach'); }
+  }, [onTeachingPage, role]);
+
   // Left-nav clicks (Learn/Teach/About, and Schools/Resources while they're
   // hidden in Header.tsx) double as view switches: Teach and About jump to
   // their own screens, anything else returns to the home view (where the
   // "Viewing: X Portal" banner still handles any future/unbuilt nav item).
   const handleSetActiveNav = (nav: string) => {
+    leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(nav);
     setView(nav === 'teach' ? 'teach' : nav === 'about' ? 'about' : 'home');
@@ -248,6 +283,7 @@ export default function App() {
   // The "Sessions & history" page (the CEO, 16 Oct 2026): reached from a notification in the header and from the
   // "upcoming sessions" line in the dark banner, instead of through Manage Account.
   const openSessionsPage = () => {
+    leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(role === 'tutor' ? 'teach' : 'learn');
     setView('sessions');
@@ -256,6 +292,7 @@ export default function App() {
 
   // The Wallet page (wallets, 2 Nov 2026): reached from the chip beside the bell and from a wallet notice.
   const openWalletPage = () => {
+    leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(role === 'tutor' ? 'teach' : 'learn');
     setView('wallet');
@@ -292,7 +329,7 @@ export default function App() {
     const target = notificationTarget(notification.type);
     if (target === 'wallet') openWalletPage();
     else if (target === 'teach') handleSetActiveNav('teach');
-    else if (target === 'hours') openManageAccount('teaching');
+    else if (target === 'teaching') openTeachingPage();
     else if (target === 'terms') window.open(siteUrl('/terms'), '_blank', 'noopener');
     else openSessionsPage();
   };
@@ -302,9 +339,9 @@ export default function App() {
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [selectedSuggestion, setSelectedSuggestion] = useState<SuggestionItem | null>(null);
   const [isManageAccountOpen, setIsManageAccountOpen] = useState(false);
-  const [manageAccountTab, setManageAccountTab] = useState<'profile' | 'sessions' | 'billing' | 'teaching'>('profile');
+  const [manageAccountTab, setManageAccountTab] = useState<'profile' | 'sessions' | 'billing'>('profile');
 
-  const openManageAccount = (tab: 'profile' | 'sessions' | 'billing' | 'teaching' = 'profile') => {
+  const openManageAccount = (tab: 'profile' | 'sessions' | 'billing' = 'profile') => {
     setManageAccountTab(tab);
     setIsManageAccountOpen(true);
   };
@@ -467,7 +504,10 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
 
-        {view === 'sessions' ? (
+        {onTeachingPage && role === 'tutor' ? (
+          // Behind the same founding gate as the Teach screen (inside the page).
+          <TeachingPage tutorId={user!.id} onBack={() => handleSetActiveNav('teach')} />
+        ) : view === 'sessions' ? (
           <SessionsHistoryPage
             userId={user!.id}
             role={role}
@@ -489,8 +529,7 @@ export default function App() {
           <FoundingTeachGate>
             <TeachGoScreen
               tutorId={user!.id}
-              onOpenMenu={() => openManageAccount('profile')}
-              onViewTeachingProfile={() => openManageAccount('teaching')}
+              onViewTeachingProfile={openTeachingPage}
               onOpenSessions={openSessionsPage}
             />
           </FoundingTeachGate>
@@ -606,7 +645,7 @@ export default function App() {
 
       {/* Suggestions box (CEO, 5 Nov 2026): on both sides since 9 Nov 2026 (the learn page and the Teach page), for a signed-in person only, just above the footer.
           Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. */}
-      {(view === 'home' || view === 'teach') && user && (
+      {(view === 'home' || view === 'teach') && !onTeachingPage && user && (
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
           <PlatformSuggestionBox userId={user.id} client={suggestionDb} />
         </div>

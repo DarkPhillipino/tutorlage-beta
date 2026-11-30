@@ -39,7 +39,7 @@ export function institutionMessage(role: UserRole | undefined, target: Instituti
     case 'this-search-only':
       return role === 'parent'
         ? `"${institutionName}" is used for this search only. Choose a learner first to have it remembered.`
-        : `"${institutionName}" is used for this search only. Tutors set their own institution under Teaching in Manage account.`;
+        : `"${institutionName}" is used for this search only. Tutors set their own institution on their Teaching page.`;
   }
 }
 

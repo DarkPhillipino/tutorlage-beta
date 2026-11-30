@@ -66,10 +66,7 @@ async function open(page: Page, seed: Row[] = [], over: { onboarding?: unknown; 
     }
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
   });
-  await page.goto('/');
-  await expect(page.locator('#root h1, #root h2, header').first()).toBeVisible({ timeout: 15_000 });
-  await page.locator('header button:has(svg.lucide-user)').click();
-  await page.getByRole('button', { name: 'Teaching' }).last().click();
+  await page.goto('/teaching');
   await expect(page.getByText('Your hours repeat every week until you change them', { exact: false })).toBeVisible({ timeout: 10_000 });
   return { table, writes };
 }

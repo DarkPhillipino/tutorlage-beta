@@ -40,9 +40,7 @@ async function open(page: import('@playwright/test').Page, role: 'tutor' | 'stud
     if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'qualified', grandfathered: true, consented_at: null, consent_version: null }));
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
   });
-  await page.goto('/');
-  if (page.viewportSize() && page.viewportSize()!.width < 640) await page.getByRole('button', { name: /^Teach$/ }).last().click();
-  else await page.getByRole('navigation').getByRole('button', { name: 'Teach' }).first().click();
+  await page.goto('/teaching');
 }
 
 test.describe('the tutor\'s own photo', () => {

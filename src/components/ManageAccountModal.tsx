@@ -8,8 +8,6 @@ import { getCurrencySymbol } from '../lib/currencies';
 import type { CloseAccountSetup, ClosureClient, ClosureResult } from '../lib/closeAccount';
 import { CloseAccountSection } from './CloseAccountSection';
 import { ChangePasswordCard } from './ChangePasswordCard';
-import { TeachingProfilePanel } from './TeachingProfilePanel';
-import { FoundingTeachingGate } from './FoundingGate';
 import { UpcomingSessionsPanel } from './UpcomingSessionsPanel';
 import type { MyTutor } from '../lib/keepOrSwap';
 import type { BookAgainLearner } from './MyTutorsPanel';
@@ -20,7 +18,7 @@ interface ManageAccountModalProps {
   userAccount: UserAccount;
   onUpdateInstitution: () => void;
   onUpdateGradeLevel: (gradeLevel: string) => void;
-  initialTab?: 'profile' | 'sessions' | 'billing' | 'teaching';
+  initialTab?: 'profile' | 'sessions' | 'billing';
   tutorId: string;
   // Parents/guardians see their learners' sessions on the Sessions tab.
   isGuardian?: boolean;
@@ -46,13 +44,13 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
   closeSetup,
   onAccountClosed,
 }) => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'sessions' | 'billing' | 'teaching'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'profile' | 'sessions' | 'billing'>(initialTab);
 
   // Grade level lives on the account (student_profiles.grade_level), set
   // here rather than re-entered per search — see PricesPage.tsx/
   // BookingForm.tsx, which both just read userAccount.gradeLevel now.
   // "tutorId" above is really just the signed-in user's id regardless of
-  // role (same as TeachingProfilePanel's use of it) — fine to reuse here.
+  // role (same as the Teaching page's use of it) — fine to reuse here.
   const [isEditingGradeLevel, setIsEditingGradeLevel] = useState(false);
   const [gradeLevelOptions, setGradeLevelOptions] = useState<string[]>([]);
   const [gradeLevelDraft, setGradeLevelDraft] = useState('');
@@ -172,16 +170,6 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
             }`}
           >
             Payment Methods
-          </button>
-          <button
-            onClick={() => setActiveTab('teaching')}
-            className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${
-              activeTab === 'teaching'
-                ? 'border-[#15803D] text-[#15803D]'
-                : 'border-transparent text-slate-500 hover:text-[#0F172A]'
-            }`}
-          >
-            Teaching
           </button>
         </div>
 
@@ -334,8 +322,6 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
             </div>
           )}
 
-          {/* Founding tutors list (off until the CEO says on): the Teaching tab is not reachable by a place that has not opened. */}
-          {activeTab === 'teaching' && <FoundingTeachingGate><TeachingProfilePanel tutorId={tutorId} /></FoundingTeachingGate>}
 
         </div>
 

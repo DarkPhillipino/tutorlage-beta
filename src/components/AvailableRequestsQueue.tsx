@@ -11,6 +11,8 @@ import { getCurrencySymbol } from '../lib/currencies';
 import { formatRate } from '../lib/format';
 import { formatSaDateTime } from '../lib/saTime';
 import { PayoutAccountPanel } from './PayoutAccountPanel';
+import { PackageRequests } from './PackageRequests';
+import { BOUNTY_COPY, BOUNTY_REFRESH_MS, splitBounties } from '../lib/bounties';
 import { PAYMENTS_NOT_OPEN } from '../lib/features';
 import { FREE_SESSION_TUTOR_NOTICE } from '../lib/freeSessions';
 import { useFreeIds, useFreeSessionsOpen } from '../lib/freeSessionsHooks';
@@ -55,15 +57,17 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
   // WALLETS (2 Nov 2026): which requests are paid from a wallet (the share is credited to the tutor's wallet when the session is complete).
   const walletIds = useWalletIds('request', requests.map((r) => r.id));
   const [decliningId, setDecliningId] = useState<string | null>(null);
+  // The board refreshes while it is open (and the page is in front); the package requests refresh with it.
+  const [packages, setPackages] = useState(0);
+  const [refreshed, setRefreshed] = useState(0);
 
   useEffect(() => {
     setIsLoading(true);
     setLoadError(false);
     fetchAvailableRequests(tutorId)
-      // Requests sent to this tutor first (they have a limited time), then by session time as before.
       .then((rows) => {
         if (rows.length > 0) noteFirstRequestSeen();
-        setRequests([...rows].sort((a, b) => Number(b.sentToYou) - Number(a.sentToYou)));
+        setRequests(rows);
       })
       .catch((err) => {
         console.error('fetchAvailableRequests failed:', err);
@@ -72,6 +76,29 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
       })
       .finally(() => setIsLoading(false));
   }, [tutorId, retryCount]);
+
+  useEffect(() => {
+    let live = true;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      fetchAvailableRequests(tutorId)
+        .then((rows) => {
+          if (!live) return;
+          if (rows.length > 0) noteFirstRequestSeen();
+          setRequests(rows);
+          setLoadError(false);
+          setRefreshed((n) => n + 1);
+        })
+        .catch(() => undefined);   // what is on the screen stays; the next turn tries again
+    };
+    const timer = window.setInterval(refresh, BOUNTY_REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [tutorId]);
 
   // Read again after every refused accept (retryCount), so a certificate added in the meantime lifts the notice.
   useEffect(() => {
@@ -88,6 +115,7 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
   }, [tutorId]);
 
   const visibleRequests = requests.filter((r) => !dismissedIds.has(r.id));
+  const { yours, board } = splitBounties(visibleRequests);
   // The bank-details box is hidden while payments are not open (CEO, 1 Nov 2026); it returns with payments.
   const needsPayoutAccount = false; // card per booking: a bank account is only needed to withdraw, not to accept (CEO, 15 Nov 2026)
   const banner = clearanceBanner(clearance);
@@ -132,18 +160,90 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
     }
   };
 
-  return (
-    <div className="bg-[#FAF7F2] rounded-2xl p-4 border border-slate-200">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5">
-          <Inbox className="w-3.5 h-3.5 text-[#15803D]" />
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Available Requests</span>
-        </div>
-        {visibleRequests.length > 0 && (
-          <span className="text-[10px] font-bold bg-[#15803D] text-white px-2 py-0.5 rounded-full">{visibleRequests.length}</span>
-        )}
-      </div>
+  const card = (r: AvailableSessionRequest) => {
+        const isAccepting = acceptingId === r.id;
+        const requestedDate = new Date(r.requestedStart);
+        return (
+          <div key={r.id} className="bg-white rounded-xl p-3 border border-slate-200">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                {r.sentToYou && (
+                  <div className="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#15803D] bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                    <Heart className="w-3 h-3" /> {KEEP_OR_SWAP_COPY.tutorSentToYou}
+                    {r.expiresAt ? ` · open until ${formatSaDateTime(r.expiresAt)}` : ''}
+                  </div>
+                )}
+                <div className="text-xs font-bold text-[#0F172A] truncate">
+                  {r.subjectName ?? 'Any subject'}{r.gradeLevel ? ` · ${r.gradeLevel}` : ''}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">
+                  {formatSaDateTime(requestedDate)} · {r.durationHours}h
+                  {r.levelId ? ` · Level ${r.levelId}` : r.tierName ? ` · ${r.tierName}` : ''}
+                </div>
+                {freeIds.has(r.id) ? (
+                  <div data-free-session className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1">
+                    {FREE_SESSION_TUTOR_NOTICE}
+                  </div>
+                ) : r.tutorPayout != null && (
+                  <div className="text-[10px] font-bold text-[#15803D] mt-0.5">
+                    You earn {getCurrencySymbol(r.currencyCode)}{formatRate(walletIds.has(r.id) ? walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) : r.tutorPayout)}
+                  </div>
+                )}
+                {walletIds.has(r.id) && !freeIds.has(r.id) && (
+                  <div data-wallet-session className="text-[10px] text-slate-500 mt-0.5">{WALLET_COPY.tutorQueueNote}</div>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => handleAccept(r)}
+                  disabled={isAccepting}
+                  className="p-1.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-[#15803D] transition-colors cursor-pointer disabled:opacity-50"
+                  aria-label={`Accept ${r.subjectName ?? 'this'} request`}
+                >
+                  {isAccepting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  onClick={() => (r.sentToYou ? setConfirmDeclineId(r.id) : setDismissedIds((prev) => new Set(prev).add(r.id)))}
+                  disabled={isAccepting || decliningId === r.id}
+                  className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer disabled:opacity-50"
+                  aria-label={r.sentToYou ? `${KEEP_OR_SWAP_COPY.tutorDecline} — ${r.subjectName ?? 'this'} request` : `Not for me — hide ${r.subjectName ?? 'this'} request`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+            {r.sentToYou && confirmDeclineId === r.id && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-slate-600">{KEEP_OR_SWAP_COPY.tutorDeclineConfirm}</span>
+                <button
+                  onClick={() => handleDecline(r)}
+                  disabled={decliningId === r.id}
+                  className="text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  {decliningId === r.id ? 'Saving…' : KEEP_OR_SWAP_COPY.tutorDecline}
+                </button>
+                <button onClick={() => setConfirmDeclineId(null)} className="text-[11px] font-bold text-slate-600 cursor-pointer">
+                  Keep it
+                </button>
+              </div>
+            )}
+          </div>
+        );
+  };
 
+  const heading = (title: string, count: number) => (
+    <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center gap-1.5">
+        <Inbox className="w-3.5 h-3.5 text-[#15803D]" />
+        <h2 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{title}</h2>
+      </div>
+      {count > 0 && <span className="text-[10px] font-bold bg-[#15803D] text-white px-2 py-0.5 rounded-full">{count}</span>}
+    </div>
+  );
+  const section = 'bg-[#FAF7F2] rounded-2xl p-4 border border-slate-200';
+
+  return (
+    <div className="space-y-4" data-bounty-board>
       {banner && (
         <div
           role="status"
@@ -172,12 +272,12 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
       )}
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-6 text-slate-400">
+        <div className={`${section} flex items-center justify-center py-8 text-slate-400`}>
           <Loader2 className="w-4 h-4 animate-spin mr-2" />
           <span className="text-xs font-semibold">Loading…</span>
         </div>
       ) : loadError ? (
-        <div className="text-center py-4">
+        <div className={`${section} text-center`}>
           <p className="text-xs font-semibold text-rose-600">Couldn't load available requests.</p>
           <button
             onClick={() => setRetryCount((c) => c + 1)}
@@ -186,81 +286,24 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
             Retry
           </button>
         </div>
-      ) : visibleRequests.length === 0 ? (
-        <p className="text-xs text-slate-500 py-1">No requests available for you right now.</p>
       ) : (
-        <div className="space-y-2">
-          {visibleRequests.map((r) => {
-            const isAccepting = acceptingId === r.id;
-            const requestedDate = new Date(r.requestedStart);
-            return (
-              <div key={r.id} className="bg-white rounded-xl p-3 border border-slate-200">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    {r.sentToYou && (
-                      <div className="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#15803D] bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
-                        <Heart className="w-3 h-3" /> {KEEP_OR_SWAP_COPY.tutorSentToYou}
-                        {r.expiresAt ? ` · open until ${formatSaDateTime(r.expiresAt)}` : ''}
-                      </div>
-                    )}
-                    <div className="text-xs font-bold text-[#0F172A] truncate">
-                      {r.subjectName ?? 'Any subject'}{r.gradeLevel ? ` · ${r.gradeLevel}` : ''}
-                    </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
-                      {formatSaDateTime(requestedDate)} · {r.durationHours}h
-                      {r.levelId ? ` · Level ${r.levelId}` : r.tierName ? ` · ${r.tierName}` : ''}
-                    </div>
-                    {freeIds.has(r.id) ? (
-                      <div data-free-session className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1">
-                        {FREE_SESSION_TUTOR_NOTICE}
-                      </div>
-                    ) : r.tutorPayout != null && (
-                      <div className="text-[10px] font-bold text-[#15803D] mt-0.5">
-                        You earn {getCurrencySymbol(r.currencyCode)}{formatRate(walletIds.has(r.id) ? walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) : r.tutorPayout)}
-                      </div>
-                    )}
-                    {walletIds.has(r.id) && !freeIds.has(r.id) && (
-                      <div data-wallet-session className="text-[10px] text-slate-500 mt-0.5">{WALLET_COPY.tutorQueueNote}</div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      onClick={() => handleAccept(r)}
-                      disabled={isAccepting}
-                      className="p-1.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-[#15803D] transition-colors cursor-pointer disabled:opacity-50"
-                      aria-label={`Accept ${r.subjectName ?? 'this'} request`}
-                    >
-                      {isAccepting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                    </button>
-                    <button
-                      onClick={() => (r.sentToYou ? setConfirmDeclineId(r.id) : setDismissedIds((prev) => new Set(prev).add(r.id)))}
-                      disabled={isAccepting || decliningId === r.id}
-                      className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer disabled:opacity-50"
-                      aria-label={r.sentToYou ? `${KEEP_OR_SWAP_COPY.tutorDecline} — ${r.subjectName ?? 'this'} request` : `Not for me — hide ${r.subjectName ?? 'this'} request`}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                {r.sentToYou && confirmDeclineId === r.id && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-slate-600">{KEEP_OR_SWAP_COPY.tutorDeclineConfirm}</span>
-                    <button
-                      onClick={() => handleDecline(r)}
-                      disabled={decliningId === r.id}
-                      className="text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-2.5 py-1 rounded-lg cursor-pointer"
-                    >
-                      {decliningId === r.id ? 'Saving…' : KEEP_OR_SWAP_COPY.tutorDecline}
-                    </button>
-                    <button onClick={() => setConfirmDeclineId(null)} className="text-[11px] font-bold text-slate-600 cursor-pointer">
-                      Keep it
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <section className={section} data-your-bounties aria-label={BOUNTY_COPY.yours}>
+            {heading(BOUNTY_COPY.yours, yours.length + packages)}
+            <div className="space-y-2">
+              {yours.map(card)}
+              <PackageRequests refreshKey={refreshed + retryCount} onCount={setPackages} />
+              {yours.length + packages === 0 && <p className="text-xs text-slate-500 py-1">{BOUNTY_COPY.noneForYou}</p>}
+            </div>
+          </section>
+          <section className={section} data-bounty-open aria-label={BOUNTY_COPY.board}>
+            {heading(BOUNTY_COPY.board, board.length)}
+            <div className="space-y-2">
+              {board.map(card)}
+              {board.length === 0 && <p className="text-xs text-slate-500 py-1">{BOUNTY_COPY.noneOpen}</p>}
+            </div>
+          </section>
+        </>
       )}
 
       {notice && (

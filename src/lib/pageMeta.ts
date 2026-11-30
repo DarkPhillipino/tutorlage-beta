@@ -36,6 +36,7 @@ export const PAGE_META: PageMeta[] = [
   ...ROLES.map((r): PageMeta => ({ path: `/signin/${r}`, title: 'Sign in | Tutorlage', description: 'Sign in to your Tutorlage account.', index: false })),
   { path: '/forgot-password', title: 'Reset your password | Tutorlage', description: 'Ask for a link to choose a new Tutorlage password.', index: false },
   ...ROLES.map((r): PageMeta => ({ path: `/forgot-password/${r}`, title: 'Reset your password | Tutorlage', description: 'Ask for a link to choose a new Tutorlage password.', index: false })),
+  { path: '/teaching', title: 'Teaching | Tutorlage', description: 'A tutor’s teaching page on Tutorlage. Sign in to open it.', index: false },
   { path: '/reset-password', title: 'Choose a new password | Tutorlage', description: 'Choose a new Tutorlage password.', index: false },
   { path: '/auth/callback', title: 'Signing you in | Tutorlage', description: 'Finishing your sign-in to Tutorlage.', index: false },
   { path: '/account-closed', title: 'Account closed | Tutorlage', description: 'Your Tutorlage account has been closed.', index: false },
