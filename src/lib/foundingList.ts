@@ -7,8 +7,8 @@
 // never a broken screen. The database checks every field again; these checks only save a person a round trip.
 //
 // RULES FOR THE WORDS (CEO, 10 Nov 2026): never name or describe the school, campus or faculty, or where tutors come from; the phrase "free sessions" is retired
-// (the test reads every word below for both). The top rate is "R590" (CEO, 10 Nov night: 4B, the highest level families can book today; 4C and 4D stay held back,
-// so R1,044 is NOT used; if they are ever opened the figure changes then). The personal-link line is held until the code system is live: SHOW_PERSONAL_LINK_LINE.
+// (the test reads every word below for both). The top rate is "R628": what a 4B tutor receives for an hour under the commission rates of 30 Nov 2026 (4B is the highest level families can book today; 4C and 4D stay held back,
+// so R1,080 (4D) is NOT used; if they are ever opened the figure changes then). The personal-link line is held until the code system is live: SHOW_PERSONAL_LINK_LINE.
 
 import { ADULT_AGE, COPY as ACCOUNT_COPY, ageFromIsoDate, isPlausibleDateOfBirth } from './accountRules';
 
@@ -41,7 +41,7 @@ export const FOUNDING_COPY = {
     what: 'Tutorlage connects learners with tutors, online. You choose your subjects and your hours. A family sends a request, you accept it, and you teach in our video room. Freelance: your time, your hours.',
     earnTitle: 'What you can earn.',
     earn:
-      'Rates start from R35 an hour and go up to R590 an hour at our highest level. The rate you earn depends on your level. Levels are earned through your qualifications and experience, the hours you teach on Tutorlage, and your ratings from learners. Most people begin near the start of the range and move up as they teach. Like any advert, the range shows what the platform pays across levels; where you land depends on you. Payment for a lesson is held until the lesson is complete and then released to you.',
+      'Rates start from R35 an hour and go up to R628 an hour at our highest level. The rate you earn depends on your level. Levels are earned through your qualifications and experience, the hours you teach on Tutorlage, and your ratings from learners. Most people begin near the start of the range and move up as they teach. Like any advert, the range shows what the platform pays across levels; where you land depends on you. Payment for a lesson is held until the lesson is complete and then released to you.',
     howTitle: 'How the list works.',
     how: 'We bring tutors in groups, in the subjects where families are asking. When your place opens we message you on WhatsApp. We cannot say when; we will not guess a date.',
     openTitle: 'When your place opens.',

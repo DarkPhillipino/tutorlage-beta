@@ -70,7 +70,7 @@ async function main() {
   check('the page is called "Founding tutors list" and the first sentence is the drafts\'', FOUNDING_COPY.pageTitle === 'Founding tutors list'
     && FOUNDING_COPY.intro === 'Paid, freelance tutoring on your own hours. Join the list and we will message you when your place opens.');
   check('the two top buttons are "Join the list" and "See more"', FOUNDING_COPY.join === 'Join the list' && FOUNDING_COPY.seeMore === 'See more');
-  check('the pay paragraph is the CEO\'s of 10 Nov night: from R35 up to R590 (4B, the highest level families can book today); R1,044 (4D) is NOT used', /Rates start from R35 an hour and go up to R590 an hour at our highest level\./.test(FOUNDING_COPY.more.earn) && !/1,044|1044/.test(words));
+  check('the pay paragraph is the CEO\'s of 10 Nov night: from R35 up to R628 (4B, the highest level families can book today; ladder F of 30 Nov 2026); R1,080 (4D) is NOT used', /Rates start from R35 an hour and go up to R628 an hour at our highest level\./.test(FOUNDING_COPY.more.earn) && !/1,044|1044/.test(words));
   check('the documents to prepare are the four in the drafts, with the WhatsApp warning', FOUNDING_COPY.more.docs.length === 4 && FOUNDING_COPY.more.docsWarning === 'Never send documents on WhatsApp. You upload them in the app.');
   check('the personal-link line is held (the code system is not live): the switch is off and the page only draws it behind that switch', SHOW_PERSONAL_LINK_LINE === false && /SHOW_PERSONAL_LINK_LINE && \(/.test(code('src/pages/FoundingTutors.tsx')));
   check('the confirmation line is the drafts\'', FOUNDING_COPY.done === 'You are on the list. We will message you on WhatsApp when your place opens. Start getting your documents ready.');

@@ -219,16 +219,16 @@ begin
   r := r || pg_temp.chk('P44', '1A completed: the tutor is credited R35 once', (select available_delta::text from wallet_ledger where idempotency_key = 'credit:' || s_a) || ' / ' || pg_temp.wb(v_t), '35 / 35/0');
   r := r || pg_temp.chk('P45', '1D: sent at R135 (R15 off), lesson 2', pg_temp.send(p1, qd) || ' / ' || pg_temp.use(qd), '135/15/820 / 2/15/false/false');
   perform pg_temp.try_claim(qd, v_t);
-  r := r || pg_temp.chk('P46', '1D booked: parent R135, tutor R105, Tutorlage R30, commission R45 on R150', pg_temp.money(qd), '135/105/30/15/45');
+  r := r || pg_temp.chk('P46', '1D booked: parent R135, tutor R114, Tutorlage R21, commission R36 on R150 (24%, ladder F)', pg_temp.money(qd), '135/114/21/15/36');
   s_d := pg_temp.sess(qd);
   perform pg_temp.done(s_d);
-  r := r || pg_temp.chk('P47', '1D completed: the tutor''s wallet is R140 (35 + 105)', pg_temp.wb(v_t), '140/0');
+  r := r || pg_temp.chk('P47', '1D completed: the tutor''s wallet is R149 (35 + 114)', pg_temp.wb(v_t), '149/0');
   r := r || pg_temp.chk('P48', '2C: sent at R252 (R28 off), lesson 3', pg_temp.send(p1, qc) || ' / ' || pg_temp.use(qc), '252/28/568 / 3/28/false/false');
   perform pg_temp.try_claim(qc, v_t);
-  r := r || pg_temp.chk('P49', '2C booked: parent R252, tutor R207 (the 26% commission R72.80 rounds to R73, as for everyone), Tutorlage R45', pg_temp.money(qc), '252/207/45/28/73');
+  r := r || pg_temp.chk('P49', '2C booked: parent R252, tutor R227 (the 19% commission R53.20 rounds to R53, as for everyone), Tutorlage R25', pg_temp.money(qc), '252/227/25/28/53');
   s_c := pg_temp.sess(qc);
   perform pg_temp.done(s_c);
-  r := r || pg_temp.chk('P50', '2C completed: the tutor''s wallet is R347 (140 + 207)', pg_temp.wb(v_t), '347/0');
+  r := r || pg_temp.chk('P50', '2C completed: the tutor''s wallet is R376 (149 + 227)', pg_temp.wb(v_t), '376/0');
   r := r || pg_temp.chk('P51', 'the 4th lesson: no discount offered', pg_temp.quote(p1, 50), 'false');
   q4 := pg_temp.mkreq(p1, c1, e1, 50, '1A', 1);
   r := r || pg_temp.chk('P52', 'the 4th lesson is sent at the full R50', pg_temp.send(p1, q4) || ' / ' || pg_temp.use(q4), '50/0/518 / none');
@@ -241,7 +241,7 @@ begin
   perform pg_temp.send(p2, qy);
   perform pg_temp.try_claim(qx, v_t);
   perform pg_temp.try_claim(qy, v_t);
-  r := r || pg_temp.chk('P54', 'a family with no code: 1A and 2C at full price, the tutor gets the same R35 and R207', pg_temp.money(qx) || ' ' || pg_temp.money(qy), '50/35/15/0/15 280/207/73/0/73');
+  r := r || pg_temp.chk('P54', 'a family with no code: 1A and 2C at full price, the tutor gets the same R35 and R227', pg_temp.money(qx) || ' ' || pg_temp.money(qy), '50/35/15/0/15 280/227/53/0/53');
   r := r || pg_temp.chk('P55', 'the code family''s three lessons are all counted (live); nothing was returned', (select count(*) from promo_code_uses where profile_id = p1 and returned_at is null)::text || ' / ' || (select count(*) from promo_code_uses where profile_id = p1 and returned_at is not null), '3 / 0');
 
   -- ---- a use comes back when the lesson does not happen ---------------------------------------------------------------------------------------------------------------

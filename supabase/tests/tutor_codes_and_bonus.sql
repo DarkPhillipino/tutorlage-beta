@@ -29,6 +29,13 @@ declare
 begin
   begin   -- everything below; an unexpected error is reported with the lines before it instead of hiding them
 
+  -- Commission ladder F (30 Nov 2026) lowered the rates. This suite tests the referral bonus arithmetic (off in production), whose floor needs the earlier, higher
+  -- rates: they are set here, inside the rolled-back run, so the expected amounts below stay what they were.
+  update public.sub_tier_definitions s set commission_rate_pct = v.pct
+    from (values ('1A', 30.00), ('1B', 30.00), ('1C', 30.00), ('1D', 30.00), ('2A', 28.00), ('2B', 27.00), ('2C', 26.00), ('2D', 25.00),
+                 ('3A', 23.00), ('3B', 22.00), ('3C', 21.00), ('3D', 20.00), ('4A', 19.00), ('4B', 18.00), ('4C', 16.50), ('4D', 13.00)) as v(id, pct)
+   where s.id = v.id;
+
   execute $mk$
     create function pg_temp.chk(p_id text, p_label text, p_got text, p_want text) returns text language sql as $f$
       select p_id || ' ' || p_label || ': ' || coalesce(p_got, 'null')
