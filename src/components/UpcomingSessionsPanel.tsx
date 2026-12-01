@@ -24,6 +24,7 @@ import type { MyTutor } from '../lib/keepOrSwap';
 import { KeepOrSwapChoice } from './KeepOrSwapChoice';
 import { AddToCalendarButton } from './AddToCalendarButton';
 import { MyTutorsPanel, type BookAgainLearner } from './MyTutorsPanel';
+import { LessonReceiptLine, useReceiptLines } from './LessonReceipts';
 import { cancelledWords, fetchNotRefunded } from '../lib/cancelRule';
 import { supabase } from '../lib/supabaseClient';
 
@@ -116,6 +117,8 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
     fetchNotRefunded(supabase, cancelledIds ? cancelledIds.split(',') : []).then((set) => { if (live) setNotRefunded(set); });
     return () => { live = false; };
   }, [cancelledIds]);
+  // Who taught, who collected and our fee, per lesson (empty while receipts are off).
+  const receipts = useReceiptLines(sessions.map((s) => s.id));
 
   if (isLoading) {
     return (
@@ -283,6 +286,7 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
                   <CancelSessionControl sessionId={s.id} walletNote={walletSessionIds.has(s.id) ? WALLET_COPY.cancelNote : undefined} freeNote={freeSessionIds.has(s.id) ? FREE_CANCEL_NOTE : undefined} onCancelled={() => setRetryCount((c) => c + 1)} />
                   <ReportProblemControl sessionId={s.id} />
                 </div>
+                <LessonReceiptLine line={receipts.get(s.id)} />
               </div>
             );
           })}
@@ -305,11 +309,13 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
                 </p>
                 {FEATURES.keepOrSwap && <KeepOrSwapChoice learnerId={s.learnerId} tutorId={s.tutorId} tutorName={s.tutorName} />}
                 <ReportProblemControl sessionId={s.id} />
+                <LessonReceiptLine line={receipts.get(s.id)} />
               </div>
             ) : (
               <CompletedSessionCard
                 key={s.id}
                 session={s}
+                receipt={<LessonReceiptLine line={receipts.get(s.id)} />}
                 studentId={studentId}
                 onReviewed={() => setRetryCount((c) => c + 1)}
               />
@@ -330,6 +336,7 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
               <div className="text-xs text-slate-500">{formatSaDate(s.scheduledStart)}</div>
               <p className="text-[11px] text-slate-500">When your tutor marks it complete, it moves to Completed and can be rated.</p>
               <ReportProblemControl sessionId={s.id} />
+              <LessonReceiptLine line={receipts.get(s.id)} />
             </div>
           ))}
         </div>
@@ -347,6 +354,7 @@ export const UpcomingSessionsPanel: React.FC<UpcomingSessionsPanelProps> = ({ st
               <div className="text-xs text-slate-500">
                 {formatSaDate(s.scheduledStart)} · {cancelledWords(s.status, notRefunded.has(s.id))}
               </div>
+              <LessonReceiptLine line={receipts.get(s.id)} />
             </div>
           ))}
         </div>
@@ -622,7 +630,8 @@ const CompletedSessionCard: React.FC<{
   session: StudentSessionDetail;
   studentId: string;
   onReviewed: () => void;
-}> = ({ session, studentId, onReviewed }) => {
+  receipt?: React.ReactNode;
+}> = ({ session, studentId, onReviewed, receipt }) => {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -698,6 +707,7 @@ const CompletedSessionCard: React.FC<{
       )}
       {FEATURES.keepOrSwap && <KeepOrSwapChoice learnerId={session.learnerId} tutorId={session.tutorId} tutorName={session.tutorName} />}
       <ReportProblemControl sessionId={session.id} />
+      {receipt}
     </div>
   );
 };

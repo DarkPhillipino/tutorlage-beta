@@ -13,6 +13,7 @@ import { formatSaDateTime, formatSaTime } from '../lib/saTime';
 import { showTutorEarlyEnd, tutorEarlyEndMessage } from '../lib/earlyEnd';
 import { CancelSessionControl, ReportProblemControl, SessionRoomControl } from './UpcomingSessionsPanel';
 import { useInPersonLessons } from '../lib/inPersonHooks';
+import { LessonReceiptLine, PastReceipts, useReceiptLines } from './LessonReceipts';
 import { InPersonLine } from './InPersonLine';
 import { LearnersITaughtPanel } from './LearnersITaughtPanel';
 
@@ -40,6 +41,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
   const walletSessionIds = useWalletIds('session', sessions.map((s) => s.id));
   // In-person lessons of a monthly plan: the place, and no video call or meeting link.
   const inPerson = useInPersonLessons(sessions.map((s) => s.id));
+  const receipts = useReceiptLines(sessions.map((s) => s.id));
 
   useEffect(() => {
     setIsLoading(true);
@@ -219,6 +221,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
           {start.getTime() > now && <CancelSessionControl byTutor sessionId={s.id} walletNote={walletSessionIds.has(s.id) ? WALLET_COPY.tutorCancelNote : undefined} freeNote={freeSessionIds.has(s.id) ? FREE_TUTOR_CANCEL_NOTE : undefined} onCancelled={() => setReloadCount((c) => c + 1)} />}
           <ReportProblemControl sessionId={s.id} />
         </div>
+        <LessonReceiptLine line={receipts.get(s.id)} asTutor />
         {error?.id === s.id && (
           <div className="flex items-center gap-1.5 text-[11px] text-rose-600 font-semibold">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -251,6 +254,7 @@ export const TutorSessionsPanel: React.FC<TutorSessionsPanelProps> = ({ tutorId 
           )}
         </div>
       )}
+      <PastReceipts tutorId={tutorId} />
       {/* Keep or swap (master 7da, default 4): a tutor who cannot carry on with a learner says so here. Off until FEATURES.keepOrSwap. */}
       {FEATURES.keepOrSwap && <LearnersITaughtPanel tutorId={tutorId} />}
     </div>

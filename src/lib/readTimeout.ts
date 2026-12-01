@@ -32,6 +32,9 @@ export const READ_ONLY_FUNCTIONS = [
   'my_police_clearance_status',
   'my_price_options',
   'my_tutor_cents',
+  'my_receipt_details',
+  'my_lesson_receipt_lines',
+  'lesson_receipt',
   'preview_account_closure',
 ] as const;
 

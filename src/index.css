@@ -23,3 +23,10 @@ input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
 }
+
+/* Printing a lesson receipt: only the receipt that was asked for is printed. */
+@media print {
+  body.printing-receipt * { visibility: hidden; }
+  body.printing-receipt [data-receipt][data-printing], body.printing-receipt [data-receipt][data-printing] * { visibility: visible; }
+  body.printing-receipt [data-receipt][data-printing] { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+}

@@ -4,6 +4,7 @@ import { TeachingProfilePanel } from './TeachingProfilePanel';
 import { LevelProgressCard } from './LevelProgressCard';
 import { PublicPageCard } from './PublicPageCard';
 import { PriceSliderCard } from './PriceSliderCard';
+import { ReceiptDetailsCard } from './ReceiptDetailsCard';
 import { OwnDiscountCodes } from './OwnDiscountCodes';
 import { FoundingTeachingGate } from './FoundingGate';
 
@@ -31,6 +32,7 @@ export const TeachingPage: React.FC<{ tutorId: string; onBack: () => void }> = (
         <LevelProgressCard tutorId={tutorId} />
         <PublicPageCard />
         <PriceSliderCard />
+        <ReceiptDetailsCard />
         {/* the tutor's own discount codes (shows nothing while the feature is switched off) */}
         <OwnDiscountCodes />
         {/* RUN 7: the tutor's own photo, pending until the company approves it (shows nothing for anyone who is not a tutor) */}
