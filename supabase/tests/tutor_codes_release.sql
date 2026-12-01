@@ -22,8 +22,8 @@ begin
     values (p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rel.' || p_id || '@example.invalid',
             jsonb_build_object('role', p_role, 'first_name', p_first, 'date_of_birth', (current_date - interval '40 years')::date::text, 'phone_number', '081 234 5678') || p_meta, '{}', now()) $f$ $mk$;
 
-  r := r || pg_temp.chk('C1 every tutor code that existed is closed to new families from Friday night, none paused by this file',
-    (select count(*)::text from promo_codes where owner_tutor_id is not null and (valid_until is null or valid_until > timestamptz '2026-12-05 00:00:00+02')), '0');
+  r := r || pg_temp.chk('C1 every tutor code that existed is closed to new families at once, none paused by this file',
+    (select count(*)::text from promo_codes where owner_tutor_id is not null and (valid_until is null or valid_until > now())), '0');
   r := r || pg_temp.chk('C2 automatic codes are off', (select setting_value::text from system_settings where setting_key = 'tutor_personal_codes_auto'), 'false');
 
   perform pg_temp.person(ta, 'tutor', 'Odette'); perform pg_temp.person(tn, 'tutor', 'Zzrelease');

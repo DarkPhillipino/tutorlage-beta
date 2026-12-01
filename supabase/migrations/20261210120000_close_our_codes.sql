@@ -1,13 +1,13 @@
--- 1 Dec 2026 (PM line 127; the CEO: "only apply the code changes on friday night"): OUR OWN 15 PERCENT TUTOR CODES CLOSE TO NEW FAMILIES that night, and no new
--- automatic code is made. PREPARED for release 3: APPLY ON FRIDAY NIGHT, 4 Dec 2026.
+-- 1 Dec 2026 (PM lines 127 and 135; the CEO: "Close ours today too"): OUR OWN 15 PERCENT TUTOR CODES CLOSE TO NEW FAMILIES the moment this file is applied,
+-- and no new automatic code is made. Release 3.
 -- Closed by an END DATE, never by pausing: families who already joined keep their discount, and the tutors' pages stay up. A new tutor still gets a page
 -- address. Company codes without an owning tutor are not touched. Run after 20261210100000 and 20261210110000.
 -- Rollback: Drake/programmer/rollbacks/20261210120000_close_our_codes_ROLLBACK.sql
-update public.promo_codes set valid_until = timestamptz '2026-12-05 00:00:00+02'
- where owner_tutor_id is not null and (valid_until is null or valid_until > timestamptz '2026-12-05 00:00:00+02');
+update public.promo_codes set valid_until = now()
+ where owner_tutor_id is not null and (valid_until is null or valid_until > now());
 
 insert into public.system_settings (setting_key, setting_value, description) values
-  ('tutor_personal_codes_auto', 'false'::jsonb, 'true = every newly approved tutor is given a Tutorlage-funded code. Off since 4 December 2026: tutors make their own codes.')
+  ('tutor_personal_codes_auto', 'false'::jsonb, 'true = every newly approved tutor is given a Tutorlage-funded code. Off since 1 December 2026: tutors make their own codes.')
 on conflict (setting_key) do update set setting_value = 'false'::jsonb, description = excluded.description;
 
 -- The tutor's earnings page says that the code has closed, instead of offering it to be shared.

@@ -109,7 +109,7 @@ async function main(): Promise<void> {
     && closingLine({ closesAt: '2026-12-04T22:00:00+00:00' }) === 'It closes to new families after Fri 4 Dec.' && closingLine({ closesAt: null }) === null);
   const link = read('supabase/migrations/20261210110000_family_link_by_address.sql');
   const close = read('supabase/migrations/20261210120000_close_our_codes.sql');
-  check('our codes close by an end date that night, never by pausing, and automatic ones stop', /valid_until = timestamptz '2026-12-05 00:00:00\+02'/.test(close) && !/active\s*=\s*false/.test(close) && /'tutor_personal_codes_auto', 'false'::jsonb/.test(close));
+  check('our codes close by an end date the moment the file is applied, never by pausing, and automatic ones stop', /set valid_until = now\(\)/.test(close) && !/active\s*=\s*false/.test(close) && /'tutor_personal_codes_auto', 'false'::jsonb/.test(close));
   check('the link by page address is the database\'s alone', /guard_family_link/.test(link) && /link_family_by_address\(p_profile, v_norm\)/.test(link));
 
   // ---- without a cap (migration 20261210150000) -------------------------------------------------------------------------------------------------------

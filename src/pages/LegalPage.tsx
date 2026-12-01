@@ -16,7 +16,7 @@ import deliveryText from '../content/legal/delivery.md?raw';
 //
 // One product (CEO, 16 Oct 2026): these replaced the "tester notice" (version 2026-10-phase1-c) on 16 Oct 2026.
 export const LEGAL_VERSION = '2026-12-04';
-const LAST_UPDATED = '4 December 2026';
+const LAST_UPDATED = '1 December 2026';
 // (17 Oct 2026: the "closed test" box that sat above the text was removed at the CEO's request. The closed-test data deletion
 // promise stays in the Privacy Policy, §14, last row.)
 
