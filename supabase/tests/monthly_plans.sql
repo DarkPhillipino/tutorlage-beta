@@ -11,6 +11,7 @@ declare
   v_ref text := 'zzplan_' || replace(gen_random_uuid()::text, '-', ''); v_ref2 text := 'zzplan_' || replace(gen_random_uuid()::text, '-', '');
   w4 timestamptz[]; w4b timestamptz[]; w8 timestamptz[]; w28 timestamptz[]; u10 timestamptz[]; w2 timestamptz[]; c6 timestamptz[]; bad timestamptz[]; vp timestamptz[];
 begin
+  update public.system_settings set setting_value = 'true'::jsonb where setting_key = 'tutor_personal_codes_auto';  -- RELEASE 3 auto codes: off for new tutors since 20261210120000; this suite is about tutors who have one
   create function pg_temp.chk(p_label text, p_got text, p_want text) returns text language sql as $f$
     select p_label || ': ' || case when p_got is not distinct from p_want then 'ok' else 'FAIL got ' || coalesce(p_got, 'null') || ' (want ' || coalesce(p_want, 'null') || ')' end || E'\n' $f$;
   create function pg_temp.run_as(p_u uuid, p_sql text) returns text language plpgsql as $f$

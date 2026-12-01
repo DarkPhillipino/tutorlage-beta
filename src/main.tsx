@@ -14,6 +14,7 @@ import {BASE_PATH} from './lib/siteUrl.ts';
 import {installGlobalErrorLogging, setErrorSender} from './lib/errorLog.ts';
 import {sendClientError} from './lib/errorLogSender.ts';
 import {rememberPromoCodeFromUrl} from './lib/promoCode.ts';
+import {rememberTutorCodeFromUrl} from './lib/tutorCodes.ts';
 import {countCodeOpenFromUrl} from './lib/foundingCount.ts';
 import {rememberFirstSource} from './lib/visitCounter.ts';
 import {SourceTracker} from './components/SourceTracker.tsx';
@@ -32,6 +33,7 @@ installGlobalErrorLogging();
 // PROMO CODES (CEO, 5 Nov 2026): a link tutorlage.com/?code=XYZ lands on the start page, which sends a signed-out visitor to the sign-in page and drops the
 // query string. The code is taken from the address first and remembered (30 days) for the sign-up form.
 rememberPromoCodeFromUrl();
+rememberTutorCodeFromUrl(); // a tutor's own code in a shared link (/t/CODE?discount=WORD)
 // The same address's ?code= is also counted (the Codes page's "opens"), with the founding page's own counter and the same random visitor id.
 countCodeOpenFromUrl();
 // Where this visitor first came from (kept in the browser; PM line 118). Before any redirect changes the address.

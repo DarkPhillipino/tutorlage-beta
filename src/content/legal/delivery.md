@@ -16,7 +16,7 @@
 3. **Your booking is confirmed the moment a tutor accepts.** You are told on screen, in your sessions list and in the bell at the top of the page.
 4. If no tutor accepts in time, the request expires, nothing is booked, and the held price goes straight back to your credit.
 
-Where a tutor's own page (tutorlage.com/t/ followed by the tutor's code) offers it, you choose an open time at least 24 hours ahead and confirm. The price is taken from your credit and the lesson is booked at once; you are told on screen, in your sessions list and in the bell.
+Where a tutor's own page (tutorlage.com/t/ followed by the tutor's page name) offers it, you choose an open time at least 24 hours ahead and confirm. The price is taken from your credit and the lesson is booked at once; you are told on screen, in your sessions list and in the bell.
 
 ## 3. How a session is delivered
 

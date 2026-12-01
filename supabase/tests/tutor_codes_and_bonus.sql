@@ -27,6 +27,7 @@ declare
   s_0 uuid; s_1 uuid; s_2 uuid; s_3 uuid; s_4 uuid; s_5 uuid; s_6 uuid; s_7 uuid; s_8 uuid; s_9 uuid; s_10 uuid; s_11 uuid; s_s uuid; s_g uuid; s_c uuid;
   t text; t2 text; j jsonb; nfail int; nlines int; rep text; okids text; failnames text; a0 int;
 begin
+  update public.system_settings set setting_value = 'true'::jsonb where setting_key = 'tutor_personal_codes_auto';  -- RELEASE 3 auto codes: off for new tutors since 20261210120000; this suite is about tutors who have one
   begin   -- everything below; an unexpected error is reported with the lines before it instead of hiding them
 
   -- Commission ladder F (30 Nov 2026) lowered the rates. This suite tests the referral bonus arithmetic (off in production), whose floor needs the earlier, higher

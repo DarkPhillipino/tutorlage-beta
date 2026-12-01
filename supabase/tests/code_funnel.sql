@@ -29,6 +29,7 @@ declare
   j jsonb; jt jsonb; jo jsonb; jw jsonb; j5 jsonb; jb0 jsonb; g jsonb; g0 jsonb;
   t text; t2 text; nfail int; nlines int; rep text; okids text; failnames text;
 begin
+  update public.system_settings set setting_value = 'true'::jsonb where setting_key = 'tutor_personal_codes_auto';  -- RELEASE 3 auto codes: off for new tutors since 20261210120000; this suite is about tutors who have one
   begin   -- everything below; an unexpected error is reported with the lines before it instead of hiding them
 
   -- Commission ladder F (30 Nov 2026) lowered the rates. This suite tests the referral bonus arithmetic (off in production), whose floor needs the earlier, higher

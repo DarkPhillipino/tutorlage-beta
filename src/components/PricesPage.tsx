@@ -22,7 +22,7 @@ import { sendMyRequestFree, useFreeSessionsOpen } from '../lib/freeSessionsHooks
 import { sendMyRequestWallet, useCardAllowed, useWalletBalance, useWalletOpenAnswer } from '../lib/walletHooks';
 import { CARD_CLOSED_COPY } from '../lib/cardCheckout';
 import { WalletRefusal, rand0, shortfall, walletPrice } from '../lib/wallet';
-import { promoQuoteLine } from '../lib/promoCode';
+import { quoteForStart, promoQuoteLine, tutorNotCoveredLine } from '../lib/promoCode';
 import { usePromoQuote } from '../lib/promoHooks';
 import { AddMoneyModal } from './AddMoneyModal';
 import { WalletPayBox } from './WalletPayBox';
@@ -339,9 +339,11 @@ export const PricesPage: React.FC<PricesPageProps> = ({
   // PROMO CODES (CEO, 5 Nov 2026): a parent whose account carries a code, with lessons left, pays 10 percent less on their first 3 lessons. The database
   // works the price out (my_promo_quote) with the same arithmetic it uses to put the money on hold; the tutor's pay does not change. Shown before sending:
   // "10% code applied: R252 (lesson 1 of 3)". Wallet payments only; every doubt (no code, an old database, an error) means the full price.
-  const promo = usePromoQuote(walletMode, price);
+  const quoted = usePromoQuote(walletMode, price, 0, bookAgain?.tutorId);
+  const promo = quoteForStart(quoted, formState.scheduleType !== 'now' && formState.scheduledDate && formState.scheduledTime ? requestStartIso('scheduled', formState.scheduledDate, formState.scheduledTime) : null);
   const payPrice = promo ? promo.payRand : price;
-  const walletEnough = walletMode && wallet.state.status === 'ready' && payPrice > 0 && wallet.state.available >= payPrice;
+  const blocked = promo?.tutorCovered === false ? tutorNotCoveredLine(bookAgain?.firstName) : null;
+  const walletEnough = walletMode && wallet.state.status === 'ready' && !blocked && (payPrice > 0 || !!promo) && wallet.state.available >= payPrice;
 
   // Creates the request (payment_status 'initiated', invisible to tutors),
   // then hands off to Paystack's hosted checkout for the R1 card check that
@@ -890,6 +892,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
                       )
                     ) : bankMain ? (
                       <BankMainCheckout
+                        blocked={blocked}
                         price={payPrice}
                         promoLine={promo ? promoQuoteLine(promo) : null}
                         state={wallet.state}

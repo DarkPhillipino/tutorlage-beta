@@ -402,6 +402,11 @@ export function ledgerLineText(line: Pick<LedgerLine, 'kind' | 'note'>, subject:
     return /^travel returned/i.test(line.note ?? '') ? 'Travel back: the visit did not happen'
       : line.kind === 'refund_reversal' ? 'Travel taken back: the visit did not happen' : 'Travel for a visit';
   }
+  // A tutor's own discount code: our fee, held when the lesson is booked, taken, or given back (the database writes these notes).
+  if (/^held for our fee/i.test(line.note ?? '')) return 'Held: our fee on a lesson you discounted';
+  if (/^held for a discounted lesson/i.test(line.note ?? '')) return 'Returned: the discounted lesson did not go ahead';
+  if (/^our fee returned/i.test(line.note ?? '')) return 'Our fee returned: a discounted lesson was refunded';
+  if (/^our fee for a lesson/i.test(line.note ?? '')) return 'Our fee for a lesson you discounted';
   const forRequest = subject ? `your ${subject} request` : 'your request';
   const forSession = subject ? `your ${subject} session` : 'your session';
   switch (line.kind) {

@@ -186,7 +186,12 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
                   </div>
                 ) : r.tutorPayout != null && (
                   <div className="text-[10px] font-bold text-[#15803D] mt-0.5">
-                    You earn {getCurrencySymbol(r.currencyCode)}{formatRate(walletIds.has(r.id) ? walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) : r.tutorPayout)}
+                    {/* a request carrying the tutor's own discount is always paid from credit: the whole-rand share, less the discount */}
+                    You earn {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand ? Math.max(walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) - r.ownDiscountRand, 0) : walletIds.has(r.id) ? walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) : r.tutorPayout)}
+                    {!!r.ownDiscountRand && r.ownDiscountRand > walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) && (
+                      <span className="font-semibold text-amber-800" data-own-discount-owed> · {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand - walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct))} of our fee is held from your balance</span>
+                    )}
+                    {!!r.ownDiscountRand && <span className="font-semibold text-slate-600" data-own-discount> · your code took {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand)} off</span>}
                   </div>
                 )}
                 {walletIds.has(r.id) && !freeIds.has(r.id) && (

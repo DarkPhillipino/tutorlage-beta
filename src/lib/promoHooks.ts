@@ -7,7 +7,8 @@ export const promoDb = supabase as unknown as PromoClient;
 
 // What the signed-in person would pay for `listRand`, asked only while `enabled` (the wallet is the payment method). null until the answer arrives, and
 // whenever no discount applies or the question cannot be asked. `refresh`: change it to ask again (a booking has just taken code uses).
-export function usePromoQuote(enabled: boolean, listRand: number, refresh = 0): PromoQuote | null {
+// `tutorId`: the tutor the lesson is with, when it is known (a tutor's own code works with that tutor only).
+export function usePromoQuote(enabled: boolean, listRand: number, refresh = 0, tutorId?: string | null): PromoQuote | null {
   const [quote, setQuote] = useState<PromoQuote | null>(null);
   useEffect(() => {
     if (!enabled || !(listRand >= 1)) {
@@ -15,13 +16,13 @@ export function usePromoQuote(enabled: boolean, listRand: number, refresh = 0): 
       return;
     }
     let cancelled = false;
-    fetchPromoQuote(promoDb, listRand).then((q) => {
+    fetchPromoQuote(promoDb, listRand, tutorId).then((q) => {
       if (!cancelled) setQuote(q);
     });
     return () => {
       cancelled = true;
     };
-  }, [enabled, listRand, refresh]);
+  }, [enabled, listRand, refresh, tutorId]);
   return quote;
 }
 

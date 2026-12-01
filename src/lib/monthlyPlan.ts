@@ -188,8 +188,12 @@ export interface PlanLesson { date: string; time: string; iso: string; price: nu
 export function pricedLessons(times: { date: string; time: string }[], listRand: number, quote: PromoQuote | null): PlanLesson[] {
   const off = discountedLessons(quote);
   return times.map((t) => ({ date: t.date, time: t.time, iso: southAfricanStartIso(t.date, t.time) }))
-    .sort((a, b) => a.iso.localeCompare(b.iso)).map((l, i) => ({ ...l, price: quote && i < off ? quote.payRand : listRand }));
+    .sort((a, b) => a.iso.localeCompare(b.iso))
+    // a tutor's own code also ends on a day: a lesson starting after it is full price, as the database holds it
+    .map((l, i) => ({ ...l, price: quote && i < off && !(quote.until && Date.parse(l.iso) > Date.parse(quote.until)) ? quote.payRand : listRand }));
 }
+// How many of these lessons are priced below the list price.
+export const coveredCount = (lessons: Pick<PlanLesson, 'price'>[], listRand: number): number => lessons.filter((l) => l.price < listRand).length;
 // null until every lesson has its day and time.
 export function planLessons(picks: LessonPick[], listRand: number, quote: PromoQuote | null): PlanLesson[] | null {
   if (picks.length === 0 || picks.some((p) => !p.key)) return null;
@@ -204,6 +208,10 @@ export const totalFor = (size: number, listRand: number, quote: PromoQuote | nul
 export function planPromoLine(quote: PromoQuote | null, size: number): string | null {
   const n = Math.min(discountedLessons(quote), size);
   if (!quote || n < 1) return null;
+  if (quote.tutorCode) {
+    const pay = quote.payRand === 0 ? 'nothing to pay' : rand0(quote.payRand);
+    return n === 1 ? `${quote.percent}% off with this tutor on your first lesson: ${pay}` : `${quote.percent}% off with this tutor on your first ${n} lessons: ${pay}${quote.payRand === 0 ? '' : ' each'}`;
+  }
   return n === 1 ? `${quote.percent}% code applied to your first lesson: ${rand0(quote.payRand)}` : `${quote.percent}% code applied to your first ${n} lessons: ${rand0(quote.payRand)} each`;
 }
 

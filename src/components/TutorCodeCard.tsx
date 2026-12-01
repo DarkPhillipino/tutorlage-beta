@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link2, MessageCircle } from 'lucide-react';
 import {
-  TUTOR_CODE_COPY, bonusLine, bonusPaidLine, familiesLine, fetchMyTutorCode, savingLine, shareText, tutorCodeLink, whatsappShareLink, type TutorCode, type TutorCodeClient,
+  TUTOR_CODE_COPY, bonusLine, bonusPaidLine, closingLine, familiesLine, fetchMyTutorCode, savingLine, shareText, tutorCodeLink, whatsappShareLink, type TutorCode, type TutorCodeClient,
 } from '../lib/tutorCode';
 import { promoDb } from '../lib/promoHooks';
 
@@ -36,9 +36,15 @@ export const TutorCodeCard: React.FC<{ client?: TutorCodeClient }> = ({ client =
       <div className="text-xl font-extrabold text-[#0F172A] tracking-wide" data-tutor-code-value>{code.code}</div>
       {!code.active ? (
         <p className="text-xs text-amber-800 font-semibold">{TUTOR_CODE_COPY.paused}</p>
+      ) : !code.open ? (
+        <>
+          <p className="text-xs text-amber-800 font-semibold" data-tutor-code-closed>{TUTOR_CODE_COPY.closed}</p>
+          <p className="text-xs text-slate-600">{familiesLine(code.families)}</p>
+          {code.bonusOn && <p className="text-xs text-slate-600" data-tutor-code-bonus>{bonusLine(code)}{paid ? ` ${paid}` : ''}</p>}
+        </>
       ) : (
         <>
-          <p className="text-xs text-slate-600">{savingLine(code)} {familiesLine(code.families)}</p>
+          <p className="text-xs text-slate-600">{savingLine(code)} {familiesLine(code.families)} {closingLine(code)}</p>
           {code.bonusOn && <p className="text-xs text-slate-600" data-tutor-code-bonus>{bonusLine(code)}{paid ? ` ${paid}` : ''}</p>}
           <div className="text-xs font-semibold text-slate-700 break-all">{link}</div>
           <div className="flex flex-wrap gap-2 pt-1">

@@ -5,10 +5,11 @@ import { supabase } from '../lib/supabaseClient';
 import { confirmLessonPlan, requestCustomPlan, requestVisitPlan } from '../lib/queries';
 import { CONFIRM_COPY, lessonTimes, wasRefused } from '../lib/pageConfirm';
 import {
-  AGREEMENT_VERSIONS, NO_CHOICES, PLAN_COPY as WORDS, PLAN_DAYS_AHEAD, allocate, buildPicks, choicesPayload, choicesReady, emptySlots, fetchPlanOffer, lessonsAt,
+  AGREEMENT_VERSIONS, NO_CHOICES, PLAN_COPY as WORDS, PLAN_DAYS_AHEAD, allocate, buildPicks, choicesPayload, choicesReady, coveredCount, emptySlots, fetchPlanOffer, lessonsAt,
   parsePlanBooked, planLessons, planPromoLine, planRefusalWords, planTotal, readKm, shortDate, totalFor, travelPerVisit, whereReady,
   type PlanBooked, type PlanChoices, type PlanClient, type PlanLesson, type PlanOffer, type PlanRequestView, type PlanSlot,
 } from '../lib/monthlyPlan';
+import { tutorNotCoveredLine } from '../lib/promoCode';
 import { fetchTutorTimes, type BookingPage, type TutorTimes } from '../lib/tutorBooking';
 import type { PublicPageClient } from '../lib/publicTutorPage';
 import { rand0, shortfall, walletPrice } from '../lib/wallet';
@@ -114,7 +115,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   }, [a.active, havePage, a.code, a.refresh, retry]);
 
   const listRand = a.page ? walletPrice(a.page.price) : 0;
-  const quote = usePromoQuote(a.enabled, listRand, a.refresh);
+  const quote = usePromoQuote(a.enabled, listRand, a.refresh, a.page?.tutorId);
 
   const [chosen, setChosen] = useState<PlanPackage | null>(null);
   const [customCount, setCustomCount] = useState(0);
@@ -138,7 +139,9 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
   const total = lessons ? planTotal(lessons) : totalFor(size, listRand, quote);
   const learnerReady = !!a.learner;
   const ready = learnerReady && !!a.subject && !!a.grade && !!lessons;
-  const enough = (sum: number) => a.wallet.state.status === 'ready' && sum > 0 && a.wallet.state.available >= sum;
+  const blocked = quote?.tutorCovered === false ? tutorNotCoveredLine() : null;
+  // A plan can cost nothing only where a discount applies.
+  const enough = (sum: number) => a.wallet.state.status === 'ready' && !blocked && (sum > 0 || !!quote) && a.wallet.state.available >= sum;
 
   const [choices, setChoices] = useState<PlanChoices>(NO_CHOICES);
   const visit = o?.contactAllowed === true;
@@ -175,7 +178,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     setError(null);
     setAccepted(false);
     setChoices(travel ? { ...choices, contact: null, detail: '' } : NO_CHOICES);
-    setStep({ reference: crypto.randomUUID(), lessons, learner: a.learner, subject: a.subject, grade: a.grade, from: o.from, total, promoLine: planPromoLine(quote, lessons.length), request: null });
+    setStep({ reference: crypto.randomUUID(), lessons, learner: a.learner, subject: a.subject, grade: a.grade, from: o.from, total, promoLine: planPromoLine(quote, coveredCount(lessons, listRand)), request: null });
   };
 
   // A custom package the tutor accepted: the same confirm step, with the dates, the place and the learner as asked. Priced as of now.
@@ -184,13 +187,13 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     setError(null);
     setAccepted(false);
     setChoices({ ...NO_CHOICES, mode: r.mode, place: r.place ?? '', km: r.distanceKm === null ? '' : String(r.distanceKm) });
-    setStep({ reference: crypto.randomUUID(), lessons: priced, learner: { id: r.studentId, name: r.learner }, subject: r.subject, grade: r.grade, from: r.from, total: planTotal(priced), promoLine: planPromoLine(quote, priced.length), request: r });
+    setStep({ reference: crypto.randomUUID(), lessons: priced, learner: { id: r.studentId, name: r.learner }, subject: r.subject, grade: r.grade, from: r.from, total: planTotal(priced), promoLine: planPromoLine(quote, coveredCount(priced, listRand)), request: r });
   };
 
   // The step is re-priced if the code's answer arrives after it was opened.
   const stepLessons = step?.request ? lessonsAt(step.request.starts, listRand, quote) : step?.lessons ?? [];
   const stepTotal = step?.request ? planTotal(stepLessons) : step?.total ?? 0;
-  const stepPromo = step?.request ? planPromoLine(quote, stepLessons.length) : step?.promoLine ?? null;
+  const stepPromo = step?.request ? planPromoLine(quote, coveredCount(stepLessons, listRand)) : step?.promoLine ?? null;
   const stepTravel = step?.request?.travelRand ?? 0;
 
   const version = visit ? AGREEMENT_VERSIONS.visit : AGREEMENT_VERSIONS.online;
@@ -289,7 +292,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
     />
   ) : null;
   const creditBox = (sum: number, count: number, promoLine: string | null, withTravel = false) => (
-    <WalletPayBox withTravel={withTravel} price={sum} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(sum)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} booking planLessons={count} />
+    <WalletPayBox withTravel={withTravel} price={sum} promoLine={promoLine} state={a.wallet.state} onAddMoney={() => setAddOpen(sum)} onRetry={a.wallet.reload} addLabel={a.bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={WORDS.creditNote} blocked={blocked} booking planLessons={count} />
   );
 
   let screen: React.ReactNode | null = null;
@@ -428,7 +431,7 @@ export function useMonthlyPlan(a: Args): MonthlyPlanParts {
         {whereOnPage && ready && !whereReady(choices, travel) && <p className="text-xs font-semibold text-slate-700 mb-3" data-need-where>{choices.mode === 'in_person' ? WORDS.finishWhere(!!travel) : WORDS.chooseWhere}</p>}
         {perVisit > 0 && <p className="text-xs font-bold text-slate-800 mb-3" data-plan-travel-total>{WORDS.travelEach(perVisit, size)}</p>}
         <div data-wallet-main className="w-full flex flex-col items-center">
-          {creditBox(total + travelTotal, size, planPromoLine(quote, size), travelTotal > 0)}
+          {creditBox(total + travelTotal, size, planPromoLine(quote, lessons ? coveredCount(lessons, listRand) : size), travelTotal > 0)}
           {error && <div className="mb-3 w-full"><Refusal text={`${error.text}${error.nothing ? ' Nothing was sent, booked or charged.' : ''}`} /></div>}
           {outOfDate && <p role="alert" className="text-xs font-semibold text-rose-700 mb-3">The plan agreement has changed. Reload this page.</p>}
           {enough(total + travelTotal) && !outOfDate && (needsAsk

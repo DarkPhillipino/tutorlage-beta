@@ -10,6 +10,7 @@ interface BankMainCheckoutProps {
   promoLine: string | null;
   state: BalanceState;
   walletEnough: boolean;
+  blocked?: string | null; // see WalletPayBox
   isSending: boolean;
   // From the Worker, never typed here: true only when the payment system is the provider's TEST system, and the provider's plain name for the note.
   test: boolean;
@@ -30,7 +31,7 @@ interface BankMainCheckoutProps {
 // The wallet box is open: enough money -> "Pay R... from your wallet"; not enough -> what is missing and "Add money by bank" (Add money then goes straight to
 // the bank). The card stays, folded under "Pay with a card instead". The "Test mode" note shows only when the Worker said `test`.
 export const BankMainCheckout: React.FC<BankMainCheckoutProps> = ({
-  price, promoLine, state, walletEnough, isSending, test, provider, onAddMoney, onRetry, onPayFromWallet, cardSection, children, heldNote,
+  blocked = null, price, promoLine, state, walletEnough, isSending, test, provider, onAddMoney, onRetry, onPayFromWallet, cardSection, children, heldNote,
 }) => {
   const [showCard, setShowCard] = useState(false);
   return (
@@ -41,7 +42,7 @@ export const BankMainCheckout: React.FC<BankMainCheckoutProps> = ({
         </p>
       )}
       {children}
-      <WalletPayBox price={price} promoLine={promoLine} state={state} onAddMoney={onAddMoney} onRetry={onRetry} addLabel={ONLINE_COPY.addByBank} heldNote={heldNote} />
+      <WalletPayBox price={price} promoLine={promoLine} state={state} onAddMoney={onAddMoney} onRetry={onRetry} addLabel={ONLINE_COPY.addByBank} heldNote={heldNote} blocked={blocked} />
       {walletEnough && (
         <button
           type="button"
@@ -49,7 +50,7 @@ export const BankMainCheckout: React.FC<BankMainCheckoutProps> = ({
           disabled={isSending}
           className="px-6 py-3 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer"
         >
-          {isSending ? 'Sending your request…' : `Pay ${rand0(price)} from your credit`}
+          {isSending ? 'Sending your request…' : price === 0 ? 'Send request' : `Pay ${rand0(price)} from your credit`}
         </button>
       )}
       {cardSection !== null && (

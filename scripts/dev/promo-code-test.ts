@@ -142,7 +142,7 @@ async function main() {
   const cb = code('src/pages/AuthCallback.tsx');
   check('Google: the remembered code is claimed after the session lands, before going on', /await claimRememberedPromoCode\(promoDb\)/.test(cb) && cb.indexOf('claimRememberedPromoCode(promoDb)') < cb.indexOf("navigate(booking ? bookPath(booking) : '/', { replace: true })"));
   const prices = code('src/components/PricesPage.tsx');
-  check('booking: the quote is asked only on the wallet path', /usePromoQuote\(walletMode, price\)/.test(prices));
+  check('booking: the quote is asked only on the wallet path', /usePromoQuote\(walletMode, price, 0, bookAgain\?\.tutorId\)/.test(prices));
   check('booking: the wallet check, the button, the shortfall and the top-up suggestion all use the discounted price',
     /payPrice = promo \? promo\.payRand : price/.test(prices) && /available >= payPrice/.test(prices) && /Pay \$\{rand0\(payPrice\)\} from your credit/.test(prices) && /shortfall\(payPrice, wallet\.state\.available\)/.test(prices));
   check('booking: the line is shown through the wallet box', /promoLine=\{promo \? promoQuoteLine\(promo\) : null\}/.test(prices));

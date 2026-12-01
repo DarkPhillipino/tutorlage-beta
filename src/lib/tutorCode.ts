@@ -5,6 +5,7 @@
 // Everything is TOLERANT: a database without the tutor-codes migration, a tutor without a code, or any error answers "no code" and the page shows nothing extra.
 // Nothing here names a family, a school, a campus or a faculty, and the word "free" is not used for lessons or sessions (the CEO retired it). Money is whole rands.
 import { rand0 } from './wallet';
+import { formatSaDate } from './saTime';
 
 interface DbError { code?: string; message?: string }
 interface DbResult { data: unknown; error: DbError | null }
@@ -17,6 +18,8 @@ export const TUTOR_CODE_ORIGIN = 'https://tutorlage.com';
 export interface TutorCode {
   code: string;
   active: boolean;
+  open: boolean;          // still open to new families (an end date closes it; families who joined keep their discount)
+  closesAt: string | null;
   percent: number;        // what a family saves on its first lessons
   lessons: number;        // how many lessons that covers
   families: number;       // families that signed up with the code
@@ -40,6 +43,8 @@ export function parseTutorCode(data: unknown): TutorCode | null {
   return {
     code: d.code,
     active: d.active !== false,
+    open: d.open !== false,
+    closesAt: typeof d.closes_at === 'string' ? d.closes_at : null,
     percent: whole(d.percent) || 15,
     lessons: whole(d.lessons) || 3,
     families: whole(d.families),
@@ -65,10 +70,17 @@ export async function fetchMyTutorCode(db: TutorCodeClient): Promise<TutorCode |
 export const TUTOR_CODE_COPY = {
   title: 'Your tutor code',
   paused: 'Your code is paused. Get in touch with support if you did not expect this.',
+  closed: 'Your code has closed to new families. Families who joined with it keep their discount. Your public page stays up.',
   copyLink: 'Copy my link',
   copied: 'Copied',
   whatsapp: 'Share on WhatsApp',
 } as const;
+
+// "It closes to new families after Fri 4 Dec." (null: no end date)
+export function closingLine(c: Pick<TutorCode, 'closesAt'>): string | null {
+  const end = c.closesAt ? Date.parse(c.closesAt) : NaN;
+  return Number.isFinite(end) ? `It closes to new families after ${formatSaDate(end - 1000)}.` : null;
+}
 
 // "Families who sign up with it pay 10% less on their first 3 lessons."
 export const savingLine = (c: Pick<TutorCode, 'percent' | 'lessons'>): string =>

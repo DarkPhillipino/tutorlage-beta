@@ -27,7 +27,7 @@ const TERMS_TYPES = new Set(['terms_updated']);
 
 export function notificationTarget(type: string): NotificationTarget {
   if (TERMS_TYPES.has(type)) return 'terms';
-  if (type.startsWith('wallet_')) return 'wallet';
+  if (type.startsWith('wallet_') || type === 'tutor_code_fee_short') return 'wallet';   // the second: a family joined a code whose fee needs money added
   if (TEACHING_TYPES.has(type)) return 'teaching';
   return TEACH_TYPES.has(type) ? 'teach' : 'sessions';
 }

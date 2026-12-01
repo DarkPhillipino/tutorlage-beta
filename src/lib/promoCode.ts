@@ -6,6 +6,7 @@
 // A code that is wrong NEVER blocks a sign-up: the person is told in one plain line and carries on.
 // Money is whole rands (integers). The word "free" is not used anywhere in these words: the CEO retired it for lessons (5 Nov 2026).
 import { rand0 } from './wallet';
+import { formatSaDate } from './saTime';
 
 // The few things of the Supabase client used here, so a test can hand in a fake.
 interface DbError { code?: string; message?: string }
@@ -103,6 +104,8 @@ export type PromoCheck =
   | { state: 'valid'; percent: number; lessons: number }
   | { state: 'invalid' }
   | { state: 'limited' }
+  | { state: 'tutorCode' }   // a tutor's own discount code: it is entered on that tutor's page, not here
+  | { state: 'tutorPage' }   // a tutor's page word with no discount open
   | { state: 'unavailable' };   // the question could not be asked (no network, a database without the promo migration): say nothing
 
 const asNumber = (v: unknown): number => (typeof v === 'number' ? v : Number(v));
@@ -121,6 +124,8 @@ export async function checkPromoCode(db: PromoClient, raw: string): Promise<Prom
       const lessons = asNumber(d.lessons);
       return Number.isFinite(percent) && Number.isFinite(lessons) ? { state: 'valid', percent, lessons } : { state: 'unavailable' };
     }
+    if (d.tutor_code === true) return { state: 'tutorCode' };
+    if (d.tutor_page === true) return { state: 'tutorPage' };
     return d.limited === true ? { state: 'limited' } : { state: 'invalid' };
   } catch {
     return { state: 'unavailable' };
@@ -143,6 +148,10 @@ export function promoCheckMessage(check: PromoCheck): { tone: 'good' | 'note'; t
       return { tone: 'note', text: 'That does not look like a code (letters, numbers, - and _ only). You can still create your account.' };
     case 'limited':
       return { tone: 'note', text: 'Too many tries just now. You can still create your account; tell us the code afterwards and we will add it.' };
+    case 'tutorPage':
+      return { tone: 'note', text: "That word is a tutor's page. No discount comes with it now; you can book the tutor from their page. You can still create your account." };
+    case 'tutorCode':
+      return { tone: 'note', text: "That is a tutor's own code: enter it on the tutor's page when you book. You can still create your account." };
     default:
       return null;
   }
@@ -177,14 +186,21 @@ export interface PromoQuote {
   payRand: number;
   lessonNumber: number;
   lessons: number;
+  tutorCode?: boolean; // the discount is a tutor's own code: it works with that tutor only
+  until?: string;      // a tutor's own code: the last moment a discounted lesson can start
+  tutorCovered?: false; // a tutor's own code: the tutor does not yet hold our fee for such a lesson, so a booking would be refused
 }
 
 // What the signed-in person would pay for a price (whole rands) before the request is sent: the same arithmetic the database uses when it puts the money on
 // hold. null = no discount applies (no code, a paused code, all lessons used) or the question could not be asked.
-export async function fetchPromoQuote(db: PromoClient, listRand: number): Promise<PromoQuote | null> {
+// With a tutor in hand, my_lesson_discount also knows the tutor's own code (and a database without it is asked the older question).
+export async function fetchPromoQuote(db: PromoClient, listRand: number, tutorId?: string | null): Promise<PromoQuote | null> {
   if (!Number.isFinite(listRand) || listRand < 1) return null;
   try {
-    const { data, error } = await db.rpc('my_promo_quote', { p_list_rand: Math.round(listRand) });
+    const price = Math.round(listRand);
+    let answer = tutorId ? await db.rpc('my_lesson_discount', { p_tutor: tutorId, p_list_rand: price }) : null;
+    if (!answer || answer.error || !answer.data) answer = await db.rpc('my_promo_quote', { p_list_rand: price });
+    const { data, error } = answer;
     if (error || !data || typeof data !== 'object') return null;
     const d = data as Record<string, unknown>;
     if (d.applies !== true) return null;
@@ -196,13 +212,24 @@ export async function fetchPromoQuote(db: PromoClient, listRand: number): Promis
       lessonNumber: asNumber(d.lesson_number),
       lessons: asNumber(d.lessons),
     };
-    return Object.values(q).every(Number.isFinite) && q.discountRand >= 1 && q.payRand >= 1 ? q : null;
+    // Only a tutor's own code can bring a lesson down to nothing to pay.
+    if (!Object.values(q).every(Number.isFinite) || q.discountRand < 1 || q.payRand < (d.source === 'tutor' ? 0 : 1)) return null;
+    return d.source === 'tutor' ? { ...q, tutorCode: true, ...(typeof d.until === 'string' ? { until: d.until } : {}), ...(d.tutor_covered === false ? { tutorCovered: false as const } : {}) } : q;
   } catch {
     return null;
   }
 }
 
+// A tutor's own code ends on a day: a lesson starting after it is full price (the database holds it that way).
+export const quoteForStart = (q: PromoQuote | null, startIso: string | null): PromoQuote | null => (q && q.until && startIso && Date.parse(startIso) > Date.parse(q.until) ? null : q);
+export const lateDiscountLine = (q: PromoQuote): string => `Your discount is for lessons up to ${formatSaDate(q.until)}: this one is after that, so it is full price.`;
+
+export const payWords = (rand: number): string => (rand === 0 ? 'nothing to pay' : rand0(rand));
+export const tutorNotCoveredLine = (name?: string): string =>
+  `This discount cannot be used for a booking yet: ${name || 'your tutor'} has to add money first. Please ask them, then try again.`;
+
 // The line the booking screen shows before sending: "10% code applied: R252 (lesson 1 of 3)".
 export function promoQuoteLine(q: PromoQuote): string {
+  if (q.tutorCode) return `${q.percent}% off with this tutor: ${payWords(q.payRand)} (lesson ${q.lessonNumber} of ${q.lessons})`;
   return `${q.percent}% code applied: ${rand0(q.payRand)} (lesson ${q.lessonNumber} of ${q.lessons})`;
 }

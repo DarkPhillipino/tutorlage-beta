@@ -8,6 +8,7 @@ declare
   ca text; cb text; cid uuid; j jsonb; nfail int; nlines int;
 begin
   begin
+  update public.system_settings set setting_value = 'true'::jsonb where setting_key = 'tutor_personal_codes_auto';  -- RELEASE 3 auto codes: off for new tutors since 20261210120000; this suite is about tutors who have one
     execute $mk$
       create function pg_temp.chk(p_id text, p_label text, p_got text, p_want text) returns text language sql as $f$
         select p_id || ' ' || p_label || ': ' || coalesce(p_got, 'null') || case when p_got is not distinct from p_want then ' ok' else ' FAIL (want ' || coalesce(p_want, 'null') || ')' end || E'\n' $f$ $mk$;

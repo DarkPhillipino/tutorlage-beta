@@ -3,14 +3,15 @@
 import { parsePublicPage, type PublicPageClient, type PublicPageSubject, type PublicTutorPage } from './publicTutorPage';
 import { AFTER_START_GRACE_MINUTES, KEEP_WINDOW_HOURS } from './keepOrSwap';
 
-export interface BookingPage extends PublicTutorPage { tutorId: string }
+export interface BookingPage extends PublicTutorPage { tutorId: string; ownCodes: boolean } // ownCodes: this tutor has a discount code open to new families
 export interface DayTimes { date: string; times: string[] }
 export interface TutorTimes { nowOk: boolean; days: DayTimes[] }
 
 export function parseBookingPage(data: unknown): BookingPage | null {
   const page = parsePublicPage(data);
   const tutorId = (data as { tutor_id?: unknown } | null)?.tutor_id;
-  return page && typeof tutorId === 'string' && tutorId ? { ...page, tutorId } : null;
+  const ownCodes = (data as { own_codes?: unknown } | null)?.own_codes === true;
+  return page && typeof tutorId === 'string' && tutorId ? { ...page, tutorId, ownCodes } : null;
 }
 
 // null: there is no page. Throws when the question could not be asked (the page then offers "Try again").

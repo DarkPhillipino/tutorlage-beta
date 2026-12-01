@@ -14,15 +14,17 @@ import { sendMyRequestFree, useFreeSessionsOpen } from '../lib/freeSessionsHooks
 import { sendMyRequestWallet, useCardAllowed, useWalletBalance, useWalletOpenAnswer } from '../lib/walletHooks';
 import { CARD_CLOSED_COPY } from '../lib/cardCheckout';
 import { WalletRefusal, rand0, shortfall, walletPrice } from '../lib/wallet';
-import { promoQuoteLine } from '../lib/promoCode';
+import { lateDiscountLine, promoQuoteLine, tutorNotCoveredLine, quoteForStart } from '../lib/promoCode';
 import { usePromoQuote } from '../lib/promoHooks';
+import { TutorCodeEntry } from './TutorCodeEntry';
+import { recallTutorCode } from '../lib/tutorCodes';
 import { useBankMainWay } from '../lib/walletOnlineHooks';
 import { ONLINE_COPY } from '../lib/walletOnline';
 import { siteUrl } from '../lib/siteUrl';
 import { getErrorMessage } from '../lib/errors';
 import { COPY } from '../lib/accountRules';
 import { PAYMENTS_NOT_OPEN, PAYMENTS_NOT_OPEN_NOTICE } from '../lib/features';
-import { SESSION_LENGTHS, DEFAULT_SESSION_HOURS, describeLength } from '../lib/requestSchedule';
+import { SESSION_LENGTHS, DEFAULT_SESSION_HOURS, describeLength, southAfricanStartIso } from '../lib/requestSchedule';
 import { describeDate } from '../lib/format';
 import { pendingBookingCode, noteBookingLanded, BOOKING_META_KEY } from '../lib/bookingPath';
 import { pagePath, type PublicPageClient, type PublicTutorPage } from '../lib/publicTutorPage';
@@ -159,9 +161,11 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
   const wallet = useWalletBalance(user?.id, walletAvailable);
   // Goes up after every booking and refusal made on this page: a booking takes code uses, so the price is asked again.
   const [priceTick, setPriceTick] = useState(0);
-  const promo = usePromoQuote(walletAvailable, price, priceTick);
+  const quoted = usePromoQuote(walletAvailable, price, priceTick, page?.tutorId);
+  const promo = quoteForStart(quoted, !asap && date && time ? southAfricanStartIso(date, time) : null);
   const payPrice = promo ? promo.payRand : price;
-  const walletEnough = walletAvailable && wallet.state.status === 'ready' && payPrice > 0 && wallet.state.available >= payPrice;
+  const blocked = promo?.tutorCovered === false ? tutorNotCoveredLine(page?.firstName) : null;
+  const walletEnough = walletAvailable && wallet.state.status === 'ready' && !blocked && (payPrice > 0 || !!promo) && wallet.state.available >= payPrice;
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
 
   // The cancelling rule (CEO, 28 Nov 2026), shown beside the button that books, in the words that apply to this account.
@@ -486,10 +490,15 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
         )}
       </section>
 
+      {walletAvailable && !isViewOnlyLearner && page.ownCodes && (
+        <TutorCodeEntry client={client} tutorId={page.tutorId} name={name} discounted={!!quoted} linkCode={recallTutorCode(code)} onJoined={() => setPriceTick((t) => t + 1)} />
+      )}
+
       {planMode ? plan.pay : (
         <section className={`${LINK_CARD} flex flex-col items-center text-center`} data-pay-card>
           <p className="text-sm font-bold mb-1" data-lesson-total>{describeLength(hours)} with {name}: {rand0(price)}</p>
           <p className="text-xs text-slate-600 mb-4">{confirmMode ? CONFIRM_COPY.youBook(name) : WORDS.toHer(name)}</p>
+          {quoted && !promo && <p className="text-xs font-semibold text-slate-700 mb-3" data-discount-ended>{lateDiscountLine(quoted)}</p>}
           {sendError && (
             <div ref={errorRef} role="alert" className="w-full mb-4 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700 text-left" data-booking-refusal>
               <div className="flex items-start gap-2">
@@ -523,13 +532,14 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
             cardPart ?? <p role="status" data-payments-not-open className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">{CARD_CLOSED_COPY.nothingOpen}</p>
           ) : confirmMode ? (
             <div data-wallet-main className="w-full flex flex-col items-center">
-              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} addLabel={bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={CONFIRM_COPY.creditNote} booking />
+              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} addLabel={bankMain ? ONLINE_COPY.addByBank : undefined} heldNote={CONFIRM_COPY.creditNote} blocked={blocked} booking />
               {walletEnough && (
                 <button type="button" onClick={review} disabled={!ready} className={LINK_BUTTON}>{CONFIRM_COPY.next}</button>
               )}
             </div>
           ) : bankMain ? (
             <BankMainCheckout
+              blocked={blocked}
               price={payPrice}
               promoLine={promo ? promoQuoteLine(promo) : null}
               state={wallet.state}
@@ -547,10 +557,10 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
             <div data-wallet-main className="w-full flex flex-col items-center">
               <p className="text-sm font-extrabold mb-1">{CARD_CLOSED_COPY.walletHeading}</p>
               <p className="text-xs text-slate-600 mb-4 max-w-sm">{CARD_CLOSED_COPY.walletHow}</p>
-              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} heldNote={WORDS.held(name)} />
+              <WalletPayBox price={payPrice} promoLine={promo ? promoQuoteLine(promo) : null} state={wallet.state} onAddMoney={() => setAddMoneyOpen(true)} onRetry={wallet.reload} heldNote={WORDS.held(name)} blocked={blocked} />
               {walletEnough && (
                 <button type="button" onClick={() => void send('wallet')} disabled={isSending || !ready} className={LINK_BUTTON}>
-                  {isSending ? 'Sending your request…' : `Pay ${rand0(payPrice)} from your credit`}
+                  {isSending ? 'Sending your request…' : payPrice === 0 ? 'Send request' : `Pay ${rand0(payPrice)} from your credit`}
                 </button>
               )}
               {cardPart && <div className="mt-4 w-full">{cardPart}</div>}

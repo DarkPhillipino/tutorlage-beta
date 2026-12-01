@@ -1205,7 +1205,9 @@ interface TutorInboxRow {
 export async function fetchAvailableRequests(tutorId: string): Promise<AvailableSessionRequest[]> {
   const inbox = await supabase.rpc('available_requests_for_tutor');
   if (!inbox.error) {
-    return ((inbox.data ?? []) as TutorInboxRow[]).map((row) => {
+    const rows = (inbox.data ?? []) as TutorInboxRow[];
+    const own = rows.some((row) => row.sent_to_you) ? await fetchMyRequestDiscounts() : new Map<string, number>();
+    return rows.map((row) => {
       const chargedAmount = Number(row.charged_amount);
       const commissionPct = row.level_commission_pct != null ? Number(row.level_commission_pct) : null;
       return {
@@ -1227,11 +1229,24 @@ export async function fetchAvailableRequests(tutorId: string): Promise<Available
             : null,
         commissionPct: commissionPct ?? null,
         currencyCode: row.currency_code,
+        ownDiscountRand: own.get(row.id) ?? 0,
       };
     });
   }
   if (!isMissingDatabaseFunction(inbox.error)) throw inbox.error;
   return fetchAvailableRequestsFromTable(tutorId);
+}
+
+// Requests waiting for this tutor that carry the tutor's own discount code, so the amount shown is the amount the tutor will receive. Any doubt (an older
+// database, an error): none, and the list is shown as before.
+async function fetchMyRequestDiscounts(): Promise<Map<string, number>> {
+  try {
+    const { data, error } = await supabase.rpc('my_request_discounts');
+    if (error || !Array.isArray(data)) return new Map();
+    return new Map((data as { request_id: string; discount_rand: number }[]).map((d) => [d.request_id, Number(d.discount_rand) || 0]));
+  } catch {
+    return new Map();
+  }
 }
 
 async function fetchAvailableRequestsFromTable(tutorId: string): Promise<AvailableSessionRequest[]> {

@@ -34,6 +34,8 @@ interface AddMoneyModalProps {
   // bank, without being asked how to pay. The "How would you like to pay?" step is still the one on screen while the bank opens, so if opening fails the
   // person sees the plain message and "Bank transfer, checked by a person" right there. Ignored unless the bank choice is open for this person.
   preferOnline?: boolean;
+  // A tutor adding money for our fee on lessons they discount: the words speak of money, not lesson credit.
+  forTutor?: boolean;
 }
 
 // 'method' = "How would you like to pay?" (shown only when pay by bank, instant is open for this person; otherwise the amount goes straight to 'pay').
@@ -73,7 +75,7 @@ const DetailRow: React.FC<{ label: string; value: string; strong?: boolean }> = 
 // PAY BY BANK, INSTANT (9 Nov 2026, src/lib/walletOnline.ts): when the database says it is open for this person (wallet_online_available(): the platform
 // setting wallet_online_mode is `on`, or `staff` and this person is listed), the amount is followed by a choice of two ways to pay. The bank transfer
 // above is one of them, exactly as before, and it is the only way shown when the choice is not open, the database or Worker lacks the feature, or anything fails.
-export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({ isOpen, onClose, payerId, suggestedRand = null, resume = null, onChanged, preferOnline = false }) => {
+export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({ isOpen, onClose, payerId, suggestedRand = null, resume = null, onChanged, preferOnline = false, forTutor = false }) => {
   const [details, setDetails] = useState<PaymentDetails | null>(null);
   const [detailsLoaded, setDetailsLoaded] = useState(false);
   const [step, setStep] = useState<Step>('amount');
@@ -254,11 +256,11 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({ isOpen, onClose, p
         className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Add lesson credit"
+        aria-label={forTutor ? 'Add money' : 'Add lesson credit'}
         data-add-money
       >
         <div className="p-5 bg-[#0A192F] text-white flex items-center justify-between sticky top-0">
-          <h3 className="text-lg font-extrabold tracking-tight">Add lesson credit</h3>
+          <h3 className="text-lg font-extrabold tracking-tight">{forTutor ? 'Add money' : 'Add lesson credit'}</h3>
           <button onClick={onClose} aria-label="Close" className="p-2 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
@@ -282,7 +284,11 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({ isOpen, onClose, p
                   </p>
                 ) : (
                   <p className="text-xs text-slate-600">
-                    You add lesson credit by bank transfer. Choose how much, from {rand0(details.minRand)} to {rand0(details.maxRand)}. We then show you where to pay and the reference to use.
+                    {forTutor ? (
+                      <>You add money by bank transfer. Choose how much, from {rand0(details.minRand)} to {rand0(details.maxRand)}. We then show you where to pay and the reference to use.</>
+                    ) : (
+                      <>You add lesson credit by bank transfer. Choose how much, from {rand0(details.minRand)} to {rand0(details.maxRand)}. We then show you where to pay and the reference to use.</>
+                    )}
                   </p>
                 )}
                 <label className="block">
@@ -305,7 +311,7 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({ isOpen, onClose, p
           ) : step === 'method' ? (
             <>
               <p className="text-xs text-slate-600">
-                Adding <span className="font-bold text-[#0F172A]">{rand0(chosenRand)}</span> to your lesson credit. {ONLINE_COPY.chooseHeading}
+                Adding <span className="font-bold text-[#0F172A]">{rand0(chosenRand)}</span> to your {forTutor ? 'balance' : 'lesson credit'}. {ONLINE_COPY.chooseHeading}
               </p>
               <div className="space-y-2" role="group" aria-label={ONLINE_COPY.chooseHeading}>
                 <button

@@ -208,6 +208,7 @@ export interface AvailableSessionRequest {
   tutorPayout: number | null; // what the tutor earns if they accept (price less the level's commission)
   commissionPct: number | null; // the level's commission in percent (the wallet share is worked from it exactly, as the database books it)
   currencyCode: string;
+  ownDiscountRand?: number; // the tutor's own discount code on this request: it comes out of the tutor's share
 }
 
 // A tutor's payout account (public.tutor_payout_accounts, backlog 7a) — where

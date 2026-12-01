@@ -21,11 +21,12 @@ interface WalletPayBoxProps {
   // A monthly plan: the number of lessons the price covers. The words speak of those lessons.
   planLessons?: number;
   withTravel?: boolean; // the price includes the travel of an in-person plan
+  blocked?: string | null; // why this cannot be booked whatever the credit (a tutor's discount the tutor cannot cover yet)
 }
 
 // The wallet's part of the booking page (CEO, 2 Nov 2026): enough money -> what will happen to it (the button under it says "Pay R180 from
 // your wallet"); not enough, or empty -> the balance, how much is missing and the "Add money" button. The request is not created while short.
-export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = null, state, onAddMoney, onRetry, addLabel = 'Add credit', heldNote = WALLET_COPY.heldOnRequest, booking = false, planLessons, withTravel = false }) => {
+export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = null, state, onAddMoney, onRetry, addLabel = 'Add credit', heldNote = WALLET_COPY.heldOnRequest, booking = false, planLessons, withTravel = false, blocked = null }) => {
   if (state.status === 'loading' || state.status === 'closed') {
     return (
       <div role="status" data-wallet-pay className="flex items-center justify-center mb-5 text-slate-400">
@@ -55,7 +56,11 @@ export const WalletPayBox: React.FC<WalletPayBoxProps> = ({ price, promoLine = n
       </div>
       {state.held > 0 && <p className="text-[11px] text-slate-500">{rand0(state.held)} is on hold for your other requests.</p>}
       {promoLine && <p data-promo-applied className="text-xs font-extrabold text-[#15803D]">{promoLine}</p>}
-      {enough ? (
+      {blocked ? (
+        <p data-discount-blocked className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{blocked}</p>
+      ) : enough && price === 0 ? (
+        <p className="text-xs text-slate-600" data-nothing-to-pay>Nothing is taken from your credit for {planLessons ? `these ${planLessons} lessons` : booking ? 'this lesson' : 'this session'}.</p>
+      ) : enough ? (
         <>
           <p className="text-xs text-slate-600">
             {planLessons ? `These ${planLessons} lessons${withTravel ? ' and the travel' : ''} are` : booking ? 'This lesson is' : 'This session is'} <span className="font-bold text-[#0F172A]">{rand0(price)}</span>. {planLessons ? 'After booking them' : booking ? 'After booking it' : 'After this request'} you will have {rand0(state.available - price)} available.

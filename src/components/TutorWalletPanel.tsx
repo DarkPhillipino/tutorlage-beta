@@ -12,7 +12,9 @@ import {
   fetchLedger,
   fetchPayouts,
   fetchSubjectNames,
+  fetchTopups,
   payoutStatusLine,
+  topupStatusLine,
   rand0,
   requestPayout,
   saveBankDetails,
@@ -21,12 +23,16 @@ import {
   type ComingMoney,
   type LedgerLine,
   type Payout,
+  type Topup,
 } from '../lib/wallet';
 import { walletDb } from '../lib/walletHooks';
 import { getErrorMessage } from '../lib/errors';
 import { formatSaDate, formatSaDateTime } from '../lib/saTime';
 import { WalletHistory } from './WalletHistory';
 import { TutorCodeCard } from './TutorCodeCard';
+import { AddMoneyModal } from './AddMoneyModal';
+import { supabase } from '../lib/supabaseClient';
+import { fetchOwnCodes, type TutorCodesClient } from '../lib/tutorCodes';
 
 interface TutorData {
   balance: Balance;
@@ -56,6 +62,21 @@ export const TutorWalletPanel: React.FC<{ tutorId: string }> = ({ tutorId }) => 
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [sent, setSent] = useState<number | null>(null);
+  // A tutor adds money only where their own codes can need it (any size of discount).
+  const [canAdd, setCanAdd] = useState(false);
+  const [adding, setAdding] = useState<{ open: boolean; resume: { topupId: string; reference: string; amountRand: number } | null }>({ open: false, resume: null });
+  const [topups, setTopups] = useState<Topup[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetchOwnCodes(supabase as unknown as TutorCodesClient).then((c) => { if (live) setCanAdd(!!c && c.maxPercent > 0); });
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (!canAdd) return;
+    let live = true;
+    fetchTopups(walletDb, tutorId).then((t) => { if (live) setTopups(t); }).catch((err) => console.error('fetchTopups failed:', err));
+    return () => { live = false; };
+  }, [canAdd, tutorId, version]);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,6 +128,9 @@ export const TutorWalletPanel: React.FC<{ tutorId: string }> = ({ tutorId }) => 
   const { balance, coming, bank, payouts } = data;
   const openPayout = payouts.some((p) => p.status === 'requested');
   const showForm = bank === null || editing;
+  // Money on hold is a waiting payout, or our fee on discounted lessons that are not booked yet.
+  const payoutHeld = Math.min(balance.held, payouts.filter((p) => p.status === 'requested').reduce((sum, p) => sum + p.amountRand, 0));
+  const feeHeld = balance.held - payoutHeld;
   const canTransact = balance.available > 0 && !!bank && !openPayout;
 
   const handleSave = async () => {
@@ -152,7 +176,8 @@ export const TutorWalletPanel: React.FC<{ tutorId: string }> = ({ tutorId }) => 
       <div className="bg-[#0F172A] text-white rounded-2xl p-5 space-y-1" data-wallet-balance>
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Available</div>
         <div className="text-3xl font-extrabold">{rand0(balance.available)}</div>
-        {balance.held > 0 && <div className="text-xs text-slate-300">{rand0(balance.held)} is in a payout request that is waiting to be paid</div>}
+        {payoutHeld > 0 && <div className="text-xs text-slate-300">{rand0(payoutHeld)} is in a payout request that is waiting to be paid</div>}
+        {feeHeld > 0 && <div className="text-xs text-slate-300" data-wallet-fee-held>{rand0(feeHeld)} is held for our fee on discounted lessons waiting to be accepted</div>}
         <div className="text-xs text-emerald-300 font-semibold" data-wallet-coming>
           {coming === null ? 'Coming money could not be read just now.' : comingLine(coming)}
         </div>
@@ -166,6 +191,22 @@ export const TutorWalletPanel: React.FC<{ tutorId: string }> = ({ tutorId }) => 
       )}
 
       <TutorCodeCard />
+
+      {canAdd && (
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2" data-tutor-add-money>
+          <p className="text-xs text-slate-600">If you discount a lesson by more than your share, our fee is paid from this balance when the lesson is booked. You can add money for it.</p>
+          <button type="button" onClick={() => setAdding({ open: true, resume: null })} className="min-h-11 px-4 bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold rounded-xl cursor-pointer">Add money</button>
+          {topups.filter((t) => t.status !== 'successful' && t.status !== 'cancelled').map((t) => (
+            <div key={t.id} className="text-xs text-slate-700 border-t border-slate-100 pt-2" data-topup={t.status}>
+              <p><span className="font-bold">{rand0(t.amountRand)}</span> · {t.reference} · {topupStatusLine(t)}</p>
+              {t.status === 'awaiting_proof' && (
+                <button type="button" onClick={() => setAdding({ open: true, resume: { topupId: t.id, reference: t.reference, amountRand: t.amountRand } })} className="min-h-11 text-[11px] font-bold text-[#15803D] hover:underline cursor-pointer">Send proof of payment</button>
+              )}
+            </div>
+          ))}
+          <AddMoneyModal isOpen={adding.open} onClose={() => { setAdding({ open: false, resume: null }); setVersion((v) => v + 1); }} payerId={tutorId} resume={adding.resume} onChanged={() => setVersion((v) => v + 1)} forTutor />
+        </div>
+      )}
 
       <div className="space-y-2">
         <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Your bank account</h4>
