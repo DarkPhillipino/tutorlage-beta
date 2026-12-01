@@ -49,7 +49,8 @@ begin
   perform pg_temp.aged(ta, 30);
   select changed_at into v_at from tutor_chosen_prices where tutor_id = ta;
   r := r || pg_temp.chk('C2 on the 30th day the screen says nothing', (pg_temp.run_as(ta, 'select public.my_price_options()::text')::jsonb ->> 'change_from' is null)::text, 'true');
-  r := r || pg_temp.chk('C3 and the change goes through, with a new time', concat_ws(' ', pg_temp.setp(ta, 'null'), pg_temp.row_of(ta), (select (changed_at > v_at)::text from tutor_chosen_prices where tutor_id = ta)), 'level level true');
+  t := pg_temp.setp(ta, 'null');   -- a statement of its own, so the next one reads what it wrote
+  r := r || pg_temp.chk('C3 and the change goes through, with a new time', concat_ws(' ', t, pg_temp.row_of(ta), (select (changed_at > v_at)::text from tutor_chosen_prices where tutor_id = ta)), 'level level true');
   r := r || pg_temp.chk('C4 the return to the level price started a new 30 days', (pg_temp.setp(ta, '255') like 'ERR: You can change your price once%')::text, 'true');
 
   update system_settings set setting_value = '0'::jsonb where setting_key = 'tutor_price_change_days';
