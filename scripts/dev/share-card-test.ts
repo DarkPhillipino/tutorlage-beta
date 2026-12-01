@@ -95,7 +95,9 @@ const importers = ['src', 'admin/src'].flatMap((d) => {
   walk(d);
   return out;
 });
-check('the card code is reached only through the lazy import', importers.sort().join(',') === 'src/components/PublicPageCard.tsx,src/components/ShareCard.tsx', importers.join(','));
+// src/lib/tutorPhoto.ts may take the photo advice (one sentence) from the card's file, and nothing else of it
+const adviceOnly = (read('src/lib/tutorPhoto.ts').match(/^import [^\n]*'\.\/shareCard';/gm) ?? []).join() === "import { PHOTO_ADVICE } from './shareCard';";
+check('the card code is reached only through the lazy import', adviceOnly && importers.sort().join(',') === 'src/components/PublicPageCard.tsx,src/components/ShareCard.tsx,src/lib/tutorPhoto.ts', importers.join(','));
 
 // ---- the weekly post (same design and rules) ----
 const w3 = weeklyCaption({ week: 2, lessons: 3 }, link);

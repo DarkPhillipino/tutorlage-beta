@@ -146,7 +146,7 @@ async function main() {
   check('"place is open" is the drafts\' 5c, with the name, the sign-up link and the email they gave', releaseMessage(person) === [
     'Hi Thandi, your place on Tutorlage has opened and stays open for 14 days. If this is not a good time, reply LATER and we will move you to a later group.',
     '1. Create your account here: https://tutorlage.com/signup/tutor, using thandi@example.invalid.',
-    '2. Upload your documents in the app: ID or passport, police clearance from the last 6 months, school results or proof of your teaching experience, and your bank details.',
+    '2. Upload your documents in the app: ID or passport, police clearance from the last 10 months, school results or proof of your teaching experience, and your bank details.',
     '3. We check them within up to a week and message you here when you are verified.',
     'Stuck? Reply here.',
   ].join('\n') && SIGNUP_LINK === 'https://tutorlage.com/signup/tutor');
@@ -157,7 +157,7 @@ async function main() {
     releaseMessage(withLink) === [
       'Hi Thandi, your place on Tutorlage has opened and stays open for 14 days. If this is not a good time, reply LATER and we will move you to a later group.',
       `1. Create your account here: https://tutorlage.com/signup/tutor?k=${TOK}&src=f1-n1, using thandi@example.invalid.`,
-      '2. Upload your documents in the app: ID or passport, police clearance from the last 6 months, school results or proof of your teaching experience, and your bank details.',
+      '2. Upload your documents in the app: ID or passport, police clearance from the last 10 months, school results or proof of your teaching experience, and your bank details.',
       '3. We check them within up to a week and message you here when you are verified.',
       'Stuck? Reply here.',
     ].join('\n'));

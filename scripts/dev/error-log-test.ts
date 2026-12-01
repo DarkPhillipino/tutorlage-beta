@@ -182,7 +182,7 @@ check('main.tsx hands the sender over and installs the global handlers before th
   /setErrorSender\(sendClientError\);\s*installGlobalErrorLogging\(\);[\s\S]*createRoot/.test(main) && main.indexOf('setErrorSender(sendClientError)') < main.indexOf('createRoot('));
 check('the boundary logs through errorLog and still uses no Supabase, auth or translation', /logClientError\(error, 'render'/.test(boundary) && !/i18n|useAuth|AuthContext|supabase/i.test(code(boundary)));
 check('errorLog.ts itself uses no Supabase, auth or translation (it must work when one of them broke)', !/supabase|useAuth|AuthContext|i18n/i.test(code(log)));
-check('the sender is a thin wrapper on supabase.rpc', /createRpcSender\(\(fn, args\) => supabase\.rpc\(fn, args\)\)/.test(senderSource));
+check('the sender is a thin wrapper on supabase.rpc, loading the library only when there is something to send', /createRpcSender\(async \(fn, args\) => \(await import\('\.\/supabaseClient'\)\)\.supabase\.rpc\(fn, args\)\)/.test(senderSource) && !/^import [^\n]*supabaseClient/m.test(senderSource));
 check('every parameter the sender sends is one the migration function takes',
   ['p_kind', 'p_message', 'p_screen', 'p_details', 'p_browser'].every((p) => migration.includes(`${p} text`) && log.includes(`${p}: report.`)));
 check('the migration allows signed-out and signed-in callers to log, nothing else to write, and reads for admins only',

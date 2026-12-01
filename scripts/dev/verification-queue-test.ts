@@ -68,7 +68,9 @@ check('a bad or future date never shows NaN', waitingText('not a date', now) ===
 
 // ---- source reading: the safety rules of the detail page are unchanged ----
 const detail = fs.readFileSync(new URL('../../admin/src/pages/TutorVerificationDetail.tsx', import.meta.url), 'utf8');
-check('Approve is still disabled without an 18+ date of birth or while documents are missing', /disabled=\{isFinalizing \|\| !canApprove \|\| blockApprove\}/.test(detail));
+const readinessRule = fs.readFileSync(new URL('../../supabase/migrations/20261124200000_police_age_only_at_registration.sql', import.meta.url), 'utf8');
+check('Approve is still disabled without an 18+ date of birth or while documents are missing', /disabled=\{isFinalizing \|\| blockApprove\}/.test(detail) && /const blockApprove = !readiness \|\| !readiness\.ready;/.test(detail)
+  && ['dob_missing', 'under_18', 'identity_missing', 'police_missing'].every((r) => readinessRule.includes(`'${r}'`)));
 check('Reject still needs a reason', /Add a reason before rejecting/.test(detail));
 check('the page is keyed on the tutor, so typed reasons and dates never carry to the next tutor', /<TutorVerificationDetailPage key=\{tutorId\} \/>/.test(detail));
 check('after a decision it goes to the next tutor through findNextTutor, and falls back to the queue', /await goToNext\(/.test(detail) && /navigate\('\/verification', \{ state/.test(detail));

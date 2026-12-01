@@ -360,7 +360,7 @@ async function main() {
   check('C4d the two pages (and the photo shrinker) are loaded only when a tutor reaches them, not shipped to everyone', /lazy\(\(\) => import\('\.\/TutorTypePage'\)/.test(gate) && /lazy\(\(\) => import\('\.\/TutorDocumentsPage'\)/.test(gate) && !/^import .* from '\.\/TutorDocumentsPage'/m.test(gate) && !/^import .* from '\.\/TutorTypePage'/m.test(gate));
   const panel = source('src/components/VerificationDocumentsPanel.tsx');
   check('C4e after sign-up a tutor can add proof of experience as a file or a link, from the Teaching tab (CEO, 17 Oct 2026)', /value: 'proof_of_experience'/.test(panel) && /addLinkDocument\(supabase, tutorId, normaliseLink\(linkText\)\)/.test(panel) && /linkProblem\(linkText\)/.test(panel) && /documentType === 'proof_of_experience'/.test(panel));
-  check('C4f ...and the Teaching tab shows that panel', /FEATURES\.verificationDocuments && <VerificationDocumentsPanel tutorId=\{tutor\.id\} \/>/.test(source('src/components/TeachingProfilePanel.tsx')));
+  check('C4f ...and the Teaching tab shows that panel', /FEATURES\.verificationDocuments && <VerificationDocumentsPanel tutorId=\{tutor\.id\} verified=\{tutor\.verified\} \/>/.test(source('src/components/TeachingProfilePanel.tsx')));
   check('C4g every document the sign-up pages ask for can also be added after sign-up', [...beginner, ...experienced].every((r) => new RegExp(`value: '${r.documentType}'`).test(panel)));
   check('C4h the sign-up page shows the level note', /\{ONBOARDING_COPY\.levelNote\}/.test(source('src/components/TutorDocumentsPage.tsx')));
   check('an upload that fails never shows the technical words of the storage service, and keeps our own refusals', uploadProblem(new Error('new row violates row-level security policy'), 'The upload did not work.') === 'The upload did not work. If it keeps happening, write to support@tutorlage.com.' && uploadProblem({ message: 'This file is already used on another account' }, 'x') === 'This file is already used on another account');
@@ -375,7 +375,7 @@ async function main() {
   check('C7 the admin\'s queue and detail queries still select exactly what they did before (they work before the migration)', mainSelects.length >= 2 && mainSelects.every((s) => !/tutor_onboarding|issued_on/.test(s)));
   check('C7b the new data is read in separate queries that fail quietly', /async function fetchTutorTypes[\s\S]*catch \{[\s\S]*async function fetchOnboardingInfo[\s\S]*catch \{[\s\S]*async function fetchIssueDates[\s\S]*catch \{/.test(adminQueries));
   const adminPage = source('admin/src/pages/TutorVerificationDetail.tsx');
-  check('C8 Approve is disabled while a new-flow tutor is not ready', /disabled=\{isFinalizing \|\| !canApprove \|\| blockApprove\}/.test(adminPage));
+  check('C8 Approve is disabled while a new-flow tutor is not ready', /disabled=\{isFinalizing \|\| blockApprove\}/.test(adminPage) && /const blockApprove = !readiness \|\| !readiness\.ready;/.test(adminPage));
   check('C8b rejecting a document needs a reason the tutor will see', /decision === 'rejected' && !docReason\.trim\(\)/.test(adminPage));
 
   // The documents the tutor is asked for are real values of the database's doc_type enum (the first twelve exist today;

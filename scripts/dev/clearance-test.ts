@@ -44,12 +44,12 @@ check('C6 the codes are read out of the message', JSON.stringify(approvalCodesFr
 
 const doc = (documentType: string, status: string | null, issuedOn: string | null = null) => ({ documentType, status, issuedOn });
 check('D1 no documents: both missing', JSON.stringify(approvalDocumentGaps([], TODAY)) === JSON.stringify(['identity_missing', 'police_clearance_missing']));
-check('D2 an ID and a certificate issued exactly 6 months ago: ready', approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'pending', '2026-04-21')], TODAY).length === 0);
-check('D3 a certificate one day older: expired', JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'verified'), doc('police_clearance', 'verified', '2026-04-20')], TODAY)) === JSON.stringify(['police_clearance_expired']));
+check('D2 an ID and a certificate issued exactly 10 months ago: ready', approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'pending', '2025-12-21')], TODAY).length === 0);
+check('D3 a certificate one day older: expired', JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'verified'), doc('police_clearance', 'verified', '2025-12-20')], TODAY)) === JSON.stringify(['police_clearance_expired']));
 check('D4 a rejected ID does not count', JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'rejected'), doc('police_clearance', 'pending', TODAY)], TODAY)) === JSON.stringify(['identity_missing']));
 check('D5 a rejected certificate counts as missing', JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'rejected', TODAY)], TODAY)) === JSON.stringify(['police_clearance_missing']));
 check('D6 a certificate with no date, or dated tomorrow, is expired', JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'pending', null)], TODAY)) === JSON.stringify(['police_clearance_expired']) && JSON.stringify(approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'pending', '2026-10-22')], TODAY)) === JSON.stringify(['police_clearance_expired']));
-check('D7 an old certificate next to a current one: ready (the newest counts)', approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'verified', '2026-01-01'), doc('police_clearance', 'pending', '2026-09-01')], TODAY).length === 0);
+check('D7 an old certificate next to a current one: ready (the newest counts)', approvalDocumentGaps([doc('identity_doc', 'pending'), doc('police_clearance', 'verified', '2025-01-01'), doc('police_clearance', 'pending', '2026-09-01')], TODAY).length === 0);
 check('D8 ready means no sentence', approvalGapsSentence([doc('identity_doc', 'pending'), doc('police_clearance', 'pending', TODAY)], TODAY) === null);
 
 // ---- the app and the migration agree --------------------------------------------------------------------------------------------
@@ -65,8 +65,11 @@ check('E4 the accept functions are the only functions the migration replaces', [
 check('E5 the request list maps the refusal and shows the banner', /describeAcceptError\(e, 'Could not accept that request\.'\)/.test(queue) && /clearanceBanner\(clearance\)/.test(queue) && /data-clearance-banner/.test(queue));
 check('E6 reading the status ignores a missing function and any failure (works before the migration)', /isMissingDatabaseFunction\(error\)/.test(data) && /return null;/.test(data) && /supabase\.rpc\('my_police_clearance_status'\)/.test(data));
 check('E7 the admin screen maps the approval refusal', /describeApprovalError\(e, 'Could not approve this tutor\.'\)/.test(detail));
-check('E8 a tutor with no onboarding record is held to the two documents on the admin screen too', /if \(!onboarding\) \{[\s\S]{0,260}approvalGapsSentence/.test(detail));
-check('E9 the tutor can give the date of a police certificate where grandfathered tutors can reach it (the Teaching tab)', /policeCertificateProblem\(issuedOn\)/.test(panel) && /issued_on: issuedOn/.test(panel) && /isPolice \? \{ issued_on/.test(panel));
+// since 23 Nov the database's tutor_readiness decides (no onboarding record is not grandfathered, so both documents are asked); the screen only obeys it and says so
+check('E8 a tutor with no onboarding record is held to the two documents on the admin screen too', /const blockApprove = !readiness \|\| !readiness\.ready;/.test(detail)
+  && /!onboarding \? \([\s\S]{0,200}They still need an ID document and a police clearance certificate issued in the last 10 months before\s+you can approve them\./.test(detail)
+  && /if not found then v_grand := false; end if;/.test(read('supabase/migrations/20261124200000_police_age_only_at_registration.sql')));
+check('E9 the tutor can give the date of a police certificate where grandfathered tutors can reach it (the Teaching tab)', /policeCertificateProblem\(issuedOn, todayIsoSAST\(\), !verified\)/.test(panel) && /const police = kind === 'police_clearance';/.test(panel) && /\.\.\.\(police \? \{ issued_on: issuedOn \} : \{\}\)/.test(panel));
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

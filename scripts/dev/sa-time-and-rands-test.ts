@@ -74,11 +74,20 @@ check('the time slot picker says South African time', /Select Slot \(South Afric
 // ---- the one time the database writes into a notice ----
 const migration = read('supabase/migrations/20261101200000_session_booked_notice_names_sast.sql');
 check('the tutor\'s "upcoming session" notice names the zone: one function replaced, nothing dropped, nothing else changed', (migration.match(/create or replace function/g) ?? []).length === 1 && !/drop |alter table|update |delete |insert into public\.(?!notifications)/i.test(migration.replace(/--.*$/gm, '')) && /'FMDy FMDD FMMon HH24:MI'\) \|\| ' SAST'/.test(migration) && /revoke all on function public\.notify_tutor_session_booked\(\) from public, anon, authenticated;/.test(migration));
-check('every time the database writes into a notice is the one above (no other to_char of a time in a notice)', (() => {
+// Every database line that writes a lesson's time into words must take South African time and name it. The one exception is the first version of the tutor's
+// notice, which the file above replaced.
+const unnamedTimes = (() => {
   const dir = new URL('supabase/migrations/', root);
-  const hits = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).filter((f) => /to_char\([^)]*(scheduled_start|requested_start|expires_at)[^)]*HH24/i.test(fs.readFileSync(new URL(f, dir), 'utf8')));
-  return hits.every((f) => f === '20261017224500_tutor_session_booked_notice.sql' || f === '20261101200000_session_booked_notice_names_sast.sql');
-})());
+  const bad: string[] = [];
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.sql') && n !== '20261017224500_tutor_session_booked_notice.sql')) {
+    const lines = fs.readFileSync(new URL(f, dir), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (/to_char\([^)]*(scheduled_start|requested_start|expires_at)[^)]*HH24/i.test(line) && !(/at time zone 'Africa\/Johannesburg'/.test(line) && /SAST/.test(lines.slice(i, i + 3).join(' ')))) bad.push(`${f}:${i + 1}`);
+    });
+  }
+  return bad;
+})();
+check('every time the database writes into a notice is South African time and says SAST', unnamedTimes.length === 0);
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

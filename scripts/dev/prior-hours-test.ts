@@ -6,7 +6,7 @@
 // old text plus the prior-hours lines only (a line-by-line comparison with the saved old text), and the rollback file holds the old text whose md5 is the one read on
 // production on 18 Nov (63cd2be556ebce6c7c095fba001dec67). It does NOT prove the database behaviour: supabase/tests/prior_hours.sql does, rolled back.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PRIOR_HOURS_RULE, checkPriorHoursForm, totalOf, type PriorHoursEntry } from '../../admin/src/lib/priorHoursRules';
 
 let failed = 0;
@@ -43,12 +43,16 @@ check('S3 the dashboard asks the database for the tutor\'s own total, tolerates 
 
 // the migration against the saved old text of the function
 const migration = read('supabase/migrations/20261119010000_tutor_prior_hours.sql');
-const rollback = read('Drake/programmer/rollbacks/20261119010000_tutor_prior_hours_ROLLBACK.sql');
+// The saved old text lives with the private notes (Drake/), which a public code folder does not carry: the three checks that read it run where it is.
+const ROLLBACK = 'Drake/programmer/rollbacks/20261119010000_tutor_prior_hours_ROLLBACK.sql';
+const rollback = existsSync(ROLLBACK) ? read(ROLLBACK) : null;
 const fnStart = (s: string) => s.search(/create or replace function public.fn_recalculate_tutor_tier/i);
 const TAG = '$function$';
 const take = (s: string) => { const a = fnStart(s); const first = s.indexOf(TAG, a); const second = s.indexOf(TAG, first + TAG.length); return s.slice(a, second + TAG.length + 1); };
-const oldText = take(rollback);
 const newText = take(migration);
+if (rollback === null) console.log(`skip M1, M2 and M7: ${ROLLBACK} is not in this folder`);
+if (rollback !== null) {
+const oldText = take(rollback);
 check('M1 the rollback holds the old function text and its md5 is the one read on production on 18 Nov', createHash('md5').update(oldText).digest('hex') === '63cd2be556ebce6c7c095fba001dec67', createHash('md5').update(oldText).digest('hex'));
 const oldLines = oldText.split('\n');
 const newLines = newText.replace(/^create or replace FUNCTION/i, 'CREATE OR REPLACE FUNCTION').split('\n');
@@ -56,11 +60,12 @@ const added = newLines.filter((l) => !oldLines.includes(l));
 const removed = oldLines.filter((l) => !newLines.includes(l));
 check('M2 the new function is the old text plus the prior-hours lines only: 4 lines added, 1 changed (the min_hours comparison)',
   added.length === 5 && removed.length === 1 && removed[0].trim() === 'where min_hours <= v_completed_hours' && added.some((l) => l.trim() === 'where min_hours <= v_tier_hours') && added.filter((l) => /v_prior|v_tier_hours|tutor_prior_hours/.test(l)).length === 5, `added=${JSON.stringify(added)} removed=${JSON.stringify(removed)}`);
+check('M7 the rollback also removes the functions and the table, and is labelled', /drop table if exists public\.tutor_prior_hours/.test(rollback) && /drop function if exists public\.admin_add_prior_hours/.test(rollback));
+}
 check('M3 total_completed_hours is still set from Tutorlage sessions only', /total_completed_hours = v_completed_hours,/.test(newText) && !/total_completed_hours = v_tier_hours/.test(newText));
 check('M4 the table is closed to every API role (RLS on, all rights revoked, no policy) and entries are soft-removed only (no delete or update function)', /enable row level security/.test(migration) && /revoke all on table public\.tutor_prior_hours from public, anon, authenticated, service_role/.test(migration) && !/create policy/.test(migration) && !/delete from public\.tutor_prior_hours/.test(migration));
 check('M5 the proof reference is required by the database (5 characters), the reason too (10), and the hours are capped', /char_length\(btrim\(proof_reference\)\) >= 5/.test(migration) && /char_length\(btrim\(reason\)\) >= 10/.test(migration) && /hours <= 5000/.test(migration));
 check('M6 only a verification officer or a super admin may record, read or remove (the same roles as recording a credential), and every entry and removal writes one audit event', (migration.match(/admin_role_in\(array\['verification_officer', 'super_admin'\]\)/g) ?? []).length === 3 && (migration.match(/perform public\.log_admin_event\(/g) ?? []).length === 2);
-check('M7 the rollback also removes the functions and the table, and is labelled', /drop table if exists public\.tutor_prior_hours/.test(rollback) && /drop function if exists public\.admin_add_prior_hours/.test(rollback));
 
 console.log(failed === 0 ? '\nAll prior-hours checks passed.' : `\n${failed} prior-hours check(s) FAILED.`);
 process.exit(failed === 0 ? 0 : 1);
