@@ -10,7 +10,7 @@ import {
 const ShareCard = React.lazy(() => import('./ShareCard'));
 
 // The tutor's switch for her public page, /t/CODE, and "Copy my profile link" (CEO, 24 Nov 2026; job P slice 1). WAVE-MARKED: this is the ONLY change to the Teach screen for this job. Default OFF; switching on needs an
-// explicit tick of the consent line; switching off is one tap and the page disappears at once. A tutor who is not approved, or has no code, sees one plain line and no switch. Anything that goes wrong
+// explicit tick of the consent line; switching off is one tap and the page disappears at once. A tutor who is not approved sees one plain line and no switch; one with no page address gets it when switching on. Anything that goes wrong
 // shows nothing extra (the Teach screen is never held up by this card).
 export const PublicPageCard: React.FC<{ client?: PublicPageClient }> = ({ client = supabase as unknown as PublicPageClient }) => {
   const [me, setMe] = useState<MyPublicProfile | null>(null);

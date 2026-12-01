@@ -73,7 +73,7 @@ export const PUBLIC_PAGE_COPY = {
   switchOff: 'Switch off my page',
   copy: 'Copy my profile link',
   copied: 'Link copied',
-  cantYet: 'Your page can be switched on once you are approved and have your code.',
+  cantYet: 'Your page can be switched on once you are approved.',
 } as const;
 
 const whole = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
