@@ -145,7 +145,7 @@ async function main(): Promise<void> {
   // ---- the screens and the database file ------------------------------------------------------------------------------------------------------------
   check('the card is on the Teaching page', /<OwnDiscountCodes \/>/.test(read('src/components/TeachingPage.tsx')));
   check('every price screen that knows the tutor says so', /usePromoQuote\(walletAvailable, price, priceTick, page\?\.tutorId\)/.test(read('src/components/TutorBookingPage.tsx'))
-    && /usePromoQuote\(a\.enabled, listRand, a\.refresh, a\.page\?\.tutorId\)/.test(read('src/components/MonthlyPlanBooking.tsx')) && /usePromoQuote\(walletMode, price, 0, bookAgain\?\.tutorId\)/.test(read('src/components/PricesPage.tsx')));
+    && /usePromoQuote\(a\.enabled, listRand, a\.refresh, a\.page\?\.tutorId\)/.test(read('src/components/MonthlyPlanBooking.tsx')) && /usePromoQuote\(walletMode && namedPrice === null, price, 0, bookAgain\?\.tutorId\)/.test(read('src/components/PricesPage.tsx')));
   check('the Teach list takes the tutor\'s own discount off what is earned', /my_request_discounts/.test(read('src/lib/queries.ts')) && /r\.ownDiscountRand/.test(read('src/components/AvailableRequestsQueue.tsx')));
   const sql = read('supabase/migrations/20261210100000_tutor_discount_codes.sql');
   check('the database file ships switched off', /\('tutor_codes_open', 'false'::jsonb/.test(sql));
