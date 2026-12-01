@@ -1,0 +1,49 @@
+// A tutor's own price (PM line 128 F2), switched off: the app's side. The database rules and money are proved by supabase/tests/tutor_price_slider.sql.
+// Run: npx tsx scripts/dev/price-slider-test.ts
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { fetchPriceOptions, parsePriceOptions, saveMyPrice, splitOf, type PriceOptions } from '../../src/lib/priceSlider';
+import { PriceSliderView } from '../../src/components/PriceSliderView';
+
+let failed = 0;
+function check(name: string, ok: boolean, detail = ''): void {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail ? ` [${detail}]` : ''}`);
+}
+const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+// ladder F: each level price and our rand there
+const points = [[50, 15], [80, 22.4], [110, 28.6], [150, 36], [180, 40.5], [230, 47.725], [280, 53.2], [350, 61.25], [400, 66], [460, 71.3], [530, 76.85], [600, 82.5], [650, 86.125], [720, 91.8], [800, 98], [1200, 120]]
+  .map(([price, rand]) => ({ price, rand }));
+// md5 of "50:15.00,51:...,1200:120.00," as the database works the commission at every whole rand (line F of the database test prints it)
+const DATABASE_MD5 = '67bbf947b869c7b1cb055286b935ec75';
+
+async function main() {
+  let all = '';
+  for (let price = 50; price <= 1200; price += 1) all += `${price}:${splitOf(points, price)!.ours.toFixed(2)},`;
+  check('at every whole rand R50 to R1200 the screen shows the commission the database charges', createHash('md5').update(all).digest('hex') === DATABASE_MD5);
+  const s = splitOf(points, 255)!;
+  check('a lesson at R255: our commission R50.46 (19.79%), the tutor R204.54', s.ours === 50.46 && s.pct === 19.79 && s.yours === 204.54, JSON.stringify(s));
+  check('level prices keep their share; outside them there is nothing', splitOf(points, 280)!.pct === 19 && splitOf(points, 230)!.ours === 47.73 && splitOf(points, 49) === null && splitOf(points, 1201) === null);
+  const raw = { open: true, level: '2C', min: '50', max: '280', chosen: 255, points: [{ price: 280, rand: '53.2' }, { price: 50, rand: 15 }] };
+  const o = parsePriceOptions(raw)!;
+  check('the options are read; closed or odd answers show nothing', o.min === 50 && o.max === 280 && o.chosen === 255 && o.points[0].price === 50 && parsePriceOptions({ open: false }) === null && parsePriceOptions(null) === null && parsePriceOptions({ ...raw, max: 50 }) === null && parsePriceOptions({ ...raw, chosen: 999 })!.chosen === null);
+  const calls: unknown[] = [];
+  const db = (data: unknown, error: unknown = null) => ({ rpc: async (fn: string, args?: unknown) => { calls.push([fn, args]); return { data, error }; } }) as unknown as Parameters<typeof fetchPriceOptions>[0];
+  await saveMyPrice(db(raw), null);
+  const saved = JSON.stringify(calls);
+  check('an older database shows nothing; saving calls the database, null for the level price', (await fetchPriceOptions(db(null, { code: 'PGRST202' }))) === null && saved === '[["set_my_price",{"p_price":null}]]');
+  let refused = '';
+  try { await saveMyPrice(db(null, { message: 'Choose a price from R50 to R280' }), 999); } catch (e) { refused = (e as { message: string }).message; }
+  check('a refusal is passed on in the database\'s words', refused === 'Choose a price from R50 to R280');
+  const html = (options: PriceOptions, value: number) => renderToStaticMarkup(React.createElement(PriceSliderView, { options, value, busy: false, note: null, onChange: () => undefined, onSave: () => undefined, onLevel: () => undefined }));
+  const shown = html({ ...o, level: '2C', points: points.filter((p) => p.price <= 280) }, 230);
+  check('the slider shows the range, what families pay, our commission and the tutor\'s share', /type="range"/.test(shown) && /min="50"/.test(shown) && /max="280"/.test(shown) && /Families pay R230 an hour/.test(shown) && /Our commission R47\.73 \(20\.75%\)\. You receive R182\.27\./.test(shown) && /Use my level price/.test(shown) && !/Use my level price/.test(html({ ...o, chosen: null }, 280)), shown);
+  check('the Teaching page holds it; the switch starts off; the read may be retried', /<PublicPageCard \/>\n\s*<PriceSliderCard \/>/.test(read('src/components/TeachingPage.tsx')) && /'tutor_price_slider_enabled', 'false'/.test(read('supabase/migrations/20261213110000_price_slider.sql')) && /'my_price_options'/.test(read('src/lib/readTimeout.ts')));
+  check('nothing on a booking or payment screen speaks of our commission or of Terms', !/commission|Terms/i.test(read('src/components/PriceSliderCard.tsx')));
+
+  if (failed > 0) { console.log(`${failed} FAILED`); process.exit(1); }
+  console.log('all ok');
+}
+void main();

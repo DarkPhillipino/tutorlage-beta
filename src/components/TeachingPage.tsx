@@ -3,6 +3,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react';
 import { TeachingProfilePanel } from './TeachingProfilePanel';
 import { LevelProgressCard } from './LevelProgressCard';
 import { PublicPageCard } from './PublicPageCard';
+import { PriceSliderCard } from './PriceSliderCard';
 import { OwnDiscountCodes } from './OwnDiscountCodes';
 import { FoundingTeachingGate } from './FoundingGate';
 
@@ -29,6 +30,7 @@ export const TeachingPage: React.FC<{ tutorId: string; onBack: () => void }> = (
       <div className="space-y-4">
         <LevelProgressCard tutorId={tutorId} />
         <PublicPageCard />
+        <PriceSliderCard />
         {/* the tutor's own discount codes (shows nothing while the feature is switched off) */}
         <OwnDiscountCodes />
         {/* RUN 7: the tutor's own photo, pending until the company approves it (shows nothing for anyone who is not a tutor) */}
