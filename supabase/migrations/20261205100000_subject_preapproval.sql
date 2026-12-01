@@ -111,7 +111,7 @@ begin
   if not public.profile_is_on_safety_hold(p_tutor) then
     v_range := case when v_min = v_max then v_min else v_min || ' to ' || v_max end;
     insert into public.notifications (profile_id, type, title, body) values (p_tutor, 'subject_preapproved', 'Tutorlage approved a subject for you',
-      format('%s (%s, %s) is now approved on your teaching profile.%s If you do not want to teach it, remove it under Account, Teaching.', v_subject,
+      format('%s (%s, %s) is now approved on your teaching profile.%s If you do not want to teach it, remove it on your Teaching page.', v_subject,
              case v_curriculum::text when 'caps' then 'CAPS' when 'ieb' then 'IEB' when 'cambridge' then 'Cambridge' when 'primary_caps' then 'Primary school CAPS' when 'tertiary' then 'Tertiary' else 'Other' end, v_range,
              case when coalesce(v_verified, false) then '' else ' Families will see it once your profile is verified (your ID and police clearance).' end));
   end if;

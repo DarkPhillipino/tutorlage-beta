@@ -75,6 +75,10 @@ declare
 begin
   if v_uid is null then return; end if;
   if exists (select 1 from public.account_sources a where a.profile_id = v_uid) then return; end if;
+  -- A learner under 18 has no source stored on the account (PM, 30 Nov 2026); a learner account with no date of birth yet is treated the same.
+  if exists (select 1 from public.profiles pr where pr.id = v_uid
+              and (pr.date_of_birth > ((now() at time zone 'Africa/Johannesburg')::date - interval '18 years')::date
+                   or (pr.role::text = 'student' and pr.date_of_birth is null))) then return; end if;
   select u.raw_user_meta_data ->> 'visitor_id' into v_meta from auth.users u where u.id = v_uid and u.created_at > now() - interval '14 days';
   if not found then return; end if;
   if v_meta ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then v_given := v_meta::uuid; end if;
