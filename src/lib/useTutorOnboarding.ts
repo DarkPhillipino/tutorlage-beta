@@ -22,7 +22,7 @@ export function onboardingStage(state: TutorOnboardingState): OnboardingStage {
   // The one rule in the app: registration is over for a verified tutor (the database's twin is police_certificate_age_applies).
   if (verified || onboarding?.grandfathered) return 'not-needed';
   if (!onboarding?.track) return 'choose-type';
-  return isOnboardingComplete(onboarding.track, documents, !!onboarding.consentedAt) ? 'complete' : 'documents';
+  return isOnboardingComplete(onboarding.track, documents, !!onboarding.consentedAt, undefined, onboarding.studyingToTeach ?? null, onboarding.oneStudentUpload === true) ? 'complete' : 'documents';
 }
 
 export function useTutorOnboarding(tutorId: string | null, enabled: boolean) {

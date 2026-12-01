@@ -45,6 +45,8 @@ export interface Requirement {
   accepts: 'file' | 'file-or-link';
   // The police certificate must say when it was issued.
   needsIssueDate: boolean;
+  // Other kinds of document that meet this requirement too.
+  alsoCounts?: string[];
 }
 
 export const POLICE_MAX_AGE_MONTHS = 10;
@@ -156,10 +158,38 @@ const MARKING: Requirement = {
   needsIssueDate: false,
 };
 
-export function requirementsFor(track: TutorTrack): Requirement[] {
+// A tutor who says they are studying to teach must show it (the database refuses to approve without it: tutor_signup_reasons).
+const STUDY_PROOF: Requirement = {
+  key: 'qualification',
+  documentType: 'teaching_qualification',
+  title: 'Proof that you are studying to teach',
+  help:
+    'Your proof of registration or academic record for this year, from your university or college, showing your name and your education ' +
+    'qualification (for example a B.Ed or PGCE). A student card, fee statement or offer letter does not count.',
+  required: true,
+  accepts: 'file',
+  needsIssueDate: false,
+  alsoCounts: ['university_transcript'],
+};
+
+// ONE UPLOAD FOR EDUCATION STUDENTS (PM line 125, plan item D3; the database switches it on): a beginner who is studying to teach is not asked for results as
+// well, the proof of study stands for them. Last year's proof is accepted until 31 March; the officer applies that when reading it.
+export const lastYearStillCounts = (today: string): boolean => today.slice(5) <= '03-31';
+const studyProofAlone = (today: string): Requirement => ({
+  ...STUDY_PROOF,
+  help:
+    'Your proof of registration or academic record for this year, from your university or college, showing your name and your education qualification ' +
+    '(for example a B.Ed or PGCE).' + (lastYearStillCounts(today) ? ' Until 31 March, last year’s is accepted too.' : '') +
+    ' It also counts as your results record, so this one upload is enough. A student card, fee statement or offer letter does not count.',
+});
+
+// studying: the answer to "Are you studying to teach?" (null: not asked or not answered). oneUpload: the database's switch (false where it is off or unknown).
+export function requirementsFor(track: TutorTrack, studying: boolean | null = null, oneUpload = false, today: string = todayIsoSAST()): Requirement[] {
+  if (oneUpload && studying && track === 'beginner') return [IDENTITY, studyProofAlone(today), POLICE, PRACTICUM];
+  const qualification = studying ? STUDY_PROOF : QUALIFICATION;
   return track === 'beginner'
-    ? [IDENTITY, RESULTS, POLICE, QUALIFICATION, PRACTICUM]
-    : [IDENTITY, POLICE, EXPERIENCE, QUALIFICATION, SACE, MARKING];
+    ? [IDENTITY, RESULTS, POLICE, qualification, PRACTICUM]
+    : [IDENTITY, POLICE, EXPERIENCE, qualification, SACE, MARKING];
 }
 
 export function isTutorTrack(value: unknown): value is TutorTrack {
@@ -285,9 +315,9 @@ export interface RequirementStatus {
 
 export const REJECTED_PROBLEM = 'The document you added was not accepted. Please add a new one.';
 
-export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST()): RequirementStatus[] {
-  return requirementsFor(track).map((requirement) => {
-    const ofType = docs.filter((d) => d.documentType === requirement.documentType);
+export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): RequirementStatus[] {
+  return requirementsFor(track, studying, oneUpload, today).map((requirement) => {
+    const ofType = docs.filter((d) => d.documentType === requirement.documentType || (requirement.alsoCounts ?? []).includes(d.documentType));
     const mine = ofType.filter((d) => d.status !== 'rejected');
     // Something was added but every copy was turned down.
     const onlyRejected = ofType.length > 0 && mine.length === 0;
@@ -305,15 +335,23 @@ export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSum
   });
 }
 
-export function missingRequirements(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST()): Requirement[] {
-  return requirementStatuses(track, docs, today)
+export function missingRequirements(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): Requirement[] {
+  return requirementStatuses(track, docs, today, studying, oneUpload)
     .filter((s) => s.requirement.required && !s.done)
     .map((s) => s.requirement);
 }
 
-export function isOnboardingComplete(track: TutorTrack, docs: UploadedDocumentSummary[], consented: boolean, today = todayIsoSAST()): boolean {
-  return consented && missingRequirements(track, docs, today).length === 0;
+export function isOnboardingComplete(track: TutorTrack, docs: UploadedDocumentSummary[], consented: boolean, today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): boolean {
+  return consented && missingRequirements(track, docs, today, studying, oneUpload).length === 0;
 }
+
+export const STUDY_QUESTION = {
+  title: 'Are you studying to teach?',
+  help: 'For example a B.Ed or a PGCE. If you are, we need proof of it, and it can start you as a student teacher.',
+  yes: 'Yes, I am studying to teach',
+  no: 'No',
+  needed: 'Answer “Are you studying to teach?” to finish.',
+} as const;
 
 // ---- the explanation and the consent (DRAFT for legal) ----------------------------------------------------
 
@@ -334,11 +372,14 @@ export const ONBOARDING_COPY = {
   consent:
     'I agree that Tutorlage may keep these documents, including my police clearance certificate, and use them to check who I am, to ' +
     'decide whether I can tutor and what level I start at, and, if a crime is reported to have been committed through Tutorlage, to give ' +
-    'the police my tutor profile and ID details together with the evidence.',
+    'the police my tutor profile and ID details together with the evidence. Tutorlage also checks my documents with its own software, for ' +
+    'example that the names agree and the file is clear; a person decides whenever the software is unsure, and software never turns an ' +
+    'application down by itself. If Tutorlage switches approval by software on: where every check passes and a person has read my police ' +
+    'certificate, the software may approve me for online lessons, and I can ask for a person to review that at support@tutorlage.com.',
   consentNeeded: 'Tick the box to agree before you upload your documents.',
   notApprovedYet: 'You cannot be approved or accept requests until every required document is uploaded.',
   submitted: 'Thank you. We will check your documents and let you know when you are approved.',
 } as const;
 
 // The version recorded with the tutor's consent: change it whenever ONBOARDING_COPY.consent or whyId changes.
-export const ONBOARDING_CONSENT_VERSION = '2026-10-17';
+export const ONBOARDING_CONSENT_VERSION = '2026-11-30';

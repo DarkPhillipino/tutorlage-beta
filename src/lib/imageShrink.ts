@@ -40,11 +40,12 @@ function toJpegBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-// Returns the file to upload: the PDF as it is, a small JPG or PNG as it is, and any other photo shrunk and saved as a JPEG.
-export async function prepareFileForUpload(file: File): Promise<File> {
+// Returns the file to upload: the PDF as it is, a small JPG or PNG as it is, and any other photo shrunk and saved as a JPEG. reencode: draw even a small
+// photo again, which also drops what the camera wrote inside it (place, device).
+export async function prepareFileForUpload(file: File, options: { reencode?: boolean } = {}): Promise<File> {
   if (file.type === 'application/pdf') return file;
   if (!file.type.startsWith('image/')) return file; // fileProblem() will refuse it with a clear message
-  if ((file.type === 'image/jpeg' || file.type === 'image/png') && file.size <= LEAVE_ALONE_BELOW_BYTES) return file;
+  if (!options.reencode && (file.type === 'image/jpeg' || file.type === 'image/png') && file.size <= LEAVE_ALONE_BELOW_BYTES) return file;
 
   const { source, width, height, release } = await decode(file);
   try {
@@ -60,7 +61,7 @@ export async function prepareFileForUpload(file: File): Promise<File> {
     context.drawImage(source, 0, 0, canvas.width, canvas.height);
     const blob = await toJpegBlob(canvas);
     // Never make a small, already-acceptable file bigger.
-    if ((file.type === 'image/jpeg' || file.type === 'image/png') && file.size <= MAX_FILE_BYTES && blob.size >= file.size) return file;
+    if (!options.reencode && (file.type === 'image/jpeg' || file.type === 'image/png') && file.size <= MAX_FILE_BYTES && blob.size >= file.size) return file;
     const base = file.name.replace(/\.[^.]+$/, '') || 'photo';
     return new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
   } finally {

@@ -124,7 +124,7 @@ begin
         execute arr[i];
         r := r || format('D1 FAIL change %s was accepted', i) || E'\n';
       exception when others then
-        if sqlerrm = 'This document can''t be changed right now. If you need help, email support@tutorlage.com.' then n := n + 1; else r := r || format('D1 FAIL change %s got: %s', i, left(sqlerrm, 45)) || E'\n'; end if;
+        if sqlerrm = 'This document can''t be changed right now. If you need help, email support@tutorlage.com.' or (i = 2 and sqlerrm = 'Add a new document instead of replacing the file of this one.') then n := n + 1; else r := r || format('D1 FAIL change %s got: %s', i, left(sqlerrm, 45)) || E'\n'; end if;
       end;
     end loop;
     update tutor_verification_documents set document_url = document_url where id = v_d1;
@@ -147,8 +147,9 @@ begin
     select id into v_d3 from tutor_verification_documents where tutor_id = v_u and document_type = 'police_clearance';
     perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role', 'authenticated')::text, true);
     set local role authenticated;
-    update tutor_verification_documents set document_url = v_u || '/police2.pdf' where id = v_d3;
-    get diagnostics n = row_count;
+    begin
+      update tutor_verification_documents set document_url = v_u || '/police2.pdf' where id = v_d3; n := 1;
+    exception when others then n := case when sqlerrm = 'Add a new document instead of replacing the file of this one.' then 0 else 2 end; end;
     select status::text into t from tutor_verification_documents where id = v_d3;
     delete from tutor_verification_documents where tutor_id = v_u and document_type = 'proof_of_address';
     get diagnostics n2 = row_count;
@@ -157,8 +158,8 @@ begin
     delete from storage.objects where bucket_id = 'tutor-documents' and name = v_t || '/extra.pdf';
     get diagnostics n4 = row_count;
     reset role;
-    r := r || format('D3 %s tutor with no hold: replaced the file=%s row (status back to %s), removed an unverified document=%s row, deleted their own stray file=%s row; still cannot touch another tutor''s file=%s rows',
-      case when n = 1 and t = 'pending' and n2 = 1 and n3 = 1 and n4 = 0 then 'ok' else 'FAIL' end, n, t, n2, n3, n4) || E'\n';
+    r := r || format('D3 %s tutor with no hold: swapping a file refused (swapped=%s, status %s), removed an unverified document=%s row, deleted their own stray file=%s row; still cannot touch another tutor''s file=%s rows',
+      case when n = 0 and n2 = 1 and n3 = 1 and n4 = 0 then 'ok' else 'FAIL' end, n, t, n2, n3, n4) || E'\n';
 
     -- an admin is unaffected by the hold
     -- 24 Nov 2026 (U2): since 20261116200300 an admin may only UPDATE a document as a verification officer or super admin, and no admin may DELETE
@@ -168,12 +169,13 @@ begin
     update admin_profiles set admin_role = 'super_admin' where id = v_adm;
     perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
     set local role authenticated;
-    update tutor_verification_documents set document_url = v_t || '/address2.pdf' where tutor_id = v_t and document_type = 'proof_of_address';
-    get diagnostics n = row_count;
+    begin
+      update tutor_verification_documents set document_url = v_t || '/address2.pdf' where tutor_id = v_t and document_type = 'proof_of_address'; n := 1;
+    exception when others then n := case when sqlerrm like 'A document is decided with Verify or Reject%' or sqlerrm = 'Add a new document instead of replacing the file of this one.' then 0 else 2 end; end;
     delete from tutor_verification_documents where id = v_d1;
     get diagnostics n2 = row_count;
     reset role;
-    r := r || format('D4 %s admin (super admin) on the held tutor''s documents: replaced the file of one=%s row (want 1), deleted one=%s row (want 0: no admin delete since 16 Nov)', case when n = 1 and n2 = 0 then 'ok' else 'FAIL' end, n, n2) || E'\n';
+    r := r || format('D4 %s admin (super admin) on the held tutor''s documents: replaced the file of one=%s row (want 0: migration B), deleted one=%s row (want 0: no admin delete since 16 Nov)', case when n = 0 and n2 = 0 then 'ok' else 'FAIL' end, n, n2) || E'\n';
 
     -- the hold is reversible: after the release the tutor can remove their own unverified document and file again
     perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
@@ -221,9 +223,9 @@ begin
       select md5(pg_get_functiondef('public.guard_verification_documents()'::regprocedure)) = current_setting('test.guard_md5_before') into bl;
     end if;
     select has_function_privilege('authenticated', 'public.guard_held_documents()', 'execute') or has_function_privilege('anon', 'public.guard_held_documents()', 'execute') into bl2;
-    select count(*) filter (where qual like '%my_documents_are_kept%' and qual like '%verified%' and qual like '%tutor-documents%')
+    select count(*) filter (where qual like '%my_documents_are_kept%' and (qual like '%my_file_is_in_use%' or qual like '%verified%') and qual like '%tutor-documents%')
       into n3 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Tutors delete own documents';
-    r := r || format('D7 %s built: new trigger=%s and the existing guard trigger=%s both on the table; the existing guard function is byte-identical to before=%s; new trigger function open to API roles=%s (want false); storage delete policy has the hold test and the verified-file test=%s (want 1)',
+    r := r || format('D7 %s built: new trigger=%s and the existing guard trigger=%s both on the table; the existing guard function is byte-identical to before=%s; new trigger function open to API roles=%s (want false); storage delete policy has the hold test and the file-in-use test=%s (want 1)',
       case when n = 1 and n2 = 1 and bl and not bl2 and n3 = 1 then 'ok' else 'FAIL' end, n, n2, bl, bl2, n3) || E'\n';
   exception when others then
     reset role;

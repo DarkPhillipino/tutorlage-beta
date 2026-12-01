@@ -223,10 +223,11 @@ begin
   r := r || format('D2 %s refused: other tutor''s folder, a ".." path, no folder, empty (%s of 4)', case when n = 4 then 'ok' else 'FAIL' end, n) || E'\n';
   begin
     update public.tutor_verification_documents set document_url = v_tb || '/id.pdf' where id = v_d; t := 'FAIL';
-  exception when others then t := case when sqlerrm = 'A document must be uploaded to your own folder' then 'ok' else 'FAIL ' || left(sqlerrm, 40) end; end;
-  update public.tutor_verification_documents set document_url = v_ta || '/id2.pdf' where id = v_d;
-  get diagnostics n = row_count;
-  r := r || format('D3 %s changing a file to another folder is refused (%s); to own folder saved=%s', case when t = 'ok' and n = 1 then 'ok' else 'FAIL' end, t, n) || E'\n';
+  exception when others then t := case when sqlerrm in ('A document must be uploaded to your own folder', 'Add a new document instead of replacing the file of this one.') then 'ok' else 'FAIL ' || left(sqlerrm, 40) end; end;
+  begin
+    update public.tutor_verification_documents set document_url = v_ta || '/id2.pdf' where id = v_d; n := 1;
+  exception when others then n := case when sqlerrm = 'Add a new document instead of replacing the file of this one.' then 0 else 2 end; end;
+  r := r || format('D3 %s a file cannot be changed to another folder (%s) nor to another file of one''s own (saved=%s; sign-up stage 2)', case when t = 'ok' and n = 0 then 'ok' else 'FAIL' end, t, n) || E'\n';
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
   set local role authenticated;

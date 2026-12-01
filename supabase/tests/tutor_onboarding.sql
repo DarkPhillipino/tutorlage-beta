@@ -142,9 +142,12 @@ begin
   delete from tutor_verification_documents where id = v_res;
   get diagnostics v_cnt = row_count;
   r := r || format('D4 the tutor can remove an unreviewed document: rows=%s (want 1)', v_cnt) || E'\n';
-  update tutor_verification_documents set document_url = v_t1 || '/id2.png' where id = v_ident;
-  get diagnostics v_cnt = row_count;
-  r := r || format('D5 the tutor can replace an unreviewed document: rows=%s (want 1)', v_cnt) || E'\n';
+  begin
+    update tutor_verification_documents set document_url = v_t1 || '/id2.png' where id = v_ident;
+    r := r || 'D5 FAIL: the file of a document was swapped' || E'\n';
+  exception when others then
+    r := r || format('D5 %s a file cannot be swapped, even before review (sign-up stage 2): %s', case when sqlerrm = 'Add a new document instead of replacing the file of this one.' then 'ok' else 'FAIL' end, sqlerrm) || E'\n';
+  end;
 
   -- Tutorlage verifies the ID and the police certificate.
   reset role;
@@ -161,7 +164,7 @@ begin
   update tutor_verification_documents set status = 'verified' where id = v_pol;
   get diagnostics v_cnt = row_count;
   r := r || format('D8 the tutor can NOT touch a verified police certificate at all: rows=%s (want 0)', v_cnt) || E'\n';
-  select count(*) into v_cnt from tutor_verification_documents where id = v_ident and document_url = v_t1 || '/id2.png' and status = 'verified';
+  select count(*) into v_cnt from tutor_verification_documents where id = v_ident and document_url = v_t1 || '/id.png' and status = 'verified';
   r := r || format('D9 the verified ID is exactly as Tutorlage verified it: %s (want 1)', v_cnt) || E'\n';
   insert into tutor_verification_documents (tutor_id, document_type, document_url, issued_on)
     values (v_t1, 'police_clearance', v_t1 || '/police-renewed.pdf', current_date);

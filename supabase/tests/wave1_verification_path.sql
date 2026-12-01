@@ -82,6 +82,9 @@ begin
       values (v_t, z, 'authenticated', 'authenticated', v_em, jsonb_build_object('role', 'tutor', 'first_name', 'Wave', 'surname', 'Zzone', 'date_of_birth', adult, 'phone_number', '0821234567'), '{}');
     select count(*)::text into t from public.tutor_profiles where id = v_t;
     r := r || pg_temp.chk('W3', 'sign-up made the tutor profile', t, '1');
+    -- sign-up stage 1: approval needs the ID number and name matched; these made-up tutors have that on file
+    insert into public.tutor_identity_checks (tutor_id, number_ok, dob_matches, name_result, source)
+    select p.id, true, true, 'match', 'typed' from public.tutor_profiles p join auth.users u on u.id = p.id where p.id = v_t;
     t := pg_temp.run_as(v_off, format('select (select e->>%L from jsonb_array_elements(public.admin_founding_entries()) e where e->>%L = %L)', 'effective_status', 'id', v_row));
     r := r || pg_temp.chk('W3b', 'the officer''s list shows the person as "signed_up"', t, 'signed_up');
     t := pg_temp.run_as(v_t, 'select (public.my_founding_gate()->>' || quote_literal('state') || ')');

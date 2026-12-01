@@ -1,4 +1,8 @@
 import React, { useRef, useState } from 'react';
+import { useShownError } from '../lib/useShownError';
+import { SafeguardingCard } from './SafeguardingCard';
+import { PhotoPreview } from './PhotoPreview';
+import { CAPTURE_COPY, judgePhoto, measurePhoto } from '../lib/captureCheck';
 import {
   AlertCircle,
   Camera,
@@ -14,6 +18,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { getErrorMessage } from '../lib/errors';
+import { uploadProblem } from '../lib/uploadProblem';
 import { prepareFileForUpload } from '../lib/imageShrink';
 import {
   ONBOARDING_CONSENT_VERSION,
@@ -31,6 +36,7 @@ import {
   policeCertificateProblem,
   policeExpiresOn,
   requirementStatuses,
+  STUDY_QUESTION,
   todayIsoSAST,
 } from '../lib/tutorOnboarding';
 import {
@@ -39,8 +45,10 @@ import {
   addLinkDocument,
   recordConsent,
   removeDocument,
+  setStudyingToTeach,
   uploadDocument,
 } from '../lib/tutorOnboardingData';
+import { FacePhotoCard } from './FacePhotoCard';
 
 // Master 7cx: the tutor's third sign-up page. What it asks for depends on the kind of tutor chosen on page 2
 // (src/lib/tutorOnboarding.ts holds the rules and the wording; this file only shows them).
@@ -94,17 +102,26 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
   const today = todayIsoSAST();
   const oldestPolice = addMonthsIso(today, -POLICE_MAX_AGE_MONTHS)!;
   const consented = !!onboarding.consentedAt;
-  const statuses = requirementStatuses(track, documents, today);
+  const studying = onboarding.studyingToTeach ?? null;
+  // Asked until it is answered; a database that cannot record the answer asks nothing.
+  const unanswered = !!onboarding.studyQuestionOpen && studying === null;
+  const oneUpload = onboarding.oneStudentUpload === true;
+  const statuses = requirementStatuses(track, documents, today, studying, oneUpload);
   const requiredStatuses = statuses.filter((s) => s.requirement.required);
   const doneCount = requiredStatuses.filter((s) => s.done).length;
-  const complete = isOnboardingComplete(track, documents, consented, today);
+  const complete = isOnboardingComplete(track, documents, consented, today, studying, oneUpload) && !unanswered;
 
   const [consentSaving, setConsentSaving] = useState(false);
-  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [generalError, setGeneralError, generalErrorRef] = useShownError();
+  // The answer just tapped, shown at once while it is being saved.
+  const [studyTapped, setStudyTapped] = useState<boolean | null>(null);
+  const [studySaving, setStudySaving] = useState(false);
   const [busyKey, setBusyKey] = useState<RequirementKey | null>(null);
   const [errors, setErrors] = useState<Partial<Record<RequirementKey, string>>>({});
   const [issuedOn, setIssuedOn] = useState('');
   const [linkText, setLinkText] = useState('');
+  // A photo the tutor is looking at before it is sent (one at a time).
+  const [preview, setPreview] = useState<{ req: Requirement; file: File; warnings: string[] } | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const isTouchDevice = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -131,6 +148,22 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
     }
   };
 
+  const handleStudying = async (answer: boolean) => {
+    if (studySaving || answer === studying) return;
+    setGeneralError(null);
+    setStudySaving(true);
+    setStudyTapped(answer);
+    try {
+      await setStudyingToTeach(supabase, answer);
+      await reload();
+    } catch (e) {
+      setGeneralError(getErrorMessage(e, 'We could not save your answer. Please try again.'));
+    } finally {
+      setStudyTapped(null);
+      setStudySaving(false);
+    }
+  };
+
   const handleFile = async (req: Requirement, file: File) => {
     setError(req.key, null);
     if (req.needsIssueDate) {
@@ -141,19 +174,54 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
       }
     }
     setBusyKey(req.key);
+    setPreview(null);
     try {
-      const prepared = await prepareFileForUpload(file);
+      // Every photo is drawn again before it leaves the phone: smaller, and without what the camera wrote inside it (place, device).
+      const prepared = await prepareFileForUpload(file, { reencode: true });
       const problem = fileProblem(prepared);
       if (problem) throw new Error(problem);
-      await uploadDocument(supabase, tutorId, req.documentType, prepared, req.needsIssueDate ? issuedOn : null);
-      if (req.needsIssueDate) setIssuedOn('');
-      await reload();
+      if (prepared.type.startsWith('image/')) {
+        const facts = await measurePhoto(prepared);
+        if (facts) {
+          const judged = judgePhoto(facts);
+          if (judged.stop) throw new Error(judged.stop);
+          setPreview({ req, file: prepared, warnings: judged.warnings });
+          return;
+        }
+      }
+      await send(req, prepared);
     } catch (e) {
-      setError(req.key, getErrorMessage(e, 'The upload did not work. Please try again.'));
+      setError(req.key, uploadProblem(e, 'The upload did not work. Please try again.'));
     } finally {
       setBusyKey(null);
       const input = fileInputs.current[req.key];
       if (input) input.value = '';
+    }
+  };
+
+  const send = async (req: Requirement, prepared: File) => {
+    await uploadDocument(supabase, tutorId, req.documentType, prepared, req.needsIssueDate ? issuedOn : null);
+    if (req.needsIssueDate) setIssuedOn('');
+    setPreview(null);
+    await reload();
+  };
+
+  const sendPreview = async () => {
+    if (!preview) return;
+    const { req, file } = preview;
+    const dateProblem = req.needsIssueDate ? policeCertificateProblem(issuedOn, today) : null;
+    if (dateProblem) {
+      setError(req.key, dateProblem);
+      return;
+    }
+    setError(req.key, null);
+    setBusyKey(req.key);
+    try {
+      await send(req, file);
+    } catch (e) {
+      setError(req.key, uploadProblem(e, 'The upload did not work. Please try again.'));
+    } finally {
+      setBusyKey(null);
     }
   };
 
@@ -170,7 +238,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
       setLinkText('');
       await reload();
     } catch (e) {
-      setError(req.key, getErrorMessage(e, 'We could not save that link. Please try again.'));
+      setError(req.key, uploadProblem(e, 'We could not save that link. Please try again.'));
     } finally {
       setBusyKey(null);
     }
@@ -183,7 +251,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
       await removeDocument(supabase, tutorId, doc);
       await reload();
     } catch (e) {
-      setError(req.key, getErrorMessage(e, 'We could not remove that document. Please try again.'));
+      setError(req.key, uploadProblem(e, 'We could not remove that document. Please try again.'));
     } finally {
       setBusyKey(null);
     }
@@ -247,7 +315,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
         </label>
 
         {generalError && (
-          <div role="alert" className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
+          <div ref={generalErrorRef} role="alert" tabIndex={-1} className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{generalError}</span>
           </div>
@@ -259,9 +327,25 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
           </p>
         )}
 
+        {consented && onboarding.studyQuestionOpen && (
+          <fieldset data-study-question className="rounded-2xl border border-slate-200 p-4 mb-4" disabled={studySaving}>
+            <legend className="text-sm font-bold text-[#0F172A] px-1">{STUDY_QUESTION.title}</legend>
+            <p className="text-xs text-slate-500 leading-relaxed mb-2">{STUDY_QUESTION.help}</p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {[true, false].map((answer) => (
+                <label key={String(answer)} className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer py-1">
+                  <input type="radio" name="studying-to-teach" className="w-4 h-4 accent-[#15803D]" checked={(studyTapped ?? studying) === answer} onChange={() => handleStudying(answer)} />
+                  {answer ? STUDY_QUESTION.yes : STUDY_QUESTION.no}
+                </label>
+              ))}
+              {studySaving && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
+            </div>
+          </fieldset>
+        )}
+
         <div className="space-y-4">
           {statuses.map(({ requirement: req, done, problem }) => {
-            const mine = documents.filter((d) => d.documentType === req.documentType);
+            const mine = documents.filter((d) => d.documentType === req.documentType || (req.alsoCounts ?? []).includes(d.documentType));
             const busy = busyKey === req.key;
             const disabled = !consented || busy;
             const dateProblem = req.needsIssueDate && issuedOn ? policeCertificateProblem(issuedOn, today) : null;
@@ -347,7 +431,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
                         }}
                         className={inputClass}
                       />
-                      <p className={`text-[11px] mt-1 ${dateProblem ? 'text-rose-600 font-semibold' : 'text-slate-400'}`}>
+                      <p className={`text-[11px] mt-1 ${dateProblem ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
                         {dateProblem ?? `Must be on or after ${formatDay(oldestPolice)} (issued in the last ${POLICE_MAX_AGE_MONTHS} months).`}
                       </p>
                     </div>
@@ -437,7 +521,11 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
                     </div>
                   )}
 
-                  <p className="text-[11px] text-slate-400">PDF, JPG or PNG. Photos are made smaller automatically.</p>
+                  {preview?.req.key === req.key && (
+                    <PhotoPreview file={preview.file} warnings={preview.warnings} busy={busy} onSend={sendPreview} onAgain={() => setPreview(null)} />
+                  )}
+
+                  <p className="text-[11px] text-slate-500">PDF, JPG or PNG. Photos are made smaller automatically. {CAPTURE_COPY.tip}</p>
 
                   {errors[req.key] && (
                     <div role="alert" className="flex items-start gap-1.5 text-xs text-rose-600 font-semibold">
@@ -450,6 +538,9 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
             );
           })}
         </div>
+
+        {consented && <FacePhotoCard tutorId={tutorId} />}
+        {consented && <SafeguardingCard tutorId={tutorId} />}
 
         <div className="mt-6 border-t border-slate-100 pt-5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
@@ -469,13 +560,14 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
           >
             Submit my documents
           </button>
-          {!complete && <p className="text-[11px] text-slate-400 mt-2 text-center">{ONBOARDING_COPY.notApprovedYet}</p>}
+          {!complete && <p className="text-[11px] text-slate-500 mt-2 text-center">{ONBOARDING_COPY.notApprovedYet}</p>}
+          {consented && unanswered && <p className="text-[11px] font-semibold text-amber-700 mt-1 text-center">{STUDY_QUESTION.needed}</p>}
           {onSkip && (
             <button type="button" onClick={onSkip} className="w-full mt-3 text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">
               I will finish this later
             </button>
           )}
-          <button type="button" onClick={onSignOut} className="w-full mt-2 text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer">
+          <button type="button" onClick={onSignOut} className="w-full mt-2 py-1 text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">
             Sign out
           </button>
         </div>

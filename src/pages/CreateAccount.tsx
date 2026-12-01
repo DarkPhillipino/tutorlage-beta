@@ -19,6 +19,7 @@ import { PREFILL_EMAIL_HINT, PREFILL_NOTICE, fetchSignupPrefill, signupTokenFrom
 import { checkSignupLink, type LinkDetails } from '../lib/signupByLink';
 import { apiUrl } from '../lib/api';
 import { LinkSignupForm } from '../components/LinkSignupForm';
+import { useShownError } from '../lib/useShownError';
 
 const inputClass = 'w-full bg-slate-100 text-[#0F172A] placeholder-slate-400 text-sm font-semibold px-4 py-3.5 rounded-xl border border-transparent focus:outline-none focus:border-[#15803D] focus:bg-white focus:ring-2 focus:ring-[#15803D]/20 transition-all';
 const labelClass = 'block text-xs font-bold text-slate-500 mb-1.5';
@@ -47,7 +48,7 @@ export default function CreateAccount() {
   const promoMessage = promoCheckMessage(promoCheck);
   const [versions, setVersions] = useState<PolicyVersions | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, errorRef] = useShownError();
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
 
   useEffect(() => {
@@ -303,7 +304,7 @@ export default function CreateAccount() {
           )}
 
           {!showOneStep && error && (
-            <div className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
+            <div ref={errorRef} role="alert" tabIndex={-1} className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>

@@ -187,7 +187,8 @@ test.describe('monthly plans: the family', () => {
     await page.reload();
     await expect(page.getByRole('link', { name: 'Book a lesson' })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-plans-offered]')).toHaveCount(0);
-    expect(problems.pageErrors).toEqual([]);
+    // WebKit reports the page-view count call that the reload cuts off as an error; any other error still fails.
+    expect(problems.pageErrors.filter((e) => !/count_tutor_page_event due to access control checks/.test(e))).toEqual([]);
   });
 
   test('a tutor without plans: no choice of kind, one lesson as before', async ({ page }) => {

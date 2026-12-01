@@ -8,6 +8,7 @@ import { AvailableRequestsQueue } from './AvailableRequestsQueue';
 import { TutorNextSessions } from './TutorNextSessions';
 import { FEATURES } from '../lib/features';
 import { TutorDocumentsReminder } from './TutorOnboardingGate';
+import { TutorStatusCard } from './TutorStatusCard';
 import { TurnOnAlertsCard } from './TurnOnAlertsCard';
 import { WAITING_COPY, fetchTeachingWaiting, type WaitingClient } from '../lib/teachingWaiting';
 
@@ -66,6 +67,7 @@ export const TeachGoScreen: React.FC<TeachGoScreenProps> = ({ tutorId, onViewTea
     <div className="max-w-md mx-auto w-full">
       {/* Master 7cx: only when FEATURES.tutorOnboarding is on and the tutor chose "finish later". */}
       <TutorDocumentsReminder tutorId={tutorId} />
+      <TutorStatusCard />
       <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-lg font-extrabold text-[#0F172A]">Teach</h1>

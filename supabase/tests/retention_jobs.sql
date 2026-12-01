@@ -533,7 +533,7 @@ begin
     r := r || 'R18a ' || case when m = '' then 'ok' else 'FAIL' end || ' status names are checked against the enum or the CHECK list: right names pass; a misspelt, an unlisted and a partial name ("aid" is not "paid") and a missing column are refused' || m || E'\n';
     m := pg_temp.owner_ok($q$select public.retention_assert_foreign_keys('public.sessions', array['conversations.session_id:n', 'notifications.related_session_id:n', 'payout_sessions.session_id:c', 'platform_disputes.session_id:c', 'reviews.session_id:c', 'session_requests.resulting_session_id:n', 'video_rooms.session_id:c'])$q$)
       || pg_temp.owner_ok($q$select public.retention_assert_foreign_keys('public.payouts', array['payout_sessions.payout_id:c'])$q$)
-      || pg_temp.owner_ok($q$select public.retention_assert_foreign_keys('public.tutor_verification_documents', array['tutor_credentials.document_id:n', 'tutor_verification_audits.document_id:c'])$q$)
+      || pg_temp.owner_ok($q$select public.retention_assert_foreign_keys('public.tutor_verification_documents', array['tutor_credentials.document_id:n', 'tutor_document_facts.document_id:c', 'tutor_verification_audits.document_id:c'])$q$)
       || pg_temp.owner_err($q$select public.retention_assert_foreign_keys('public.payouts', array['payout_sessions.payout_id:c', 'ghost.x:c'])$q$, 'missing ghost.x:c')
       || pg_temp.owner_err($q$select public.retention_assert_foreign_keys('public.payouts', array['payout_sessions.payout_id:n'])$q$, 'unexpected payout_sessions.payout_id:c');
     create table public.rt_fk_child (session_id uuid references public.sessions (id) on delete cascade);

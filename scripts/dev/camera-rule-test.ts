@@ -59,7 +59,10 @@ check('the people flagged are everyone listed without a clear "camera allowed"',
 // database refuses a younger one), so no learner under 18 ever reaches that page. Any new use of a camera must be added here
 // on purpose. Added 24 Nov 2026 (PM lines 69 and 70): the tutor's share card on her Teach screen has a "Take a photo" file box (capture="user", one still picture
 // for her own card, drawn on her phone and never uploaded); tutors are 18 or older, and it is not a live camera (no getUserMedia).
-const MAY_USE_CAMERA = new Set(['RoomPage.tsx', 'TutorDocumentsPage.tsx', 'ShareCard.tsx']);
+// Added 28 Nov 2026 (CEO): FacePhotoCard, the face check on the same tutor document page (one still picture, with its own consent, uploaded to the
+// tutor's own private folder; switched off in the database until the CEO says yes). It is drawn nowhere else, so no learner reaches it.
+const MAY_USE_CAMERA = new Set(['RoomPage.tsx', 'TutorDocumentsPage.tsx', 'ShareCard.tsx', 'FacePhotoCard.tsx']);
+check('the face card is drawn only on the tutor documents page', ['src/components', 'src/pages'].every((dir) => fs.readdirSync(dir).filter((n) => n.endsWith('.tsx') && n !== 'TutorDocumentsPage.tsx' && n !== 'FacePhotoCard.tsx').every((n) => !/<FacePhotoCard/.test(fs.readFileSync(`${dir}/${n}`, 'utf8')))));
 check('nothing else in the app opens a camera (the video room is the only place a learner could)', ['src/components', 'src/pages', 'src/lib'].every((dir) => {
   const root = new URL(`../../${dir}/`, import.meta.url);
   return fs.readdirSync(root).filter((f) => /\.(ts|tsx)$/.test(f)).every((f) => {

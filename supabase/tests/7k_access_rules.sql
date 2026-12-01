@@ -3,6 +3,7 @@ do $$
 declare
   r text := E'\n';
   v_admin uuid := gen_random_uuid();
+  v_super uuid := gen_random_uuid();
   v_nodob uuid := gen_random_uuid();
   v_adult uuid := gen_random_uuid();
   v_parent uuid := gen_random_uuid();
@@ -31,6 +32,8 @@ begin
     (v_learner, z,'authenticated','authenticated','t.le.'||v_learner||'@example.invalid',
        jsonb_build_object('role','student','date_of_birth',minor_dob), jsonb_build_object('created_by_guardian', v_parent, 'relationship','mother'));
   insert into admin_profiles (id, first_name, surname, email, phone_number, admin_role) values (v_admin, 'T', 'Admin', 'x@example.invalid', '', 'verification_officer');
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data) values (v_super, z,'authenticated','authenticated','t.s.'||v_super||'@example.invalid', '{}'::jsonb, '{}');
+  insert into admin_profiles (id, first_name, surname, email, phone_number, admin_role) values (v_super, 'S', 'Super', 's@example.invalid', '', 'super_admin');   -- sign-up stage 1: a tutor's date of birth is typed by a super admin only
 
   -- an adult learner
   perform set_config('request.jwt.claims', json_build_object('sub', v_adult, 'role','authenticated')::text, true);
@@ -167,15 +170,22 @@ begin
     update tutor_profiles set is_verified = true where id = v_tutor;
     r := r || 'T34 FAIL tutor verified with no DOB' || E'\n';
   exception when others then r := r || 'T34 ok verify without DOB refused: ' || sqlerrm || E'\n'; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_super, 'role','authenticated')::text, true);
   perform public.admin_set_date_of_birth(v_tutor, adult_dob::date);
   -- P4 slice A: the old trigger (21 Oct) also wants an ID and a current police certificate that are not rejected; the owner adds them.
   reset role;
   insert into tutor_verification_documents (tutor_id, document_type, document_url, issued_on) values (v_tutor, 'identity_doc', 'fixture/' || gen_random_uuid(), null), (v_tutor, 'police_clearance', 'fixture/' || gen_random_uuid(), (now() at time zone 'Africa/Johannesburg')::date);
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role','authenticated')::text, true);
   set local role authenticated;
-  update tutor_profiles set is_verified = true where id = v_tutor;
+  begin
+    update tutor_profiles set is_verified = true where id = v_tutor;
+    r := r || 'T35a FAIL a direct approval went through' || E'\n';
+  exception when others then r := r || 'T35a ok a direct approval is refused (migration B)' || E'\n'; end;
+  reset role;
+  update tutor_profiles set is_verified = true where id = v_tutor;   -- the owner, to show the DOB and document rules pass
   get diagnostics v_cnt = row_count;
-  r := r || format('T35 admin recorded DOB then verified: rows=%s (want 1)', v_cnt);
+  set local role authenticated;
+  r := r || format('T35 DOB recorded, then verified by the owner: rows=%s (want 1)', v_cnt);
   select date_of_birth into v_d from public.admin_profile_private(array[v_tutor]);
   r := r || format(', admin reads DOB=%s', v_d) || E'\n';
   reset role;

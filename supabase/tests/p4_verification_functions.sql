@@ -82,6 +82,9 @@ begin
       (v_sup, 'Sam', 'Support', 'p4.sup.' || uid || '@example.invalid', '', 'support_agent', true);
     insert into tutor_onboarding (tutor_id, track, consented_at) values (t1, 'beginner', now()), (t2, 'experienced', now()), (t6, 'experienced', now());
     insert into tutor_onboarding (tutor_id, grandfathered) values (t4, true);
+    -- sign-up stage 1: approval needs the ID number and name matched; these made-up tutors have that on file
+    insert into public.tutor_identity_checks (tutor_id, number_ok, dob_matches, name_result, source)
+    select p.id, true, true, 'match', 'typed' from public.tutor_profiles p join auth.users u on u.id = p.id where u.email like '%' || uid || '%';
     select id into tier from public.sub_tier_definitions order by id limit 1;
 
     -- ---- A. readiness, the reasons ---------------------------------------------------------------------------------------------
@@ -206,7 +209,10 @@ begin
 
     -- ---- L. the three replaced functions ------------------------------------------------------------------------------------------
     r := r || pg_temp.chk('L1', 'a support agent can no longer record a date of birth', pg_temp.run_as(v_sup, format('select public.admin_set_date_of_birth(%L, %L::date)::text', t5, adult)), 'ERR: Only a verification officer or a super admin can record a date of birth');
-    r := r || pg_temp.chk('L2', 'the officer can', pg_temp.run_as(v_off, format('select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, %L)', t5, adult, 'done')), '');
+    r := r || pg_temp.chk('L2', 'the officer no longer types a tutor''s date of birth (sign-up stage 1)', pg_temp.run_as(v_off, format('select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, %L)', t5, adult, 'done')), 'ERR: A tutor''s date of birth is recorded from the ID number. For a passport, ask a super admin.');
+    update admin_profiles set admin_role = 'super_admin' where id = v_sup;
+    r := r || pg_temp.chk('L2b', 'a super admin can (a passport)', pg_temp.run_as(v_sup, format('select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, %L)', t5, adult, 'done')), '');
+    update admin_profiles set admin_role = 'support_agent' where id = v_sup;
     select count(*)::text into t from public.admin_audit_logs a where a.target_entity_id = t5 and a.action::text = 'date_of_birth_recorded' and a.metadata::text not like '%' || adult || '%';
     r := r || pg_temp.chk('L3', 'and the audit line does not carry the date', t, '1');
     r := r || pg_temp.chk('L4', 'a level reason of 9 characters is refused', pg_temp.run_as(v_off, format('select public.admin_assign_tier(%L, %L, %L)::text', t6, tier, '123456789')), 'ERR: Give the reason for this level (at least 10 characters)');

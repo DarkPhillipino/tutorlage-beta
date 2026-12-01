@@ -93,8 +93,8 @@ begin
     r := r || pg_temp.chk('D2', 'the new student-teacher credential starts at 1A (the level everyone starts at)', (select entry_sub_tier_id from credential_definitions where code = 'student_teacher_enrolled'), '1A');
 
     -- documents and credentials, recorded the way the app does it (admin_record_credential)
-    d1 := pg_temp.mkdoc(t1, 'teaching_qualification', 'verified');
-    d2 := pg_temp.mkdoc(t2, 'teaching_qualification', 'pending');
+    d1 := pg_temp.mkdoc(t1, 'sace_certificate', 'verified');   -- sign-up stage 1: a SACE level is recorded on the SACE certificate
+    d2 := pg_temp.mkdoc(t2, 'sace_certificate', 'pending');
     d3 := pg_temp.mkdoc(t3, 'marking_appointment_letter', 'verified');   -- P4-4: an exam-marker credential is proved by the marking letter
     d5 := pg_temp.mkdoc(t5, 'university_transcript', 'verified');
     r := r || pg_temp.chk('C0a', 'officer records the SACE credential for the teacher', (pg_temp.run_as(v_off, format('select (public.admin_record_credential(%L::uuid, %L, current_date, %L::uuid, %L) is not null)::text', t1, 'sace_registered_teacher', d1, 'seen')) ), 'true');
@@ -116,7 +116,7 @@ begin
     r := r || pg_temp.chk('A2', 'the two pending claims are verified; the rejected one and the verified one are untouched',
       (select string_agg(verification_status::text, ' ' order by subject_name) from tutor_subject_competencies where tutor_id = t1), 'verified rejected verified verified');
     r := r || pg_temp.chk('A3', 'one review row per approved claim, with the note; none for the rejected claim',
-      (select count(*)::text || '/' || bool_and(review_note like 'Teaching credential verified: SACE-registered qualified teacher (teaching qualification)')::text from tutor_subject_reviews where competency_id in (a1, a2)) || '/' || (select count(*)::text from tutor_subject_reviews where competency_id = a3), '2/true/0');
+      (select count(*)::text || '/' || bool_and(review_note like 'Teaching credential verified: SACE-registered qualified teacher (sace certificate)')::text from tutor_subject_reviews where competency_id in (a1, a2)) || '/' || (select count(*)::text from tutor_subject_reviews where competency_id = a3), '2/true/0');
     select count(*)::text into t from admin_audit_logs where target_entity_id in (a1, a2) and metadata ->> 'kind' = 'subject_approved_on_credential';
     r := r || pg_temp.chk('A4', 'one audit event per approved claim, naming the credential', t, '2');
     r := r || pg_temp.chk('A5', 'a second press approves nothing more', (pg_temp.go(v_off, t1))::text, '{"approved": 0, "credential": "SACE-registered qualified teacher", "subject_ids": []}');

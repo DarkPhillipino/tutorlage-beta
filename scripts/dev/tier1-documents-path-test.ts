@@ -14,7 +14,8 @@ const strip = (s: string) => s.replace(/--.*$/gm, '');
 const mig = read('supabase/migrations/20261021142000_tier1_documents_path.sql');
 const code = strip(mig);
 const lib = read('src/lib/tier1.ts');
-const panel = read('src/components/Tier1Panel.tsx');
+// the module check lives in its own file since sign-up stage 0 (the sign-up page uses it too)
+const panel = read('src/components/Tier1Panel.tsx') + read('src/components/ModuleCheck.tsx');
 const adminPage = read('admin/src/pages/Tier1.tsx');
 const adminLib = read('admin/src/lib/tier1.ts');
 const features = read('src/lib/features.ts');

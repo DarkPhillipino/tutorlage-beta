@@ -1,3 +1,4 @@
+import { uploadProblem } from '../../src/lib/uploadProblem';
 // Master 7cx: the tutor's second and third sign-up pages (beginner or experienced; then the documents).
 // Part A: the rules and wording in src/lib/tutorOnboarding.ts, on their own.
 // Part B: src/lib/tutorOnboardingData.ts, driven through the real supabase-js against a pretend database and file
@@ -156,7 +157,7 @@ async function main() {
   check('the SACE certificate is labelled optional', experienced.find((r) => r.key === 'sace')?.title.includes('optional') === true);
   check('every optional document says so in its title', [...beginner, ...experienced].filter((r) => !r.required).every((r) => r.title.includes('optional')));
   check('the page says what is shown decides the starting level, and that anything forgotten can be added later on the Teaching page', /level you start at/.test(ONBOARDING_COPY.levelNote) && /any time on your Teaching page/.test(ONBOARDING_COPY.levelNote));
-  check('the consent covers using the documents to set the starting level, and its version was changed with it', /what level I start at/.test(ONBOARDING_COPY.consent) && ONBOARDING_CONSENT_VERSION === '2026-10-17');
+  check('the consent covers using the documents to set the starting level, and its version was changed with it', /what level I start at/.test(ONBOARDING_COPY.consent) && /checks my documents with its own software/.test(ONBOARDING_COPY.consent) && /never turns an application down by itself/.test(ONBOARDING_COPY.consent) && ONBOARDING_CONSENT_VERSION === '2026-11-30');
   check('both kinds of tutor have a title, a description and a list of what they need', Object.values(TRACK_COPY).every((t) => t.title && t.blurb && t.needs));
   check('what each kind needs matches the requirements (names every required document)', /police/.test(TRACK_COPY.beginner.needs) && /results/.test(TRACK_COPY.beginner.needs) && /experience/.test(TRACK_COPY.experienced.needs) && /optional/.test(TRACK_COPY.experienced.needs));
 
@@ -362,6 +363,8 @@ async function main() {
   check('C4f ...and the Teaching tab shows that panel', /FEATURES\.verificationDocuments && <VerificationDocumentsPanel tutorId=\{tutor\.id\} \/>/.test(source('src/components/TeachingProfilePanel.tsx')));
   check('C4g every document the sign-up pages ask for can also be added after sign-up', [...beginner, ...experienced].every((r) => new RegExp(`value: '${r.documentType}'`).test(panel)));
   check('C4h the sign-up page shows the level note', /\{ONBOARDING_COPY\.levelNote\}/.test(source('src/components/TutorDocumentsPage.tsx')));
+  check('an upload that fails never shows the technical words of the storage service, and keeps our own refusals', uploadProblem(new Error('new row violates row-level security policy'), 'The upload did not work.') === 'The upload did not work. If it keeps happening, write to support@tutorlage.com.' && uploadProblem({ message: 'This file is already used on another account' }, 'x') === 'This file is already used on another account');
+  check('an applicant with no level is not told the top level is reached', source('src/components/TeachGoScreen.tsx').includes(') : tutor.tier ? ('));
   check('C5 the Teach screen shows the reminder', /<TutorDocumentsReminder tutorId=\{tutorId\} \/>/.test(source('src/components/TeachGoScreen.tsx')));
   const createAccount = source('src/pages/CreateAccount.tsx');
   check('C6 the sign-up page only mentions the document steps when the switch is on', /FEATURES\.tutorOnboarding\s*\?\s*"Next, you'll tell us/.test(createAccount) && /role === 'tutor' && FEATURES\.tutorOnboarding && \(/.test(createAccount));

@@ -62,6 +62,9 @@ begin
     insert into admin_profiles (id, first_name, surname, email, phone_number, admin_role, is_active) values
       (v_off, 'Vic', 'Officer', 'pol.off.' || uid || '@example.invalid', '', 'verification_officer', true);
     insert into tutor_onboarding (tutor_id, track, consented_at) select x, 'experienced', now() from unnest(array[t1, t2, t3, t4]) x;
+    -- sign-up stage 1: approval needs the ID number and name matched; these made-up tutors have that on file
+    insert into public.tutor_identity_checks (tutor_id, number_ok, dob_matches, name_result, source)
+    select p.id, true, true, 'match', 'typed' from public.tutor_profiles p join auth.users u on u.id = p.id where p.id in (t1, t2, t3, t4);
     -- every tutor has a verified ID and verified proof of experience (which is not one of the "results" documents, so no Results line); only the police certificate differs
     perform pg_temp.doc(x, 'identity_doc', 'verified', null) from unnest(array[t1, t2, t3, t4]) x;
     perform pg_temp.doc(x, 'proof_of_experience', 'verified', null) from unnest(array[t1, t2, t3, t4]) x;

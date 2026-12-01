@@ -165,10 +165,10 @@ begin
   perform pg_temp.doc(a1, 'police_clearance', 'pending', m10);
   r := r || pg_temp.chk('C7', 'a good certificate (exactly 10 months old) but the ID was rejected', pg_temp.approve(v_adm, a1, 'authenticated'), 'approval_needs_documents:identity_missing');
   perform pg_temp.doc(a1, 'identity_doc', 'pending', null);
-  r := r || pg_temp.chk('C8', 'ID on file + certificate issued exactly 10 months ago (not yet checked by anyone)', pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1');
-  r := r || pg_temp.chk('C9', 'approving someone already approved is not blocked again', pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1');
+  r := r || pg_temp.chk('C8', 'ID on file + certificate issued exactly 10 months ago: the document rule passes, and the direct edit is refused (migration B)', pg_temp.approve(v_adm, a1, 'authenticated'), 'Approval is decided with Approve or Reject on the tutor''s page; it cannot be edited directly');
+  r := r || pg_temp.chk('C9', 'someone already approved (by the owner) is not blocked again by the document rule', pg_temp.approve(v_adm, a1, 'owner') || ' / ' || pg_temp.approve(v_adm, a1, 'authenticated'), 'approved rows=1 / approved rows=1');
 
-  r := r || pg_temp.chk('C10', 'a grandfathered tutor with no documents is approved', pg_temp.approve(v_adm, a2, 'authenticated'), 'approved rows=1');
+  r := r || pg_temp.chk('C10', 'a grandfathered tutor with no documents passes the document rule (the direct edit is refused by migration B)', pg_temp.approve(v_adm, a2, 'authenticated'), 'Approval is decided with Approve or Reject on the tutor''s page; it cannot be edited directly');
   r := r || pg_temp.chk('C11', 'an onboarding row that is not grandfathered is held to it', pg_temp.approve(v_adm, a3, 'authenticated'), 'approval_needs_documents:identity_missing,police_clearance_missing');
   perform pg_temp.unapprove(a2);
   -- (the Worker's service role has no direct update right on tutor_profiles on dev, so this is refused before the trigger; either way not approved)

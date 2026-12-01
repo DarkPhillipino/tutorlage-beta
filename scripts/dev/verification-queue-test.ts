@@ -36,7 +36,7 @@ const list = [
 check('a tutor with a document waiting is in "to review"', groupOf(list[0]) === 'to_review');
 check('a tutor with nothing waiting (none uploaded, or all decided) is in "nothing yet"', groupOf(list[3]) === 'nothing_yet' && groupOf(list[4]) === 'nothing_yet');
 check('rejected and verified are their own groups, whatever their documents', groupOf(list[5]) === 'rejected' && groupOf(list[6]) === 'verified');
-check('the group order is to review, nothing yet, rejected, verified', GROUP_ORDER.join() === 'to_review,nothing_yet,rejected,verified');
+check('the group order is ready to approve, to review, nothing yet, rejected, verified', GROUP_ORDER.join() === 'ready,to_review,nothing_yet,rejected,verified');
 
 // ---- order ----
 const sorted = sortQueue(list, since).map((x) => x.id);

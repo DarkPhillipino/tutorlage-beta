@@ -15,6 +15,11 @@ export interface OnboardingRow {
   grandfathered: boolean;
   consentedAt: string | null;
   consentVersion: string | null;
+  // "Are you studying to teach?" (null: not answered). studyQuestionOpen: false on a database that cannot record the answer.
+  studyingToTeach?: boolean | null;
+  studyQuestionOpen?: boolean;
+  // The proof of study also counts as the results record (the database's switch; asked only of a beginner who is studying to teach).
+  oneStudentUpload?: boolean;
 }
 
 export interface OnboardingDocument {
@@ -37,19 +42,43 @@ function expectRow(rows: unknown[] | null | undefined, message: string): void {
 
 // null: a tutor who has not chosen a kind yet (and is not a grandfathered tutor).
 export async function fetchOnboarding(db: Db, tutorId: string): Promise<OnboardingRow | null> {
-  const { data, error } = await db
-    .from('tutor_onboarding')
-    .select('track, grandfathered, consented_at, consent_version')
-    .eq('tutor_id', tutorId)
-    .maybeSingle();
+  const read = (columns: string) => db.from('tutor_onboarding').select(columns).eq('tutor_id', tutorId).maybeSingle();
+  // A database without the "studying to teach" column (the site can be published first) is read as before, and the question is not asked.
+  let studyQuestionOpen = true;
+  let answer = await read('track, grandfathered, consented_at, consent_version, studying_to_teach');
+  if (answer.error && /studying_to_teach/.test(answer.error.message ?? '')) {
+    studyQuestionOpen = false;
+    answer = await read('track, grandfathered, consented_at, consent_version');
+  }
+  const { error } = answer;
+  const data = answer.data as unknown as { track: unknown; grandfathered: unknown; consented_at: string | null; consent_version: string | null; studying_to_teach?: boolean | null } | null;
   if (error) throw error;
   if (!data) return null;
+  const oneStudentUpload = data.track === 'beginner' && data.studying_to_teach === true ? await fetchOneStudentUpload(db) : false;
   return {
     track: isTutorTrack(data.track) ? data.track : null,
     grandfathered: data.grandfathered === true,
     consentedAt: data.consented_at ?? null,
     consentVersion: data.consent_version ?? null,
+    studyingToTeach: typeof data.studying_to_teach === 'boolean' ? data.studying_to_teach : null,
+    studyQuestionOpen,
+    oneStudentUpload,
   };
+}
+
+// Any doubt (an older database, an error): off, and results are asked as before.
+async function fetchOneStudentUpload(db: Db): Promise<boolean> {
+  try {
+    const { data, error } = await db.rpc('signup_one_upload_open' as never);
+    return !error && (data as unknown) === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setStudyingToTeach(db: Db, studying: boolean): Promise<void> {
+  const { error } = await db.rpc('set_my_studying_to_teach', { p_studying: studying });
+  if (error) throw error;
 }
 
 export async function chooseTrack(db: Db, track: TutorTrack): Promise<void> {

@@ -100,9 +100,9 @@ begin
     r := r || pg_temp.chk('M7', 'the Module 7 rule lives in the one shared blocker, and the checklist route asks it (twice in its text: the test and the message)', t, 'true/2');
     -- the teaching-credential route obeys the same rule (a verified credential and document, but no Module 7: refused; with Module 7 and the code: approved)
     update system_settings set setting_value = to_jsonb('documents'::text) where setting_key = 'tier1_route';
-    insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (v_ta, 'teaching_qualification', 'fixture/' || v_ta, 'verified');
+    insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (v_ta, 'sace_certificate', 'fixture/' || v_ta, 'verified');   -- sign-up stage 1: a SACE level is recorded on the SACE certificate
     insert into public.tutor_credentials (tutor_id, credential_code, document_id, status, obtained_on, verified_by, verified_at)
-      select v_ta, 'sace_registered_teacher', d.id, 'verified', current_date, v_off, now() from public.tutor_verification_documents d where d.tutor_id = v_ta and d.document_type = 'teaching_qualification';
+      select v_ta, 'sace_registered_teacher', d.id, 'verified', current_date, v_off, now() from public.tutor_verification_documents d where d.tutor_id = v_ta and d.document_type = 'sace_certificate';
     t := pg_temp.run_as(v_off, format('select public.admin_approve_subjects_on_credential(%L::uuid)::text', v_ta));
     r := r || pg_temp.chk('M9', 'a qualified teacher (SACE) with no Module 7 is never asked for it: the credential route approves (PM line 120)', (t like '%"approved": 1%')::text, 'true');
     insert into public.tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (v_ta, 7, 'complete', 'scenario_check', now());
@@ -143,9 +143,9 @@ begin
     t := pg_temp.run_as(v_off, format('select (public.admin_grant_module7_exemption(p_tutor => %L::uuid, p_days => 14, p_reason => %L))->>%L', v_ty, 'zz set up', 'target'));
     r := r || pg_temp.chk('E5', 'a direct grant to an existing tutor for 14 days', t, 'tutor');
     r := r || pg_temp.chk('E5b', 'the end date is 14 days out and the reason is kept', (select round(extract(epoch from (e.ends_at - now())) / 86400)::text || '/' || e.reason from public.module7_exemptions e where e.tutor_id = v_ty), '14/zz set up');
-    insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (v_ty, 'teaching_qualification', 'fixture/' || v_ty, 'verified');
+    insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (v_ty, 'sace_certificate', 'fixture/' || v_ty, 'verified');
     insert into public.tutor_credentials (tutor_id, credential_code, document_id, status, obtained_on, verified_by, verified_at)
-      select v_ty, 'sace_registered_teacher', d.id, 'verified', current_date, v_off, now() from public.tutor_verification_documents d where d.tutor_id = v_ty and d.document_type = 'teaching_qualification';
+      select v_ty, 'sace_registered_teacher', d.id, 'verified', current_date, v_off, now() from public.tutor_verification_documents d where d.tutor_id = v_ty and d.document_type = 'sace_certificate';
     t := pg_temp.run_as(v_off, format('select (public.admin_approve_subjects_on_credential(%L::uuid)->>%L)', v_ty, 'approved'));
     r := r || pg_temp.chk('E6', 'the teaching-credential route also approves an exempt tutor without Module 7', t, '1');
     r := r || pg_temp.chk('E7', 'the admin page read: active, with an end date', (select (a ->> 'active') || '/' || ((a ->> 'ends_at') is not null)::text || '/' || (a ->> 'granted_via') from (select pg_temp.run_as(v_sup, format('select public.admin_module7_exemption(%L::uuid)::text', v_ty))::jsonb a) q), 'true/true/admin');

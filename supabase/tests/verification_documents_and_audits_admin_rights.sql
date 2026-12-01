@@ -18,6 +18,7 @@ declare
   v_t  uuid := gen_random_uuid();    -- a tutor
   v_o  uuid := gen_random_uuid();    -- a stranger
   d uuid; d2 uuid; a uuid;
+  v_b text := 'ERR: A document is decided with Verify or Reject on the tutor''s page; its file, kind, date and decision cannot be edited directly';
   t text; nfail int; nlines int;
 begin
   begin
@@ -141,19 +142,19 @@ begin
   r := r || pg_temp.chk('A4', 'documents, a stranger and a signed-out caller: the same', pg_temp.doc_attack(v_o, d, v_t) || ' / ' || regexp_replace(pg_temp.doc_attack(null, d, v_t), 'ERR: permission denied for table [a-z_]+', '0', 'g'), '0 0 0 true / 0 0 0 true');
   select status::text into t from public.tutor_verification_documents where id = d;
   r := r || pg_temp.chk('A5', 'the document is still pending after all those attempts', t, 'pending');
-  r := r || pg_temp.chk('A6', 'documents, VERIFICATION OFFICER: reads 1, reviews 1, deletes 0, insert refused', pg_temp.doc_attack(v_vo, d, v_t), '1 1 0 true');
+  r := r || pg_temp.chk('A6', 'documents, VERIFICATION OFFICER: reads 1, a direct review refused (migration B), deletes 0, insert refused', pg_temp.doc_attack(v_vo, d, v_t), '1 ' || v_b || ' 0 true');
   select status::text || ' ' || coalesce(admin_notes, '-') into t from public.tutor_verification_documents where id = d;
-  r := r || pg_temp.chk('A7', 'and the review is stored (verified, checked)', t, 'verified checked');
-  r := r || pg_temp.chk('A8', 'documents, SUPER ADMIN: reads 1, reviews 1 (on the second document), deletes 0, insert refused', pg_temp.doc_attack(v_sa, d2, v_t), '1 1 0 true');
+  r := r || pg_temp.chk('A7', 'and nothing was stored by the direct review', t, 'pending -');
+  r := r || pg_temp.chk('A8', 'documents, SUPER ADMIN: the same (on the second document)', pg_temp.doc_attack(v_sa, d2, v_t), '1 ' || v_b || ' 0 true');
   r := r || pg_temp.chk('A9', 'audits, SUPPORT AGENT: reads 0, changes 0, deletes 0, adds refused, impersonating refused', pg_temp.audit_attack(v_su, a, v_t, d, v_vo), '0 0 0 true true');
   r := r || pg_temp.chk('A10', 'audits, FINANCE MANAGER: the same', pg_temp.audit_attack(v_fm, a, v_t, d, v_vo), '0 0 0 true true');
   r := r || pg_temp.chk('A11', 'audits, SWITCHED-OFF super admin: the same', pg_temp.audit_attack(v_of, a, v_t, d, v_vo), '0 0 0 true true');
-  r := r || pg_temp.chk('A12', 'audits, VERIFICATION OFFICER: reads 1, changes 0, deletes 0, adds one in their own name (false = allowed), impersonating refused', pg_temp.audit_attack(v_vo, a, v_t, d, v_sa), '1 0 0 false true');
-  r := r || pg_temp.chk('A13', 'audits, SUPER ADMIN: the same', pg_temp.audit_attack(v_sa, a, v_t, d, v_vo), '1 0 0 false true');
+  r := r || pg_temp.chk('A12', 'audits, VERIFICATION OFFICER: reads 1, changes 0, deletes 0, adding by hand refused in any name (migration B)', pg_temp.audit_attack(v_vo, a, v_t, d, v_sa), '1 0 0 true true');
+  r := r || pg_temp.chk('A13', 'audits, SUPER ADMIN: the same', pg_temp.audit_attack(v_sa, a, v_t, d, v_vo), '1 0 0 true true');
   select decision::text into t from public.tutor_verification_audits where id = a;
   r := r || pg_temp.chk('A14', 'the old audit row is unchanged (under_review)', t, 'under_review');
   select count(*)::text into t from public.tutor_verification_audits where tutor_id = v_t;
-  r := r || pg_temp.chk('A15', 'audit rows for the tutor: the original and the two own-name additions (3), none in another name', t, '3');
+  r := r || pg_temp.chk('A15', 'audit rows for the tutor: only the original (1)', t, '1');
 
   r := r || pg_temp.chk('B1', 'the tutor still reads their own two documents (2) and a stranger reads none (0)',
     pg_temp.run_as(v_t, format('select count(*)::text from public.tutor_verification_documents where tutor_id = %L', v_t)) || ' ' ||
@@ -169,7 +170,7 @@ begin
   select coalesce(string_agg(tablename || ':' || policyname || ':' || cmd, ' | ' order by tablename, policyname), '(none)') into t from pg_policies
     where schemaname = 'public' and tablename in ('tutor_verification_documents', 'tutor_verification_audits') and policyname not like 'Tutors%' and policyname not like 'Founding%';
   r := r || pg_temp.chk('P1', 'the admin policies on the two tables (the tutors'' own and the founding gate are not listed)', t,
-    'tutor_verification_audits:Verification staff add audits:INSERT | tutor_verification_audits:Verification staff read audits:SELECT | ' ||
+    'tutor_verification_audits:Verification staff read audits:SELECT | ' ||
     'tutor_verification_documents:Verification staff read documents:SELECT | tutor_verification_documents:Verification staff review documents:UPDATE');
   select coalesce(string_agg(p2.proname, ',' order by p2.proname), '(none)') into t from pg_proc p2
     where p2.pronamespace = 'public'::regnamespace and p2.prokind = 'f' and not p2.prosecdef and p2.prorettype <> 'trigger'::regtype

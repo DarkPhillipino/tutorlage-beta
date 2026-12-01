@@ -15,6 +15,7 @@ const read = (f: string) => readFileSync(f, 'utf8');
   const off = read('supabase/migrations/20261202120000_module7_gate_off.sql');
   check('the database file keeps the switch off', /'module7_gate_on', 'false'::jsonb/.test(off));
   check('qualified credentials as the CEO listed them, and no student or higher certificate one', /'teaching_degree', 'teaching_degree_2y', 'teaching_degree_3y', 'teaching_degree_4y', 'sace_registered_teacher',\s+'sace_fet_subject_teacher', 'subject_leader', 'exam_marker', 'exam_moderator_examiner'\)\);/.test(read('supabase/migrations/20261202122000_module7_never_for_qualified.sql')));
+  check('the sign-up page asks too before showing the module', read('src/components/SafeguardingCard.tsx').includes('fetchModule7Offered(supabase)]') && read('src/components/SafeguardingCard.tsx').includes('offered ? modules.find'));
   if (failed) { console.log(`${failed} FAILED`); process.exit(1); }
   console.log('ALL PASS');
 })();

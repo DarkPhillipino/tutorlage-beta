@@ -8,6 +8,7 @@ import { COPY } from '../lib/accountRules';
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../lib/authHelpers';
 import { apiUrl } from '../lib/api';
 import { ONE_STEP_COPY, createAccountByLink, type LinkDetails } from '../lib/signupByLink';
+import { useShownError } from '../lib/useShownError';
 
 // THE ONE-STEP TUTOR SIGN-UP (job T, 18 Nov 2026): shown by src/pages/CreateAccount.tsx ONLY when the Worker says this personal link can make the account already confirmed (the database
 // switch signup_link_confirms is on and the link is good; see src/lib/signupByLink.ts). The person sees the details from the list, answers "Is this the right email?", chooses a password and
@@ -35,7 +36,7 @@ export function LinkSignupForm({ details, token, versions, onUseFullForm }: Prop
   const [confirmPassword, setConfirmPassword] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, errorRef] = useShownError();
   const [madeButNotSignedIn, setMadeButNotSignedIn] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -88,7 +89,7 @@ export function LinkSignupForm({ details, token, versions, onUseFullForm }: Prop
       <p data-prefilled="true" role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs font-semibold text-emerald-900 leading-relaxed">{ONE_STEP_COPY.notice}</p>
 
       {error && (
-        <div role="alert" className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
+        <div ref={errorRef} role="alert" tabIndex={-1} className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>

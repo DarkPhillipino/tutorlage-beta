@@ -25,7 +25,12 @@ begin
                 jsonb_build_object('role', 'tutor', 'first_name', 'Zztsl', 'surname', 'Test'), '{}');
         foreach c in array p_codes loop
           d := gen_random_uuid();
-          insert into public.tutor_verification_documents (id, tutor_id, document_type, document_url, status) values (d, t, 'teaching_qualification', 'fixture/' || t || '/' || c, 'verified');
+          insert into public.tutor_verification_documents (id, tutor_id, document_type, document_url, status)
+          values (d, t, case when c like 'sace%' then 'sace_certificate' else 'teaching_qualification' end::public.doc_type, 'fixture/' || t || '/' || c, 'verified');
+          -- sign-up stage 1: a level for years of experience (and the FET one) also needs the accepted employer's letter
+          if c in ('sace_fet_subject_teacher', 'teaching_degree_2y', 'teaching_degree_3y', 'teaching_degree_4y') then
+            insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (t, 'proof_of_experience', 'fixture/' || t || '/' || c || '-letter', 'verified');
+          end if;
           insert into public.tutor_credentials (tutor_id, credential_code, document_id, status, obtained_on, verified_at) values (t, c, d, 'verified', current_date, now());
         end loop;
         perform public.refresh_credential_floor(t);

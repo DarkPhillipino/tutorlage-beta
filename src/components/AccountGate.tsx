@@ -11,6 +11,7 @@ import {
 } from '../lib/queries';
 import { ADULT_AGE, COPY, ageFromIsoDate, isPlausibleDateOfBirth } from '../lib/accountRules';
 import { getErrorMessage } from '../lib/errors';
+import { useShownError } from '../lib/useShownError';
 
 // Sits between sign-in and the app (7k/7l). Before anyone can use Tutorlage it
 // makes sure we have (1) their date of birth — tutors must be 18+, and a learner
@@ -53,7 +54,7 @@ export const AccountGate: React.FC<{ children: React.ReactNode; frame?: (content
   const [surname, setSurname] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError, formErrorRef] = useShownError();
 
   const load = useCallback(() => {
     if (!user) return;
@@ -189,7 +190,7 @@ export const AccountGate: React.FC<{ children: React.ReactNode; frame?: (content
       </p>
 
       {formError && (
-        <div className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
+        <div ref={formErrorRef} role="alert" tabIndex={-1} className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{formError}</span>
         </div>

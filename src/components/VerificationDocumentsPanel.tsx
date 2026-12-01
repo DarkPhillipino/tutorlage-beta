@@ -2,9 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FileCheck2, Upload, Loader2, AlertCircle, Link2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { getErrorMessage } from '../lib/errors';
-import { POLICE_MAX_AGE_MONTHS, addMonthsIso, formatIsoLong, linkProblem, normaliseLink, policeCertificateProblem, todayIsoSAST } from '../lib/tutorOnboarding';
+import { POLICE_MAX_AGE_MONTHS, addMonthsIso, fileProblem, formatIsoLong, linkProblem, normaliseLink, policeCertificateProblem, todayIsoSAST } from '../lib/tutorOnboarding';
 import { addLinkDocument, isLinkUrl } from '../lib/tutorOnboardingData';
 import { FoundingDocumentsGate } from './FoundingGate';
+import { prepareFileForUpload } from '../lib/imageShrink';
+import { useShownError } from '../lib/useShownError';
+import { PhotoPreview } from './PhotoPreview';
+import { judgePhoto, measurePhoto } from '../lib/captureCheck';
 
 // Backlog 7h: tutors upload the documents Tutorlage checks before verifying
 // them — identity, screening clearances (the CEO's 2026-09-30 decision:
@@ -37,8 +41,6 @@ const STATUS_LABELS: Record<string, string> = {
   verified: 'Approved',
   rejected: 'Not accepted',
 };
-const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 interface UploadedDocument {
   id: string;
@@ -67,9 +69,11 @@ const DocumentsPanelBody: React.FC<{ tutorId: string; verified: boolean }> = ({ 
   const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0].value);
   const [isUploading, setIsUploading] = useState(false);
   const [linkText, setLinkText] = useState('');
+  // A photo the tutor is looking at before it is sent, with the kind chosen when it was picked.
+  const [preview, setPreview] = useState<{ file: File; type: string; warnings: string[] } | null>(null);
   // Police clearance only: the date on the certificate is asked for here too (while registering it must be from the last 10 months).
   const [issuedOn, setIssuedOn] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, errorRef] = useShownError();
   const [reloadCount, setReloadCount] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -100,16 +104,8 @@ const DocumentsPanelBody: React.FC<{ tutorId: string; verified: boolean }> = ({ 
       });
   }, [tutorId, reloadCount]);
 
-  const handleUpload = async (file: File) => {
+  const handleUpload = async (chosen: File) => {
     setError(null);
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setError('Upload a PDF, JPG or PNG file.');
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError('That file is over 5 MB — try a smaller scan or photo.');
-      return;
-    }
     const isPolice = documentType === 'police_clearance';
     if (isPolice) {
       const dateProblem = policeCertificateProblem(issuedOn, todayIsoSAST(), !verified);
@@ -119,30 +115,66 @@ const DocumentsPanelBody: React.FC<{ tutorId: string; verified: boolean }> = ({ 
       }
     }
     setIsUploading(true);
+    setPreview(null);
     try {
-      const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
-      const path = `${tutorId}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage
-        .from('tutor-documents')
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (uploadError) throw uploadError;
-
-      // document_url holds the private storage path, not a public URL.
-      const { error: insertError } = await supabase
-        .from('tutor_verification_documents')
-        .insert({ tutor_id: tutorId, document_type: documentType, document_url: path, ...(isPolice ? { issued_on: issuedOn } : {}) });
-      if (insertError) {
-        await supabase.storage.from('tutor-documents').remove([path]);
-        throw insertError;
+      // A phone photo is drawn again and made smaller before it leaves the phone, as on the sign-up page.
+      const file = await prepareFileForUpload(chosen, { reencode: true });
+      const problem = fileProblem(file);
+      if (problem) throw new Error(problem);
+      const facts = file.type.startsWith('image/') ? await measurePhoto(file) : null;
+      if (facts) {
+        const judged = judgePhoto(facts);
+        if (judged.stop) throw new Error(judged.stop);
+        setPreview({ file, type: documentType, warnings: judged.warnings });
+        return;
       }
-      if (isPolice) setIssuedOn('');
-      setReloadCount((c) => c + 1);
+      await send(file, documentType);
     } catch (e) {
       setError(getErrorMessage(e, 'Upload failed — try again.'));
     } finally {
       setIsUploading(false);
       if (fileInput.current) fileInput.current.value = '';
     }
+  };
+
+  const sendPreview = async () => {
+    if (!preview) return;
+    const dateProblem = preview.type === 'police_clearance' ? policeCertificateProblem(issuedOn, todayIsoSAST(), !verified) : null;
+    if (dateProblem) {
+      setError(dateProblem);
+      return;
+    }
+    setError(null);
+    setIsUploading(true);
+    try {
+      await send(preview.file, preview.type);
+    } catch (e) {
+      setError(getErrorMessage(e, 'Upload failed — try again.'));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const send = async (file: File, kind: string) => {
+    const police = kind === 'police_clearance';
+    const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${tutorId}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from('tutor-documents')
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+
+    // document_url holds the private storage path, not a public URL.
+    const { error: insertError } = await supabase
+      .from('tutor_verification_documents')
+      .insert({ tutor_id: tutorId, document_type: kind, document_url: path, ...(police ? { issued_on: issuedOn } : {}) });
+    if (insertError) {
+      await supabase.storage.from('tutor-documents').remove([path]);
+      throw insertError;
+    }
+    if (police) setIssuedOn('');
+    setPreview(null);
+    setReloadCount((c) => c + 1);
   };
 
   const handleAddLink = async () => {
@@ -218,7 +250,7 @@ const DocumentsPanelBody: React.FC<{ tutorId: string; verified: boolean }> = ({ 
           <input
             ref={fileInput}
             type="file"
-            accept="application/pdf,image/jpeg,image/png"
+            accept="application/pdf,image/*"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -291,8 +323,10 @@ const DocumentsPanelBody: React.FC<{ tutorId: string; verified: boolean }> = ({ 
           </div>
         )}
 
+        {preview && <PhotoPreview file={preview.file} warnings={preview.warnings} busy={isUploading} onSend={sendPreview} onAgain={() => setPreview(null)} />}
+
         {error && (
-          <div className="flex items-center gap-1.5 text-[11px] text-rose-600 font-semibold">
+          <div ref={errorRef} role="alert" tabIndex={-1} className="flex items-center gap-1.5 text-[11px] text-rose-600 font-semibold">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{error}</span>
           </div>

@@ -139,10 +139,10 @@ begin
   r := r || pg_temp.chk('A4', 'a LEARNER: the same', pg_temp.profile_attack(v_l, v_t), '0 0 0 0 0 0');
   select onboarding_status::text || ' ' || tier_frozen::text into t from public.tutor_profiles where id = v_t;
   r := r || pg_temp.chk('A5', 'the tutor is unchanged after those attempts (still pending_academic, not frozen)', t, 'pending_academic false');
-  r := r || pg_temp.chk('A6', 'VERIFICATION OFFICER: reject 1, suspend 1, the four figure changes HELD (H)', pg_temp.profile_attack(v_vo, v_t), '1 1 H H H H');
-  r := r || pg_temp.chk('A7', 'SUPER ADMIN: the same', pg_temp.profile_attack(v_sa, v_t), '1 1 H H H H');
+  r := r || pg_temp.chk('A6', 'VERIFICATION OFFICER: a direct reject refused (migration B), suspend 1, the four figure changes HELD (H)', pg_temp.profile_attack(v_vo, v_t), 'ERR: Approval is decided with Approve or Reject on the tutor''s page; it cannot be edited directly' || ' 1 H H H H');
+  r := r || pg_temp.chk('A7', 'SUPER ADMIN: the same', pg_temp.profile_attack(v_sa, v_t), 'ERR: Approval is decided with Approve or Reject on the tutor''s page; it cannot be edited directly' || ' 1 H H H H');
   select onboarding_status::text || ' ' || tier_frozen::text || ' ' || total_completed_hours::text into t from public.tutor_profiles where id = v_t;
-  r := r || pg_temp.chk('A8', 'the five admin-app columns moved (rejected, frozen) and the hours are still the server''s 5 (the figure changes did not happen)', regexp_replace(t, '5(\.0+)?$', '5'), 'rejected true 5');
+  r := r || pg_temp.chk('A8', 'the freeze happened, the approval status did not move and the hours are still the server''s 5', regexp_replace(t, '5(\.0+)?$', '5'), 'pending_academic true 5');
 
   r := r || pg_temp.chk('B1', 'the tutor still edits their own headline (1 row)',
     pg_temp.run_as(v_t, format($q$with u as (update public.tutor_profiles set headline = 'hello' where id = %L returning 1) select count(*)::text from u$q$, v_t)), '1');
