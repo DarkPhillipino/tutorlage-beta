@@ -207,6 +207,8 @@ begin
     pg_temp.run_as(a_spt, format('select public.admin_create_tutor_code(%L, null)::text', v_n)) || ' / ' || pg_temp.run_as(v_o, format('select public.admin_create_tutor_code(%L, null)::text', v_n)) || ' / '
     || pg_temp.run_as(a_spt, 'select public.admin_make_missing_tutor_codes()::text') || ' / ' || (position('permission denied' in pg_temp.run_as(null, 'select public.admin_list_promo_codes()::text')) > 0)::text,
     'ERR: Finance admins only / ERR: Finance admins only / ERR: Finance admins only / true');
+  -- PM line 130: the catch-up refuses while automatic codes are off (code_fees_followups F1), so they are on for this one
+  perform pg_temp.setting('tutor_personal_codes_auto', 'true');
   t := pg_temp.run_as(a_fin, 'select public.admin_make_missing_tutor_codes()::text');
   j := case when t like 'ERR:%' then '{}'::jsonb else t::jsonb end;
   r := r || pg_temp.chk('T10', 'the catch-up gives the tutor without a code one (from the first name) and leaves no verified tutor without a code',

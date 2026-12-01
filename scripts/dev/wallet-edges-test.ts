@@ -15,7 +15,7 @@ import { CLOSE_COPY, GENERIC_KEPT_LINE, parseClosurePreview, parseClosureWallet,
 import { CloseAccountView, CloseAccountViewProps } from '../../src/components/CloseAccountView';
 import {
   LEDGER_KIND_LABELS, addTopupByHand, canRefundSession, checkHandTopup, checkRefund, checkReturn, closedToListRow, closedWalletSentence, fetchClosedAccountWallets, fetchTopupQueue,
-  fetchWalletDetail, fetchWalletSessions, handTopupConfirmText, ledgerKindLabel, openTutorBankDetails, refreshWalletRow, refundConfirmText, refundResultSentence, refundSessionLine,
+  canReturnFee, checkFeeReturn, feeReturnConfirmText, fetchCodeFeeTotals, ourIncomeRand, returnCodeFee, fetchWalletDetail, fetchWalletSessions, handTopupConfirmText, ledgerKindLabel, openTutorBankDetails, refreshWalletRow, refundConfirmText, refundResultSentence, refundSessionLine,
   refundToWallet, refundableRand, returnConfirmText, returnWalletMoney, type ClosedWalletRow, type WalletAdminClient, type WalletListRow, type WalletSession,
 } from '../../admin/src/lib/walletAdmin';
 import { WalletBalancesBody } from '../../admin/src/components/WalletBalancesBody';
@@ -68,6 +68,7 @@ function fake(opts: { rpc?: (fn: string, args: Record<string, unknown>) => { dat
   return { client, calls, queries };
 }
 
+let sess0: WalletSession;
 async function main() {
   // ================================================================ 1. the Worker removes proof files
   {
@@ -178,6 +179,7 @@ async function main() {
       { session_id: 's-3', scheduled_start: '2026-11-02T08:00:00Z', status: 'completed', price_rand: 100, refunded_rand: 100, tutor_id: 't-1', tutor_share_rand: 70, tutor_credited: true, tutor_reduced_rand: 70 },
     ], error: null }), tables: { profiles: PEOPLE } });
     const sess = await fetchWalletSessions(sessionsWorld.client, 'p-1');
+    sess0 = sess[0];
     check('the sessions a wallet paid for are read through admin_wallet_sessions, with the tutor\'s name',
       sessionsWorld.calls[0].fn === 'admin_wallet_sessions' && sessionsWorld.calls[0].args.p_profile === 'p-1' && sess.length === 3 && sess[0].tutorName === 'Thandi Tutor' && sess[0].priceRand === 200 && sess[0].tutorReducedRand === 56, JSON.stringify(sess[0]));
     check('only a finished session with something left can be refunded; a booked one and a fully refunded one cannot', canRefundSession(sess[0]) && !canRefundSession(sess[1]) && !canRefundSession(sess[2]) && refundableRand(sess[0]) === 120 && refundableRand(sess[2]) === 0);
@@ -213,8 +215,8 @@ async function main() {
   {
     const row: WalletListRow = { profileId: 'p-1', name: 'Lee', role: 'student', availableRand: 100, heldRand: 0, hasWallet: true };
     const sessions: WalletSession[] = [
-      { sessionId: 's-1', scheduledStart: '2026-11-04T08:00:00Z', status: 'completed', priceRand: 200, refundedRand: 80, tutorId: 't-1', tutorName: 'Thandi', tutorShareRand: 140, tutorCredited: true, tutorReducedRand: 56 },
-      { sessionId: 's-2', scheduledStart: '2026-11-20T08:00:00Z', status: 'scheduled', priceRand: 100, refundedRand: 0, tutorId: 't-1', tutorName: 'Thandi', tutorShareRand: 0, tutorCredited: false, tutorReducedRand: 0 },
+      { sessionId: 's-1', scheduledStart: '2026-11-04T08:00:00Z', status: 'completed', priceRand: 200, refundedRand: 80, tutorId: 't-1', tutorName: 'Thandi', tutorShareRand: 140, tutorCredited: true, tutorReducedRand: 56, codeDiscountRand: 0, tutorFeeRand: 0, tutorFeeReturnedRand: 0 },
+      { sessionId: 's-2', scheduledStart: '2026-11-20T08:00:00Z', status: 'scheduled', priceRand: 100, refundedRand: 0, tutorId: 't-1', tutorName: 'Thandi', tutorShareRand: 0, tutorCredited: false, tutorReducedRand: 0, codeDiscountRand: 0, tutorFeeRand: 0, tutorFeeReturnedRand: 0 },
     ];
     const closedRows: ClosedWalletRow[] = [{ profileId: 'c-1', role: 'student', name: 'Former learner', availableRand: 500, heldRand: 0, openPayoutRand: 0, unconfirmedRand: 0, closureId: 'z', closureStatus: 'db_deleted', closedAt: '2026-10-01T08:00:00Z', topupReferences: ['TL-ABCDEF'], hasBankDetails: false }];
     const sec = words(renderAdmin(AdminReact.createElement(WalletSessionsSection, { row, sessions, onRefund: async () => ({ ok: true as const, message: '' }) })));
@@ -240,14 +242,53 @@ async function main() {
     check('for a tutor the return form offers "Show their bank details" (each opening is recorded); for a learner it does not', /Show their bank details/.test(tutorCard) && /Each opening is recorded/.test(tutorCard) && !/Show their bank details/.test(full));
     const forms = code('admin/src/components/WalletEdgeForms.tsx');
     check('each form keeps ONE one-time key per attempt (a ref) and only makes a new one after success',
-      (forms.match(/const key = useRef<string>\(newAdjustKey\(\)\)/g) ?? []).length === 3 && (forms.match(/key\.current = newAdjustKey\(\)/g) ?? []).length === 3
+      (forms.match(/const key = useRef<string>\(newAdjustKey\(\)\)/g) ?? []).length === 4 && (forms.match(/key\.current = newAdjustKey\(\)/g) ?? []).length === 4
       && forms.indexOf('key.current = newAdjustKey()') > forms.indexOf('if (result.ok === false) return setError(result.error)'));
-    check('every money click asks first (a confirm box) and the confirm checks the input again before it calls', (forms.match(/<ConfirmBox/g) ?? []).length === 3 && (forms.match(/const c = check(Refund|Return|HandTopup)\(/g) ?? []).length === 6);
+    check('every money click asks first (a confirm box) and the confirm checks the input again before it calls', (forms.match(/<ConfirmBox/g) ?? []).length === 4 && (forms.match(/const c = check(Refund|Return|HandTopup|FeeReturn)\(/g) ?? []).length === 8);
     const tabs = code('admin/src/components/WalletTabs.tsx');
     check('the Wallets tab wires the six new calls, loads the closed list, and keeps the card on screen while it reloads (the sentence stays)',
       ['refundToWallet', 'returnWalletMoney', 'addTopupByHand', 'openTutorBankDetails', 'fetchClosedAccountWallets', 'refreshWalletRow'].every((f) => tabs.includes(`${f}(`)) && /detail: cur\.detail/.test(tabs));
     check('the two new audit actions have a plain label in the Audit Log', /wallet_refunded_to_learner: 'Session refunded into a wallet'/.test(read('admin/src/pages/AuditLog.tsx')) && /wallet_money_returned: 'Wallet money returned by hand'/.test(read('admin/src/pages/AuditLog.tsx')));
     check('an account closure waiting for money is flagged on the closures screen with where to go', /Money still owed: payout details kept \(Payments, Wallets, Closed accounts with money\)/.test(read('admin/src/components/AccountClosuresBody.tsx')));
+  }
+
+  // ================================================================ 4b. tutors' own discount codes: our fees (PM line 130)
+  {
+    const PEOPLE = { data: [{ id: 't-1', full_name: 'Thandi Tutor', role: 'tutor' }], error: null };
+    const world = fake({ rpc: (fn) => ({ error: null, data: fn === 'admin_wallet_sessions' ? [
+      { session_id: 'f-1', scheduled_start: '2026-12-07T08:00:00Z', status: 'completed', price_rand: 28, refunded_rand: 14, tutor_id: 't-1', tutor_share_rand: 0, tutor_credited: false, tutor_reduced_rand: 0, code_discount_rand: 252, tutor_fee_rand: 42, tutor_fee_returned_rand: 21 },
+      { session_id: 'f-2', scheduled_start: '2026-12-08T08:00:00Z', status: 'completed', price_rand: 0, refunded_rand: 0, tutor_id: 't-1', tutor_share_rand: 0, tutor_credited: false, tutor_reduced_rand: 0, code_discount_rand: 280, tutor_fee_rand: 70, tutor_fee_returned_rand: 0 },
+      { session_id: 'f-3', scheduled_start: '2026-12-09T08:00:00Z', status: 'completed', price_rand: 140, refunded_rand: 140, tutor_id: 't-1', tutor_share_rand: 70, tutor_credited: true, tutor_reduced_rand: 0, code_discount_rand: 140, tutor_fee_rand: 0, tutor_fee_returned_rand: 0 },
+    ] : fn === 'admin_code_fee_totals' ? { held_rand: 70, held_lessons: 1, taken_rand: 91, taken_lessons: 2, returned_rand: 21 } : fn === 'admin_return_code_fee' ? { already: false, returned_rand: 70 } : { refunded_rand: 14, refunded_total_rand: 28, price_rand: 28, tutor_credited: false, tutor_reduced_rand: 0, tutor_shortfall_rand: 0, tutor_fee_returned_rand: 21 } }), tables: { profiles: PEOPLE } });
+    const fees = await fetchWalletSessions(world.client, 'p-1');
+    check('a lesson with the tutor\'s own code says what the code took off, our fee, what went back and our income',
+      /paid R28 · R14 already refunded · tutor was not credited · tutor's own code took R252 off · our fee from the tutor R42, R21 returned · our income R35$/.test(refundSessionLine(fees[0])) && ourIncomeRand(fees[0]) === 35, refundSessionLine(fees[0]));
+    check('income = paid by the family, less the tutor\'s share, plus the fee; a refund the tutor kept their share of shows as a loss', ourIncomeRand(fees[1]) === 70 && ourIncomeRand(fees[2]) === -70 && /our income -R70$/.test(refundSessionLine(fees[2])), refundSessionLine(fees[2]));
+    check('lessons without a code read exactly as before', !/code|income|fee/.test(refundSessionLine(sess0)));
+    check('our fee can be returned on its own only for a finished lesson the family paid nothing for, with some fee left',
+      canReturnFee(fees[1]) && !canReturnFee(fees[0]) && !canReturnFee(fees[2]) && !canReturnFee({ ...fees[1], status: 'scheduled' }) && !canReturnFee({ ...fees[1], tutorFeeReturnedRand: 70 }));
+    check('the reason is needed (5 to 400 characters) and the question names the tutor and the amount', checkFeeReturn('no').ok === false && checkFeeReturn('x'.repeat(401)).ok === false && checkFeeReturn('  not their fault ').ok === true && /Give Thandi our R70 fee for this lesson back\?/.test(feeReturnConfirmText('Thandi', 70)));
+    const returned = await returnCodeFee(world.client, 'f-2', 'not their fault', 'k-9');
+    check('returning it calls admin_return_code_fee with the one-time key', returned.returnedRand === 70 && JSON.stringify(world.calls.find((c) => c.fn === 'admin_return_code_fee')) === JSON.stringify({ fn: 'admin_return_code_fee', args: { p_session: 'f-2', p_comment: 'not their fault', p_key: 'k-9' } }));
+    const refunded = await refundToWallet(world.client, 'f-1', 14, 'the lesson was short', false, 'k-8');
+    check('a refund says how much of our fee went back to the tutor, who had no share of such a lesson', refunded.tutorFeeReturnedRand === 21 && /had no share of this lesson, so nothing was taken/.test(refundResultSentence(refunded, 'Thandi')) && /R21 of our fee on this discounted lesson went back to Thandi\.$/.test(refundResultSentence(refunded, 'Thandi'))
+      && !/our fee/.test(refundResultSentence({ ...refunded, tutorFeeReturnedRand: 0 }, 'Thandi')));
+    const totals = await fetchCodeFeeTotals(world.client);
+    check('the fee totals are read through admin_code_fee_totals', totals?.state === 'ok' && totals.totals.takenRand === 91 && totals.totals.heldRand === 70 && totals.totals.returnedRand === 21);
+    check('a database without the figure draws nothing; another failure says so', (await fetchCodeFeeTotals(fake({ rpc: () => ({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }) }).client)) === null
+      && (await fetchCodeFeeTotals(fake({ throwAll: true }).client))?.state === 'error');
+    const row: WalletListRow = { profileId: 'p-1', name: 'Lee', role: 'student', availableRand: 100, heldRand: 0, hasWallet: true };
+    const act = async () => ({ ok: true as const, message: 'done' });
+    const section = words(renderAdmin(AdminReact.createElement(WalletSessionsSection, { row, sessions: fees, onRefund: act, onReturnFee: act })));
+    check('the list offers "Return our fee" only on the lesson paid nothing for, says nothing was paid, and explains the refund',
+      (section.match(/Return our fee…/g) ?? []).length === 1 && /Nothing paid by the family/.test(section) && (section.match(/Refund…/g) ?? []).length === 1 && /A refund gives the same share of that fee back to the tutor by itself/.test(section), section);
+    const props = { totals: { state: 'not_available' as const, note: 'x' }, list: { state: 'ok' as const, wallets: [row] }, term: '', onTerm: () => undefined, onSearch: () => undefined, selected: null, onSelect: () => undefined,
+      check: { state: 'idle' as const }, onRunCheck: () => undefined, canAdjust: false, onAdjust: async () => null, onRetry: () => undefined };
+    const shown = words(renderAdmin(AdminReact.createElement(WalletBalancesBody, { ...props, codeFees: totals })));
+    check('the Wallets tab shows the fees taken, on hold and returned, and how income is worked out', /Our fees on tutors' own discount codes/.test(shown) && /R91/.test(shown) && /R70/.test(shown) && /R21/.test(shown) && /what the family paid, less the tutor's share, plus this fee/.test(shown), shown);
+    check('without the figure the tab is as before', !/discount codes/.test(words(renderAdmin(AdminReact.createElement(WalletBalancesBody, props)))));
+    const tabsSource = code('admin/src/components/WalletTabs.tsx');
+    check('the tab loads the figure and wires the return', tabsSource.includes('fetchCodeFeeTotals(client).then(setCodeFees)') && tabsSource.includes('codeFees={codeFees}') && tabsSource.includes('returnCodeFee(client, session.sessionId, reason, key)'));
   }
 
   // ================================================================ 5. no key-shaped text, nothing private in the new files
