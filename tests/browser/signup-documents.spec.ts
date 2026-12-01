@@ -185,7 +185,7 @@ test('a tutor who agreed to the earlier wording: no software check on a photo, a
   expect(state.uploads.length).toBe(1);
   expect(state.agreed).toEqual([]);
   expect(blocking(await audit(page, 'signup-documents-earlier-consent'))).toEqual([]);
-  await box.check();
+  await box.click();  // it ticks once the agreement is saved
   await expect(page.locator('[data-earlier-consent]')).toHaveCount(0);
   await expect(box).toBeChecked();
   expect(state.agreed).toEqual(['2026-11-30']);

@@ -74,6 +74,7 @@ begin
     r := r || pg_temp.chk('B8', 'a support agent is refused', pg_temp.run_as(v_sup, format($q$select public.admin_set_date_of_birth_from_id(%L, %L, %L::date)::text$q$, t1, id1, '1990-05-17')), 'ERR: Only a verification officer or a super admin can record a date of birth');
     r := r || pg_temp.chk('B9', 'a tutor is refused', pg_temp.run_as(t2, format($q$select public.admin_check_id_number(%L)::text$q$, id1)), 'ERR: Admins only');
     r := r || pg_temp.chk('B10', 'a signed-out caller is refused', pg_temp.run_as(null, format($q$select public.admin_check_id_number(%L)::text$q$, id1)), 'ERR: permission denied for function admin_check_id_number');
+    insert into public.tutor_onboarding (tutor_id, track, consented_at, consent_version) values (t2, 'beginner', now(), '2026-11-30') on conflict (tutor_id) do update set consented_at = now(), consent_version = '2026-11-30';  -- a tutor whose software checks run
     r := r || pg_temp.chk('B11', 'the officer no longer types a tutor''s date (sign-up stage 1)', pg_temp.run_as(v_off, format($q$select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, 'done')$q$, t2, '1985-02-03')), 'ERR: A tutor''s date of birth is recorded from the ID number. For a passport, ask a super admin.');
     update admin_profiles set admin_role = 'super_admin' where id = v_sup;
     r := r || pg_temp.chk('B11b', 'a super admin types it (a passport)', pg_temp.run_as(v_sup, format($q$select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, 'done')$q$, t2, '1985-02-03')), '');

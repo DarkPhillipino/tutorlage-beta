@@ -13,6 +13,7 @@ begin
     (v_tutor, z,'authenticated','authenticated','t.t.'||v_tutor||'@example.invalid', jsonb_build_object('role','tutor'), '{}'),
     (v_officer, z,'authenticated','authenticated','t.o.'||v_officer||'@example.invalid', '{}'::jsonb, '{}');
   insert into admin_profiles (id, first_name, surname, email, phone_number, admin_role) values (v_admin, 'T', 'Admin', 'x@example.invalid', '', 'super_admin'), (v_officer, 'O', 'Officer', 'o@example.invalid', '', 'verification_officer');   -- sign-up stage 1: only a super admin types a tutor's date of birth
+  insert into public.tutor_onboarding (tutor_id, track, consented_at, consent_version) values (v_tutor, 'beginner', now(), '2026-11-30') on conflict (tutor_id) do update set consented_at = now(), consent_version = '2026-11-30';  -- a tutor whose software checks run
   perform set_config('request.jwt.claims', json_build_object('sub', v_officer, 'role','authenticated')::text, true);
   set local role authenticated;
   begin
