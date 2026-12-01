@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { fetchPriceOptions, parsePriceOptions, saveMyPrice, splitOf, type PriceOptions } from '../../src/lib/priceSlider';
+import { fetchPriceOptions, fetchPriceState, parsePriceOptions, parsePriceState, saveMyPrice, splitOf, type PriceOptions } from '../../src/lib/priceSlider';
 import { PriceSliderView } from '../../src/components/PriceSliderView';
+import { PriceTermsView } from '../../src/components/PriceTermsView';
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -46,7 +47,21 @@ async function main() {
   check('after a change the screen says the day it can be changed again and nothing can be moved', held.changeFrom === '2026-12-31' && /You can change it again from Thu 31 Dec/.test(heldHtml) && (heldHtml.match(/disabled=""/g) ?? []).length === 5, heldHtml);
   check('before a change it says the limit; an older database says nothing', /once in 30 days/.test(html({ ...held, changeFrom: null }, 255)) && !/once in/.test(shown) && o.changeDays === 0 && o.changeFrom === null);
   check('the limit file sets 30 days', /'tutor_price_change_days', '30'/.test(read('supabase/migrations/20261214100000_price_change_limit.sql')));
-  check('nothing on a booking or payment screen speaks of our commission or of Terms', !/commission|Terms/i.test(read('src/components/PriceSliderCard.tsx')));
+  // F3 (the Terms a tutor accepts before setting a price): the accept line is on the Teaching page only, never on a booking or payment screen
+  check('the slider card itself speaks of no commission; the accept line is in its own view', !/commission/i.test(read('src/components/PriceSliderCard.tsx')) && /PriceTermsView/.test(read('src/components/PriceSliderCard.tsx')));
+  const importers = ['src/components/PricesPage.tsx', 'src/components/RequestPriceBox.tsx', 'src/components/TeachingPage.tsx', 'src/components/LessonReceipts.tsx', 'src/components/UpcomingSessionsPanel.tsx']
+    .filter((p) => /PriceTermsView|PRICE_TERMS_COPY|needs_terms|acceptCurrentPolicies/.test(read(p)));
+  check('no booking, request or payment screen carries the accept line', importers.length === 0, importers.join(', '));
+  check('only the slider card asks the database for the line', /PriceTermsView/.test(read('src/components/PriceSliderCard.tsx')) && /<PriceSliderCard \/>/.test(read('src/components/TeachingPage.tsx')));
+  const needs = parsePriceState({ open: false, needs_terms: true });
+  check('closed with the Terms to accept: the line shows; closed otherwise, an older database, an open slider or nothing: it does not', needs.options === null && needs.needsTerms === true
+    && !parsePriceState({ open: false, needs_terms: false }).needsTerms && !parsePriceState({ open: false }).needsTerms && !parsePriceState(null).needsTerms && !parsePriceState(raw).needsTerms && parsePriceState(raw).options !== null);
+  const asked: string[] = [];
+  const stateDb = (data: unknown, error: unknown = null) => ({ rpc: async (fn: string) => { asked.push(fn); return { data, error }; } }) as unknown as Parameters<typeof fetchPriceState>[0];
+  check('an error or an older database shows no line', (await fetchPriceState(stateDb(null, { code: 'PGRST202' }))).needsTerms === false && (await fetchPriceState(stateDb({ open: false, needs_terms: true }))).needsTerms === true && asked.every((a) => a === 'my_price_options'));
+  const line = renderToStaticMarkup(React.createElement(PriceTermsView, { busy: false, note: null, termsHref: '/terms', privacyHref: '/privacy', onAccept: () => undefined }));
+  check('the accept line has the two links and one button, with no price figure and no talk of a booking', /\/terms/.test(line) && /\/privacy/.test(line) && (line.match(/<button/g) ?? []).length === 1 && /I accept the new Terms and Privacy Policy/.test(line) && !/R\d/.test(line) && !/book/i.test(line), line);
+  check('the Terms version setting starts empty and is asked by the price switches', /'tutor_price_since_terms_version', '""'/.test(read('supabase/migrations/20261217100000_tutor_price_terms.sql')) && /tutor_price_terms_ok\(c\.tutor_id\)/.test(read('supabase/migrations/20261217100000_tutor_price_terms.sql')));
 
   if (failed > 0) { console.log(`${failed} FAILED`); process.exit(1); }
   console.log('all ok');

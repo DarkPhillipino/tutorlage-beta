@@ -12,15 +12,21 @@ const json = (body: unknown, status = 200) => ({ status, contentType: 'applicati
 const ME = '00000000-0000-4000-8000-000000000001';
 const points = [[50, 15], [80, 22.4], [110, 28.6], [150, 36], [180, 40.5], [230, 47.725], [280, 53.2]].map(([price, rand]) => ({ price, rand }));
 
-async function tutorWorld(page: Page, open: boolean, refuse = false, limit: { change_days?: number; change_from?: string | null } = {}) {
-  const w: { chosen: number | null; saves: unknown[] } = { chosen: null, saves: [] };
-  const options = () => (open ? { open: true, level: '2C', min: 50, max: 280, chosen: w.chosen, points, ...limit } : { open: false });
+async function tutorWorld(page: Page, open: boolean, refuse = false, limit: { change_days?: number; change_from?: string | null } = {}, needsTerms = false) {
+  // needsTerms: the database says the tutor must first accept the Terms that carry own prices (F3); accepting opens the slider
+  const w: { chosen: number | null; saves: unknown[]; terms: boolean; accepts: number } = { chosen: null, saves: [], terms: needsTerms, accepts: 0 };
+  const options = () => (w.terms ? { open: false, needs_terms: true } : open ? { open: true, level: '2C', min: 50, max: 280, chosen: w.chosen, points, ...limit } : { open: false });
   await signInFake(page);
   await page.route(/\.supabase\.co\//, async (route: Route) => {
     const req = route.request(); const url = req.url();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const rpc = /\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(url)?.[1];
     if (rpc === 'my_price_options') return route.fulfill(json(options()));
+    if (rpc === 'accept_current_policies') {
+      w.accepts += 1;
+      w.terms = false;
+      return route.fulfill(json(null));
+    }
     if (rpc === 'set_my_price') {
       const body = req.postDataJSON() as { p_price: number | null };
       w.saves.push(body);
@@ -102,4 +108,34 @@ test('after a change within 30 days: the date is said and nothing can be moved',
   await card.screenshot({ path: 'test-results/line-128/price-slider-held.png' });
   expect(w.saves).toEqual([]);
   expect(problems.pageErrors).toEqual([]);
+});
+
+test('Terms not yet accepted: one accept line where the slider would be, then the slider (F3)', async ({ page, problems }) => {
+  const w = await tutorWorld(page, true, false, {}, true);
+  await page.goto('/teaching');
+  const line = page.locator('[data-price-terms]');
+  await expect(line).toContainText('Set your own price', { timeout: 15_000 });
+  await expect(line).toContainText('accept our updated Terms of Service and Privacy Policy');
+  await expect(page.locator('[data-price-slider]')).toHaveCount(0);
+  await expect(line.getByRole('link', { name: 'Read the Terms of Service' })).toHaveAttribute('href', /\/terms$/);
+  await expect(line.getByRole('link', { name: 'Read the Privacy Policy' })).toHaveAttribute('href', /\/privacy$/);
+  await line.scrollIntoViewIfNeeded();
+  expect(blocking(await audit(page, 'price-terms')), 'no overflow, no small target, no axe violation').toEqual([]);
+  await line.screenshot({ path: 'test-results/line-128/price-terms.png' });
+  await line.getByRole('button', { name: 'I accept the new Terms and Privacy Policy' }).click();
+  await expect(page.locator('[data-price-slider]')).toContainText('Families pay R280 an hour', { timeout: 15_000 });
+  await expect(page.locator('[data-price-terms]')).toHaveCount(0);
+  expect(w.accepts).toBe(1);
+  expect(w.saves).toEqual([]);
+  expect(problems.pageErrors).toEqual([]);
+});
+
+test('Terms not yet accepted and the acceptance fails: the line stays and says so', async ({ page }) => {
+  await tutorWorld(page, true, false, {}, true);
+  await page.route(/rpc\/accept_current_policies/, (route) => route.fulfill({ status: 500, contentType: 'application/json', headers: CORS, body: JSON.stringify({ message: 'down' }) }));
+  await page.goto('/teaching');
+  const line = page.locator('[data-price-terms]');
+  await line.getByRole('button', { name: 'I accept the new Terms and Privacy Policy' }).click({ timeout: 15_000 });
+  await expect(line.getByRole('alert')).toHaveText('We could not save that. Check your connection and try again.');
+  await expect(page.locator('[data-price-slider]')).toHaveCount(0);
 });

@@ -56,6 +56,28 @@ export function splitOf(points: PricePoint[], price: number): { ours: number; pc
   return { ours: oursCents / 100, pct: halfUp(top * 100 * 100, span * unit * price) / 100, yours: (price * 100 - oursCents) / 100 };
 }
 
+// F3: the slider stays closed to a tutor who has not accepted the Terms that carry own prices; the database then says so (needs_terms), and the Teaching page
+// shows one accept line where the slider would be. Nothing is shown while the database has nothing to accept, or an older database does not say.
+export interface PriceState { options: PriceOptions | null; needsTerms: boolean }
+export function parsePriceState(raw: unknown): PriceState {
+  const options = parsePriceOptions(raw);
+  const needsTerms = !options && (raw as Record<string, unknown> | null)?.needs_terms === true;
+  return { options, needsTerms };
+}
+export const PRICE_TERMS_COPY = {
+  title: 'Set your own price',
+  line: 'Choose what families pay, up to your level’s price. First accept our updated Terms of Service and Privacy Policy: they explain how your price and our commission work.',
+  terms: 'Read the Terms of Service',
+  privacy: 'Read the Privacy Policy',
+  accept: 'I accept the new Terms and Privacy Policy',
+  saving: 'Saving…',
+  failed: 'We could not save that. Check your connection and try again.',
+} as const;
+export async function fetchPriceState(db: Pick<SupabaseClient, 'rpc'>): Promise<PriceState> {
+  const { data, error } = await db.rpc('my_price_options');
+  return error ? { options: null, needsTerms: false } : parsePriceState(data);
+}
+
 export async function fetchPriceOptions(db: Pick<SupabaseClient, 'rpc'>): Promise<PriceOptions | null> {
   const { data, error } = await db.rpc('my_price_options');
   return error ? null : parsePriceOptions(data);

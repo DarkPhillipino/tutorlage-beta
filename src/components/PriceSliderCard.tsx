@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { getErrorMessage } from '../lib/errors';
-import { PRICE_COPY, type PriceOptions, fetchPriceOptions, saveMyPrice } from '../lib/priceSlider';
+import { acceptCurrentPolicies } from '../lib/queries';
+import { siteUrl } from '../lib/siteUrl';
+import { PRICE_COPY, PRICE_TERMS_COPY, type PriceOptions, fetchPriceState, saveMyPrice } from '../lib/priceSlider';
 import { PriceSliderView } from './PriceSliderView';
+import { PriceTermsView } from './PriceTermsView';
 
-// On the Teaching page, only while the database says a tutor may set a price (switched off: nothing is shown).
+// On the Teaching page, only while the database says a tutor may set a price (switched off: nothing is shown). A tutor who may, once they accept the Terms
+// that carry it, sees one accept line in its place (F3); the acceptance is recorded by the database, as every other one is.
 export const PriceSliderCard: React.FC = () => {
   const [options, setOptions] = useState<PriceOptions | null>(null);
+  const [needsTerms, setNeedsTerms] = useState(false);
   const [value, setValue] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -16,12 +21,26 @@ export const PriceSliderCard: React.FC = () => {
   };
   useEffect(() => {
     let cancelled = false;
-    fetchPriceOptions(supabase)
-      .then((o) => { if (!cancelled) take(o); })
+    fetchPriceState(supabase)
+      .then((s) => { if (!cancelled) { take(s.options); setNeedsTerms(s.needsTerms); } })
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
-  if (!options) return null;
+  const accept = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      await acceptCurrentPolicies();
+      const s = await fetchPriceState(supabase);
+      take(s.options);
+      setNeedsTerms(s.needsTerms);
+    } catch {
+      setNote(PRICE_TERMS_COPY.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!options) return needsTerms ? <PriceTermsView busy={busy} note={note} termsHref={siteUrl('/terms')} privacyHref={siteUrl('/privacy')} onAccept={() => void accept()} /> : null;
   const save = async (price: number | null) => {
     setBusy(true);
     setNote(null);
