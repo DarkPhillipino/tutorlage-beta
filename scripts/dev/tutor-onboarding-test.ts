@@ -364,7 +364,7 @@ async function main() {
   check('C4g every document the sign-up pages ask for can also be added after sign-up', [...beginner, ...experienced].every((r) => new RegExp(`value: '${r.documentType}'`).test(panel)));
   check('C4h the sign-up page shows the level note', /\{ONBOARDING_COPY\.levelNote\}/.test(source('src/components/TutorDocumentsPage.tsx')));
   check('an upload that fails never shows the technical words of the storage service, and keeps our own refusals', uploadProblem(new Error('new row violates row-level security policy'), 'The upload did not work.') === 'The upload did not work. If it keeps happening, write to support@tutorlage.com.' && uploadProblem({ message: 'This file is already used on another account' }, 'x') === 'This file is already used on another account');
-  check('an applicant with no level is not told the top level is reached', source('src/components/TeachGoScreen.tsx').includes(') : tutor.tier ? ('));
+  check('an applicant with no level is not told the top level is reached', /return tutor\.tier \? \(/.test(source('src/components/LevelProgressCard.tsx')));
   check('C5 the Teach screen shows the reminder', /<TutorDocumentsReminder tutorId=\{tutorId\} \/>/.test(source('src/components/TeachGoScreen.tsx')));
   const createAccount = source('src/pages/CreateAccount.tsx');
   check('C6 the sign-up page only mentions the document steps when the switch is on', /FEATURES\.tutorOnboarding\s*\?\s*"Next, you'll tell us/.test(createAccount) && /role === 'tutor' && FEATURES\.tutorOnboarding && \(/.test(createAccount));
