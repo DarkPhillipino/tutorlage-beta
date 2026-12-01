@@ -29,6 +29,8 @@ begin
   update profiles set date_of_birth = adult::date where id = ta;
   update tutor_profiles set is_verified = true, current_tier_id = 2, current_sub_tier_id = '2C', credential_floor_sub_tier_id = null, institution_id = null where id = ta;
   update system_settings set setting_value = 'true'::jsonb where setting_key in ('commission_in_cents_enabled', 'tutor_price_slider_enabled');
+  insert into policy_acceptances (profile_id, accepted_by_profile_id, document, version, method) values (ta, ta, 'terms', '2026-12-04', 'signup_checkbox');   -- F3: the tutor accepted the Terms that carry own prices
+  update system_settings set setting_value = '"2026-12-04"'::jsonb where setting_key = 'tutor_price_since_terms_version';
 
   r := r || pg_temp.chk('A1 the limit is 30 days', (select setting_value::text from system_settings where setting_key = 'tutor_price_change_days'), '30');
   j := pg_temp.run_as(ta, 'select public.my_price_options()::text')::jsonb;

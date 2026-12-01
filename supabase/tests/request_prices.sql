@@ -58,6 +58,7 @@ begin
   delete from policy_acceptances where profile_id in (ta, tb);
   insert into policy_acceptances (profile_id, accepted_by_profile_id, document, version, method) select x, x, 'terms', v, 'signup_checkbox' from unnest(array[ta, tb]) x, unnest(array['2026-11-28', '2026-12-04']) v;
   update system_settings set setting_value = '"2026-11-28"'::jsonb where setting_key = 'current_terms_version';
+  update system_settings set setting_value = '"2026-12-04"'::jsonb where setting_key = 'tutor_price_since_terms_version';   -- F3: the tutors below accepted this version
   insert into policy_acceptances (profile_id, accepted_by_profile_id, document, version, accepted_at, method) select x, x, 'terms', '2026-11-29', now() - interval '1 hour', 'reaccept_prompt' from unnest(array[pa, p2, p3]) x;
   insert into student_subject_enrollments (student_id, subject_name, grade_level) values (ch, 'Zorology', 'Grade 10') returning id into e1;
   insert into student_subject_enrollments (student_id, subject_name, grade_level) values (ch2, 'Zorology', 'Grade 10') returning id into e2;
