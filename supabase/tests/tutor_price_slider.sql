@@ -66,6 +66,7 @@ begin
   insert into student_subject_enrollments (student_id, subject_name, grade_level) values (ch, 'Zorology', 'Grade 10') returning id into e_ch;
   insert into student_subject_enrollments (student_id, subject_name, grade_level) values (ch2, 'Zorology', 'Grade 10') returning id into e_ch2;
   update system_settings set setting_value = 'true'::jsonb where setting_key in ('wallet_payments_enabled', 'tutor_codes_open');
+  update system_settings set setting_value = '0'::jsonb where setting_key = 'tutor_price_change_days';   -- the 30-day limit has its own test
   delete from system_settings where setting_key = 'travel_rate_rand_per_km';
   -- the level table as it stands (ladder F); the figures below are worked from it
   r := r || pg_temp.chk('P0 the level table is ladder F', (select string_agg(trim_scale(p.price) || ':' || trim_scale(p.rand), ' ' order by p.price) from public.price_slider_points() p),

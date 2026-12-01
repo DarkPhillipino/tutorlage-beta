@@ -12,9 +12,9 @@ const json = (body: unknown, status = 200) => ({ status, contentType: 'applicati
 const ME = '00000000-0000-4000-8000-000000000001';
 const points = [[50, 15], [80, 22.4], [110, 28.6], [150, 36], [180, 40.5], [230, 47.725], [280, 53.2]].map(([price, rand]) => ({ price, rand }));
 
-async function tutorWorld(page: Page, open: boolean, refuse = false) {
+async function tutorWorld(page: Page, open: boolean, refuse = false, limit: { change_days?: number; change_from?: string | null } = {}) {
   const w: { chosen: number | null; saves: unknown[] } = { chosen: null, saves: [] };
-  const options = () => (open ? { open: true, level: '2C', min: 50, max: 280, chosen: w.chosen, points } : { open: false });
+  const options = () => (open ? { open: true, level: '2C', min: 50, max: 280, chosen: w.chosen, points, ...limit } : { open: false });
   await signInFake(page);
   await page.route(/\.supabase\.co\//, async (route: Route) => {
     const req = route.request(); const url = req.url();
@@ -87,4 +87,19 @@ test('a refusal is said in the database\'s words and the chosen figure stays', a
   await card.getByRole('button', { name: 'Save this price' }).click();
   await expect(card.getByRole('status')).toHaveText('Choose a price from R50 to R280');
   await expect(card).toContainText('Families pay R60 an hour');
+});
+
+test('after a change within 30 days: the date is said and nothing can be moved', async ({ page, problems }) => {
+  const w = await tutorWorld(page, true, false, { change_days: 30, change_from: '2027-01-14' });
+  w.chosen = 255;
+  await page.goto('/teaching');
+  const card = page.locator('[data-price-slider]');
+  await expect(card.locator('[data-price-limit]')).toHaveText('You changed your price recently. You can change it again from Thu 14 Jan 2027.', { timeout: 15_000 });
+  await expect(card.getByRole('slider')).toBeDisabled();
+  for (const name of ['R1 less', 'R1 more', 'Save this price', 'Use my level price']) await expect(card.getByRole('button', { name })).toBeDisabled();
+  await expect(card.locator('[data-price-split]')).toHaveText('Our commission R50.46 (19.79%). You receive R204.54.');
+  expect(blocking(await audit(page, 'price-slider-held')), 'no overflow, no small target, no axe violation').toEqual([]);
+  await card.screenshot({ path: 'test-results/line-128/price-slider-held.png' });
+  expect(w.saves).toEqual([]);
+  expect(problems.pageErrors).toEqual([]);
 });

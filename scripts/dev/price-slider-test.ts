@@ -41,6 +41,11 @@ async function main() {
   const shown = html({ ...o, level: '2C', points: points.filter((p) => p.price <= 280) }, 230);
   check('the slider shows the range, what families pay, our commission and the tutor\'s share', /type="range"/.test(shown) && /min="50"/.test(shown) && /max="280"/.test(shown) && /Families pay R230 an hour/.test(shown) && /Our commission R47\.73 \(20\.75%\)\. You receive R182\.27\./.test(shown) && /Use my level price/.test(shown) && !/Use my level price/.test(html({ ...o, chosen: null }, 280)), shown);
   check('the Teaching page holds it; the switch starts off; the read may be retried', /<PublicPageCard \/>\n\s*<PriceSliderCard \/>/.test(read('src/components/TeachingPage.tsx')) && /'tutor_price_slider_enabled', 'false'/.test(read('supabase/migrations/20261213110000_price_slider.sql')) && /'my_price_options'/.test(read('src/lib/readTimeout.ts')));
+  const held = parsePriceOptions({ ...raw, change_days: 30, change_from: '2026-12-31' })!;
+  const heldHtml = html({ ...held, points: points.filter((p) => p.price <= 280) }, 255);
+  check('after a change the screen says the day it can be changed again and nothing can be moved', held.changeFrom === '2026-12-31' && /You can change it again from Thu 31 Dec/.test(heldHtml) && (heldHtml.match(/disabled=""/g) ?? []).length === 5, heldHtml);
+  check('before a change it says the limit; an older database says nothing', /once in 30 days/.test(html({ ...held, changeFrom: null }, 255)) && !/once in/.test(shown) && o.changeDays === 0 && o.changeFrom === null);
+  check('the limit file sets 30 days', /'tutor_price_change_days', '30'/.test(read('supabase/migrations/20261214100000_price_change_limit.sql')));
   check('nothing on a booking or payment screen speaks of our commission or of Terms', !/commission|Terms/i.test(read('src/components/PriceSliderCard.tsx')));
 
   if (failed > 0) { console.log(`${failed} FAILED`); process.exit(1); }

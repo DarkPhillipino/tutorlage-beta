@@ -1,11 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { formatSaDate } from './saTime';
 import { randExact } from './wallet';
 
 // A tutor's own price (PM line 128 F2), switched off until the PM says. The database decides the range and our rand (migration 20261213110000:
 // my_price_options, set_my_price); this only shows what a price would mean while the slider moves, with the database's own rule: OUR RAND slides evenly
 // between the two nearest level prices and is charged to the cent.
 export interface PricePoint { price: number; rand: number }
-export interface PriceOptions { level: string; min: number; max: number; chosen: number | null; points: PricePoint[] }
+// changeDays: how often a price may be changed (0: no limit, or an older database). changeFrom: the day the tutor may change again, null when they may now.
+export interface PriceOptions { level: string; min: number; max: number; chosen: number | null; points: PricePoint[]; changeDays: number; changeFrom: string | null }
 
 export const PRICE_COPY = {
   title: 'Your price',
@@ -13,6 +15,8 @@ export const PRICE_COPY = {
   onlyPage: 'Requests families send by price level are not changed.',
   families: (price: number) => `Families pay R${price} an hour`,
   split: (ours: number, pct: number, yours: number) => `Our commission ${randExact(ours)} (${pct}%). You receive ${randExact(yours)}.`,
+  limit: (days: number) => `You can change your price once in ${days} days, so choose with care. Going back to your level price counts as a change.`,
+  locked: (day: string) => `You changed your price recently. You can change it again from ${formatSaDate(day)}.`,
   less: 'R1 less',
   more: 'R1 more',
   save: 'Save this price',
@@ -32,7 +36,9 @@ export function parsePriceOptions(raw: unknown): PriceOptions | null {
     .sort((a, b) => a.price - b.price);
   if (!(min > 0) || !(max > min) || points.length === 0) return null;
   const chosen = d.chosen === null || d.chosen === undefined ? null : Number(d.chosen);
-  return { level: String(d.level ?? ''), min: Math.ceil(min), max: Math.floor(max), chosen: chosen !== null && chosen >= min && chosen <= max ? chosen : null, points };
+  const changeDays = Number(d.change_days) > 0 ? Math.floor(Number(d.change_days)) : 0;
+  const changeFrom = typeof d.change_from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.change_from) ? d.change_from : null;
+  return { level: String(d.level ?? ''), min: Math.ceil(min), max: Math.floor(max), chosen: chosen !== null && chosen >= min && chosen <= max ? chosen : null, points, changeDays, changeFrom };
 }
 
 // What a one-hour lesson at a whole-rand price means, worked in whole numbers so a half cent rounds up exactly as the database rounds it: our commission,
