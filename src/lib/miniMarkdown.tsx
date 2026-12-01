@@ -8,7 +8,8 @@ import { Link } from 'react-router-dom';
 // "> " boxes (they may hold paragraphs and lists); tables ("| a | b |" with a "|---|---|" line); **bold**, *italic*,
 // [text](url) links and bare e-mail addresses. A link may go to a page of this site ("/terms"), to https:, or to mailto:.
 
-type ListNode = { ordered: boolean; items: { text: string; children: ListNode[] }[] };
+// start: the number a numbered list begins with, so a list that goes on after a heading keeps its numbers.
+type ListNode = { ordered: boolean; start?: number; items: { text: string; children: ListNode[] }[] };
 export type Block =
   | { kind: 'heading'; level: 2 | 3; text: string }
   | { kind: 'paragraph'; text: string }
@@ -22,6 +23,7 @@ const indentOf = (line: string) => line.length - line.trimStart().length;
 function parseListAt(lines: string[], start: number, indent: number): [ListNode, number] {
   const first = ITEM.exec(lines[start])!;
   const list: ListNode = { ordered: /\d/.test(first[2]), items: [] };
+  if (list.ordered && parseInt(first[2], 10) > 1) list.start = parseInt(first[2], 10);
   let i = start;
   while (i < lines.length) {
     const line = lines[i];
@@ -163,7 +165,7 @@ const P = 'text-sm text-slate-600 leading-relaxed';
 function renderList(list: ListNode, key: string): React.ReactNode {
   const Tag = list.ordered ? 'ol' : 'ul';
   return (
-    <Tag key={key} className={`${list.ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-1.5 my-2`}>
+    <Tag key={key} start={list.start} className={`${list.ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-1.5 my-2`}>
       {list.items.map((item, idx) => (
         <li key={`${key}-${idx}`} className={P}>
           {renderInline(item.text, `${key}-${idx}`)}
