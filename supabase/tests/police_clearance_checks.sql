@@ -244,7 +244,11 @@ $wb$;
     case when to_regprocedure('public.create_wallet_session(uuid,uuid,integer)') is not null then 'approval < police < fit < wallet block < free block < first money step'
          when to_regprocedure('public.create_free_session(uuid,uuid)') is not null then 'approval < police < fit < free block < first money step' else 'no free block' end);
   -- PM line 128 F2 (the price slider file, where it is applied) adds two own-price pieces to this function: exactly those are taken out first.
-  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text, without the own-price pieces)', (select md5(replace(replace(prosrc,
+  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text, without the own-price pieces)', (select md5(replace(replace(replace(prosrc,
+$x$  if v_req.family_price_rand is not null and not public.tutor_price_terms_ok(v_uid) then  /* F3 */
+    raise exception 'This request has a price the family named. Accept the current Terms of Service first, then accept it.' using errcode = '55000', detail = 'price_terms_needed';
+  end if;
+$x$, ''),
 $x$  if v_req.own_price then v_commission := public.request_commission_pct(p_request_id, v_tutor.current_tier_id); end if;  /* F2s */
 $x$, ''),
 $x$case when v_req.own_price then v_req.charged_amount - public.request_commission_rand(p_request_id, v_tutor.current_tier_id, v_req.charged_amount, 2)
