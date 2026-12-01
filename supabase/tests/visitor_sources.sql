@@ -8,6 +8,7 @@ declare
   adult text := (current_date - interval '30 years')::date::text;
   p1 uuid := gen_random_uuid(); p2 uuid := gen_random_uuid(); t1 uuid := gen_random_uuid(); old uuid := gen_random_uuid(); ad uuid := gen_random_uuid(); demo uuid := gen_random_uuid();
   v1 uuid := gen_random_uuid(); v2 uuid := gen_random_uuid(); v3 uuid := gen_random_uuid(); v4 uuid := gen_random_uuid();
+  la uuid := gen_random_uuid(); lm uuid := gen_random_uuid(); ln uuid := gen_random_uuid();
   j jsonb; j0 jsonb; v text; nfail int; nlines int; n int;
 begin
   begin
@@ -83,6 +84,20 @@ begin
   r := r || pg_temp.chk('A3', 'an unreadable kept number falls back to the browser''s', (select source || ' ' || tag from account_sources where profile_id = t1), 'tag f1');
   r := r || pg_temp.chk('A4', 'an account older than 14 days gets none', (select count(*)::text from account_sources where profile_id = old), '0');
   r := r || pg_temp.chk('A5', 'a signed-out visitor cannot record one', (pg_temp.run_as(null, format('select public.record_my_source(%L)::text', v2)) like 'ERR: permission denied%')::text, 'true');
+
+  -- learners: an adult learner keeps a source; a learner under 18, and a learner with no date of birth yet, keep none
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at)
+    values (la, z, 'authenticated', 'authenticated', 'src.' || la || '@example.invalid', jsonb_build_object('role', 'student', 'first_name', 'Ada', 'date_of_birth', adult), '{}', now()),
+           (ln, z, 'authenticated', 'authenticated', 'src.' || ln || '@example.invalid', jsonb_build_object('role', 'student', 'first_name', 'Nol', 'date_of_birth', adult), '{}', now());
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at)
+    values (lm, z, 'authenticated', 'authenticated', 'src.' || lm || '@example.invalid', jsonb_build_object('role', 'student', 'first_name', 'Min', 'date_of_birth', (current_date - interval '12 years')::date::text),
+            jsonb_build_object('created_by_guardian', p1, 'relationship', 'mother'), now());
+  update profiles set date_of_birth = adult::date where id = la;
+  update profiles set date_of_birth = null where id = ln;
+  perform pg_temp.run_as(u, format('select public.record_my_source(%L)::text', v2)) from unnest(array[la, lm, ln]) u;
+  r := r || pg_temp.chk('A6', 'an adult learner keeps a source; a learner under 18 and one with no date of birth keep none',
+    concat_ws(' ', (select count(*) from account_sources where profile_id = la), (select count(*) from account_sources where profile_id = lm), (select count(*) from account_sources where profile_id = ln)), '1 0 0');
+  delete from account_sources where profile_id = la;
 
   update tutor_profiles set is_verified = true where id = t1;
   -- one booked lesson for p1, written directly (the booking rules are tested elsewhere)

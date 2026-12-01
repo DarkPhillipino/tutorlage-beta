@@ -119,7 +119,11 @@ Until a session starts, you can cancel it yourself from your sessions list. Canc
 
 ## 11. Conduct and safety
 
-These rules apply to everyone, and to tutors in particular (see Part B):
+These rules apply to everyone, and to tutors in particular (see Part B).
+
+**Who gives the lesson, and who is responsible.** We don't let just anyone teach your child: a tutor must be verified by us before teaching on Tutorlage. Your tutor is independent. The tutor gives the lesson and is responsible for it and for how they behave in it. We arrange the booking and collect the payment for the tutor. We cannot watch lessons, so stay involved: for a lesson in person with a learner under 18, an adult you choose stays at the place; for an online lesson, make sure a parent or guardian can be reached. Nothing here takes away a right the law gives you, or removes any responsibility the law does not allow anyone to exclude, including for gross negligence.
+
+The rules:
 - **Sessions with a learner under 18**:
   - sessions take place through the channel Tutorlage specifies, or in person as set out below;
   - no private contact with the learner outside it (no private numbers, social media or messaging apps), except through the learner's parent or guardian, **or where Tutorlage has approved that tutor for direct contact and the parent or guardian has agreed to it in writing for that learner**. The parent or guardian decides whether and how that contact happens, may ask to see the messages or be added to them, and may withdraw at any time. It is for lessons and school work only. The choice can be changed on the tutor's booking page, or by telling the tutor or us;
@@ -248,7 +252,7 @@ These apply to you as well as Part A if you tutor on Tutorlage.
 2. You cannot accept requests until Tutorlage has verified your profile.
 3. Your profile must be truthful: your name, your qualifications, and the subjects and grades you can really teach.
 4. **Only you may tutor under your account.**
-5. **Your public page.** Once you are verified, your first name, the subjects and grades you are approved for, your level, the qualification, study or other basis your level rests on, your price, your working hours in words and, once the company has approved it, your photo appear on a public page, tutorlage.com/t/ followed by your code. It shows no surname and no contact details. You can add, replace or remove your photo on your Teach screen: a new or replaced photo is checked by the company before it shows, and until then the page shows the last approved photo, or none. You can switch the page off at any time, and switching it off or removing your photo hides it at once.
+5. **Your public page.** Once you are verified, your first name, the subjects and grades you are approved for, your level, the qualification, study or other basis your level rests on, your price, your working hours in words and, once the company has approved it, your photo appear on a public page, tutorlage.com/t/ followed by your code. It shows no surname and no contact details. You can add, replace or remove your photo on your Teaching page: a new or replaced photo is checked by the company before it shows, and until then the page shows the last approved photo, or none. You can switch the page off at any time, and switching it off or removing your photo hides it at once.
 6. **Bookings from your public page.** Once you have accepted the version of these Terms that contains this point, a family can book any open time inside your working hours from your page, at least 24 hours ahead, and the lesson is booked when they confirm it: you do not accept it first. We tell you by a notice in the app. Keep your working hours true. If you cannot teach a booked lesson, cancel it.
 7. **Monthly plans.** If you switch monthly plans on, set the most lessons you take in each week. Switching them on or saving them, and accepting a package request, is your acceptance of the monthly plan agreement shown to you, for the lessons booked under it. A family can book a listed package within your weekly maximum without your acceptance, unless a travel charge applies; a custom package, or one with travel, waits for your acceptance. If you are approved to teach in person you may set how far you travel, at most 25 kilometres each way by road. You can switch plans off at any time; lessons already booked stay.
 
@@ -261,7 +265,7 @@ These apply to you as well as Part A if you tutor on Tutorlage.
 
 ## B3. Levels, prices and how they change
 
-1. **Prices.** Each level has a price per hour set by Tutorlage. You may accept requests at your level or below. You earn the session price less Tutorlage's commission for that level. The commission is a fixed percentage for each level, and we will tell you the percentage for your level whenever you ask at support@tutorlage.com.
+1. **Prices.** Each level has a price per hour set by Tutorlage. You may accept requests at your level or below. You earn the session price less Tutorlage's commission for that level. The commission is a percentage of the level price, set for each level and lower at higher levels. We will tell you the percentage for your level whenever you ask at support@tutorlage.com. We may change commission percentages. We tell you in the app at least 30 days before a percentage goes up, for example if tax rules change what we must pay; a lower percentage applies at once. A change never affects a lesson already booked.
 2. **Moving up or down.** Your level moves up or down automatically, based on set criteria, which you can see in the app along with your progress towards the next level:
    - hours taught (on Tutorlage, plus hours you taught outside Tutorlage that an administrator has recorded after you gave us proof; hours taught outside Tutorlage count towards this criterion only, not towards the others);
    - your rating;
@@ -273,7 +277,7 @@ These apply to you as well as Part A if you tutor on Tutorlage.
 
 ## B4. Your earnings and how you are paid
 
-1. **Your bank details.** To be paid, add your bank details (bank, account number, branch code and account holder's name) in the Teaching tab. We use them only to pay you. Only the people who pay you can open them, and each time is logged. Check them carefully: we pay the account you give us.
+1. **Your bank details.** To be paid, add your bank details (bank, account number, branch code and account holder's name) on your Teaching page. We use them only to pay you. Only the people who pay you can open them, and each time is logged. Check them carefully: we pay the account you give us.
 2. **We collect for you.** You appoint Tutorlage as your limited agent to collect payment from learners for sessions booked through Tutorlage (Part A §6). A learner's payment for a session, put on hold in their credit, settles what they owe you.
 3. **When your share is credited.** The learner's money stays on hold until the session is complete (Part A §9). Your share is then credited to your earnings. Until then the app shows it as "coming".
 4. **Getting paid out.** You can ask for a payout of your whole available earnings at any time. There is no minimum, and one request can be open at a time. We pay it by bank transfer from our bank account, usually within one business day. If it has not arrived after that, contact us through the Help button at the top of the site.
@@ -306,11 +310,59 @@ These apply to you as well as Part A if you tutor on Tutorlage.
 
 ## B9. Conduct
 
+**You give the lesson.** You are responsible for it and for your conduct with every learner, and you follow our code of conduct and safeguarding rules. Accepting these Terms is your agreement to both.
+
 You agree to:
 - the rules in Part A §11, including "Acts we will not allow" (they cover your profile text, photo and banner too);
-- the Tutorlage code of conduct;
+- the Tutorlage code of conduct, set out below;
 - being honest about what you do not know. Never present a guess as certain;
 - **helping the learner learn, not doing their assessed work.** Do not write, complete or answer homework, assignments, projects, tests or exams that will be marked, even if you are asked to. Explain, use similar examples, and check the learner's own attempt.
+
+**The code of conduct**
+
+Many learners you will teach are under 18. These rules protect them, and they protect you. Breaking them can end your time on Tutorlage, and some breaches are crimes. When in doubt, ask yourself: *would I be comfortable if the learner's parent watched this?*
+
+*Where and how lessons happen*
+
+1. Lessons happen online, through the meeting link recorded on the session in Tutorlage, or in person only where Part A §11 allows it.
+2. Be in a quiet, suitable place; dress and behave as you would in a classroom. Nobody else should join or appear unless the learner's parent or guardian asks for it.
+3. Do not record a lesson, or take screenshots or photos of a learner.
+4. You cannot accept requests until Tutorlage has verified you, including your police clearance (B8).
+
+*Contact with learners under 18*
+
+5. No private contact outside Tutorlage with a learner under 18 (no personal phone numbers, WhatsApp, SMS, email, social media, gaming or any other private channel), except where Tutorlage has approved you for direct contact and the parent or guardian has agreed to it for that learner (Part A §11). Otherwise, contact about a learner under 18 goes through their parent or guardian.
+6. If a learner under 18 contacts you privately in a way rule 5 does not allow, do not reply privately. Tell their parent or guardian and Tutorlage.
+7. Never ask a learner to keep a secret from their parent, guardian or Tutorlage, and never move a conversation to a more private channel.
+8. No gifts, money, favours or meetings outside booked lessons, in either direction, and no payments outside Tutorlage.
+
+*What you say and share*
+
+9. Keep every conversation about the learning. No romantic, sexual or suggestive talk, jokes, images or links, ever, with any learner.
+10. Do not share personal details about a learner or their family with anyone, and use what you learn about them only for their lessons.
+11. Be honest about what you do not know: say so, and find out. Never present a guess as certain.
+12. Help the learner learn; never do their assessed work. Do not write, complete or answer homework, assignments, projects, tests or exams that will be marked, even if the learner or a parent asks. Explain, use a similar example, and check the learner's own attempt.
+13. Respect the learner's choice of tutor. A learner, or their parent, can keep you or ask for a different tutor at any time without giving a reason. Never pressure them to stay, ask them why, or contact them to change their mind. Their choice is not a complaint about you.
+
+*If a learner shows or sends you something explicit*
+
+14. Do not open it further, save it, screenshot it, forward it or show it to anyone: storing or passing on a sexual image of someone under 18 can itself be a crime, even "as evidence". End the lesson, write down where and when it appeared, and report it to SAPS and to Tutorlage the same day.
+
+*If a learner tells you something worrying, or you notice signs of harm*
+
+15. If a child may be in immediate danger, call SAPS on 10111 (or 112 from a mobile) first. Childline (116) advises adults who are worried about a child too.
+16. Listen calmly. Do not promise to keep it secret: tell them you will need to tell someone who can help. Do not investigate, question them further, confront anyone, or ask them to repeat it.
+17. As soon as you can, write down what they said, in their words, and when. Keep it private.
+18. Report it. You never need Tutorlage's permission first, because the law puts reporting duties on you personally:
+    - a suspected sexual offence against a child: report it to the police immediately (this duty applies to every person);
+    - suspected domestic violence against a child, including a child exposed to it: report it to a social worker or SAPS as soon as possible (this duty applies to every adult);
+    - abuse causing physical injury, sexual abuse or deliberate neglect: some professionals, including teachers, must report it to the Department of Social Development, a designated child protection organisation or the police, and anyone else may. Tutorlage asks every tutor to report these.
+19. Then tell Tutorlage the same day at safety@tutorlage.com. This is in addition to reporting to the authorities, never instead of it.
+
+*If a concern is raised about you*
+
+20. Tutorlage may pause your access to learners while a concern is looked into. Any report to the authorities happens first and separately. You will be told what you can be told without putting a child at risk.
+21. Anyone who reports a concern in good faith is protected. Retaliating against someone who reported is a breach of this code.
 
 ## B10. Your teaching materials
 

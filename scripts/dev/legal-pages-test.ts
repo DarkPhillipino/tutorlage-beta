@@ -237,7 +237,12 @@ function partBSections(text: string): Set<string> {
     && /You give the distance by road when you book/.test(t) && /Monthly plans and in-person lessons/.test(docs.privacy) && /closed, the place and the number are deleted/.test(docs.privacy));
   check('where visitors come from is described: no cookie, no IP address or search words, the account keeps the first source, how long',
     /\*\*Where visitors come from\.\*\*/.test(docs.privacy) && /No cookie is set, and we keep no IP address, full referring address or search words/.test(docs.privacy) && /\*\*How you found us\*\*/.test(docs.privacy) && /Visit counts: 25 months/.test(docs.privacy));
-  check('the version moved to 2026-12-01 (visitor sources) with its date, and the database file sets the same one', /LEGAL_VERSION = '2026-12-01'/.test(page) && /LAST_UPDATED = '1 December 2026'/.test(page) && /'2026-12-01'::text/.test(read('supabase/migrations/20261204110000_sources_terms.sql')));
+  check('release 1 (30 Nov 2026): version 2026-11-30 with its date, and the database file sets the same one', /LEGAL_VERSION = '2026-11-30'/.test(page) && /LAST_UPDATED = '30 November 2026'/.test(page) && /'2026-11-30'::text/.test(read('supabase/migrations/20261209200000_release1_terms.sql')));
+  check('who gives the lesson and who is responsible is said to families, without removing what the law keeps (R1)', /\*\*Who gives the lesson, and who is responsible\.\*\*/.test(t) && /Your tutor is independent\./.test(t) && /including for gross negligence\./.test(t));
+  check('the tutor gives the lesson and accepting the Terms is agreeing to the code and safeguarding rules (R2), and the code can be read there', /\*\*You give the lesson\.\*\* You are responsible for it/.test(t) && /Accepting these Terms is your agreement to both\./.test(t)
+    && /the Tutorlage code of conduct, set out below;/.test(t) && /\*\*The code of conduct\*\*/.test(t) && /safety@tutorlage\.com\. This is in addition to reporting/.test(t) && !/\[(G|FLAG):/.test(t));
+  check('commission: lower at higher levels, 30 days notice before a rise, never on a booked lesson (R3)', /set for each level and lower at higher levels/.test(t) && /at least 30 days before a percentage goes up/.test(t) && /A change never affects a lesson already booked\./.test(t) && !/The commission is a fixed percentage/.test(t));
+  check('the Teaching page by its name, how to stop being counted, and nothing kept on an account under 18 (R4)', !/Teach screen|Teaching tab/.test(t) && !/Teach screen|Teaching tab/.test(docs.privacy) && /tutorlage\.com\/\?nocount=1/.test(docs.privacy) && /We do not keep it with the account of a learner under 18\./.test(docs.privacy));
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
