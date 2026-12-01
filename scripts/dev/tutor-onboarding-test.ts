@@ -155,7 +155,7 @@ async function main() {
   check('the police help says "issued in the last 10 months" (never "no less than")', /issued in the last 10 months/.test(requirementsFor('beginner')[2].help) && ![...beginner, ...experienced, ...Object.values(TRACK_COPY).map((t) => ({ help: t.blurb }))].some((r) => /no less than/i.test(r.help)));
   check('the SACE certificate is labelled optional', experienced.find((r) => r.key === 'sace')?.title.includes('optional') === true);
   check('every optional document says so in its title', [...beginner, ...experienced].filter((r) => !r.required).every((r) => r.title.includes('optional')));
-  check('the page says what is shown decides the starting level, and that anything forgotten can be added later under Teaching', /level you start at/.test(ONBOARDING_COPY.levelNote) && /any time under Teaching/.test(ONBOARDING_COPY.levelNote));
+  check('the page says what is shown decides the starting level, and that anything forgotten can be added later on the Teaching page', /level you start at/.test(ONBOARDING_COPY.levelNote) && /any time on your Teaching page/.test(ONBOARDING_COPY.levelNote));
   check('the consent covers using the documents to set the starting level, and its version was changed with it', /what level I start at/.test(ONBOARDING_COPY.consent) && ONBOARDING_CONSENT_VERSION === '2026-10-17');
   check('both kinds of tutor have a title, a description and a list of what they need', Object.values(TRACK_COPY).every((t) => t.title && t.blurb && t.needs));
   check('what each kind needs matches the requirements (names every required document)', /police/.test(TRACK_COPY.beginner.needs) && /results/.test(TRACK_COPY.beginner.needs) && /experience/.test(TRACK_COPY.experienced.needs) && /optional/.test(TRACK_COPY.experienced.needs));
@@ -350,7 +350,7 @@ async function main() {
   // 1 Nov 2026: the signed-in wrappers moved out of main.tsx into src/pages/guarded.tsx so that they load on demand (PERF-BUNDLE-01).
   const guardedTsx = source('src/pages/guarded.tsx');
   check('C3 the app sits inside the onboarding gate, which sits inside the account gate', /<AccountGate>[\s\S]{0,200}<TutorOnboardingGate>\s*<App \/>\s*<\/TutorOnboardingGate>/.test(guardedTsx));
-  check('C3a the "/" route reaches that wrapped app (GuardedApp) for a signed-in person', /<GuardedApp \/>;/.test(mainTsx) && /if \(!session\) return <Landing \/>;/.test(mainTsx));
+  check('C3a the "/" route reaches that wrapped app (GuardedApp) for a signed-in person', /<GuardedApp \/>;/.test(mainTsx) && /if \(!session\) return [^;]*<Landing \/>;/.test(mainTsx));
   check('C3b the /tutor-documents route exists only behind the switch', /FEATURES\.tutorOnboarding && <Route path="\/tutor-documents" element=\{<GuardedTutorDocuments \/>\} \/>/.test(mainTsx));
   const gate = source('src/components/TutorOnboardingGate.tsx');
   check('C4 the gate does nothing unless the switch is on and the person is a tutor', /!FEATURES\.tutorOnboarding \|\| !user \|\| profile\?\.role !== 'tutor'/.test(gate));

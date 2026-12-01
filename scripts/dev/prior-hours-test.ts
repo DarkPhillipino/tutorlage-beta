@@ -35,10 +35,10 @@ check('W4 the screen calls only the three admin functions and never writes the t
 check('W5 the proof reference is required on the form, and an entry cannot be edited (no update call exists)', /Proof reference \(required\)/.test(screen) && !/admin_update_prior_hours|\.update\(/.test(screen));
 
 const tutorPanel = read('src/components/TeachingProfilePanel.tsx');
-const goScreen = read('src/components/TeachGoScreen.tsx');
+const levelCard = read('src/components/LevelProgressCard.tsx'); // the progress steps moved there with the Teaching page (30 Nov 2026)
 const queries = read('src/lib/queries.ts');
 check('S1 the tutor\'s own profile shows "Tutorlage hours" and "+ N outside Tutorlage" separately', /Tutorlage hours/.test(tutorPanel) && /outside Tutorlage/.test(tutorPanel) && /tutor\.totalCompletedHours\}/.test(tutorPanel));
-check('S2 the progress step for hours counts Tutorlage plus outside hours and says so', /tutor\.totalCompletedHours \+ tutor\.priorHours >= nextSubTier\.minHours/.test(goScreen) && /Tutorlage and outside/.test(goScreen));
+check('S2 the progress step for hours counts Tutorlage plus outside hours and says so', /tutor\.totalCompletedHours \+ tutor\.priorHours >= nextSubTier\.minHours/.test(levelCard) && /Tutorlage and outside/.test(levelCard));
 check('S3 the dashboard asks the database for the tutor\'s own total, tolerates a database without it (0), and keeps total_completed_hours as Tutorlage hours', /rpc\('tutor_prior_hours_total'/.test(queries) && /priorHours = 0/.test(queries) && /totalCompletedHours: row\.total_completed_hours \?\? 0/.test(queries));
 
 // the migration against the saved old text of the function

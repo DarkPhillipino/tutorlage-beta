@@ -62,7 +62,7 @@ begin
   r := r || pg_temp.chk('A2', 'who and why: the review note, the activity log and the record',
     (select (review_note = 'Approved in advance. Maths teacher at a school we know' and reviewed_by = vo)::text from tutor_subject_reviews where competency_id = c1) || ' ' ||
     (select count(*)::text from admin_audit_logs where target_entity_id = c1 and metadata ->> 'kind' = 'subject_preapproved' and admin_id = vo) || ' ' || (select (approved_by = vo and created_the_subject)::text from admin_subject_preapprovals where id = p1), 'true 1 true');
-  r := r || pg_temp.chk('A3', 'the tutor is told what, and that it can be removed', (select (body like 'Mathematics (CAPS, Grade 8 to Grade 12) is now approved%remove it under Account, Teaching.' and body not like '%once your profile is verified%')::text from notifications where profile_id = t1 and type = 'subject_preapproved'), 'true');
+  r := r || pg_temp.chk('A3', 'the tutor is told what, and that it can be removed', (select (body like 'Mathematics (CAPS, Grade 8 to Grade 12) is now approved%remove it on your Teaching page.' and body not like '%once your profile is verified%')::text from notifications where profile_id = t1 and type = 'subject_preapproved'), 'true');
 
   v := pg_temp.pre(sup, t2, 'caps', 'Physical Sciences', 'Grade 11', 'Grade 12', null, d2);
   p2 := case when v like 'ERR%' then null else v::uuid end;

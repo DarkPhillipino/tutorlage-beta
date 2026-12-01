@@ -242,7 +242,7 @@ const row = (p: Record<string, unknown> = {}) => ({
   // The screens
   check('declining asks first, then tells the learner and charges no one', /confirmDeclineId/.test(queue) && /declineSessionRequest\(request\.id\)/.test(queue) && /was not charged/.test(queue));
   check('an ordinary request still has the old local "Not for me" (no database write)', /setDismissedIds\(\(prev\) => new Set\(prev\)\.add\(r\.id\)\)/.test(queue));
-  check('requests sent to this tutor come first in their list', /Number\(b\.sentToYou\) - Number\(a\.sentToYou\)/.test(queue));
+  check('requests sent to this tutor come first, in their own list above the open board', /splitBounties\(visibleRequests\)/.test(queue) && queue.indexOf('data-your-bounties') > 0 && queue.indexOf('data-your-bounties') < queue.indexOf('data-bounty-open'));
   check('the one-tap button is offered for a waiting request and for one that can be sent on', /requestId && \(pending \|\| t\.request\?\.canResend\)/.test(myTutors));
   check('"Book again" is not offered while a request is already waiting, or for a tutor tried-someone-else-instead-of', /!pending && t\.canBookAgain && t\.choice !== 'avoid'/.test(myTutors));
   check('the choice buttons are hidden from a learner under 18 with their own sign-in', /isViewOnlyLearner \|\| choice === undefined\) return null/.test(choice));

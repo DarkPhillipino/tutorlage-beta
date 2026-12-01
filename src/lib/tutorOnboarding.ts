@@ -330,7 +330,7 @@ export const ONBOARDING_COPY = {
   levelNote:
     'What you show us here also decides the level you start at, and so the hourly price you can charge. A teaching qualification, years ' +
     'of teaching and your record on other tutoring platforms can start you above the first level. If you forget something, you can add it ' +
-    'at any time under Teaching in your account.',
+    'at any time on your Teaching page.',
   consent:
     'I agree that Tutorlage may keep these documents, including my police clearance certificate, and use them to check who I am, to ' +
     'decide whether I can tutor and what level I start at, and, if a crime is reported to have been committed through Tutorlage, to give ' +
