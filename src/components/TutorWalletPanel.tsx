@@ -30,6 +30,7 @@ import { getErrorMessage } from '../lib/errors';
 import { formatSaDate, formatSaDateTime } from '../lib/saTime';
 import { WalletHistory } from './WalletHistory';
 import { TutorCodeCard } from './TutorCodeCard';
+import { TutorCentsCard } from './TutorCentsCard';
 import { AddMoneyModal } from './AddMoneyModal';
 import { supabase } from '../lib/supabaseClient';
 import { fetchOwnCodes, type TutorCodesClient } from '../lib/tutorCodes';
@@ -189,6 +190,8 @@ export const TutorWalletPanel: React.FC<{ tutorId: string }> = ({ tutorId }) => 
           <span>{WALLET_COPY.payoutSent(sent)}</span>
         </div>
       )}
+
+      <TutorCentsCard version={version} />
 
       <TutorCodeCard />
 

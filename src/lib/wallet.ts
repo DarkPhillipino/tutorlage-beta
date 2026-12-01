@@ -61,6 +61,15 @@ export function rand0(n: number): string {
   return whole < 0 ? `-R${Math.abs(whole)}` : `R${whole}`;
 }
 
+// A tutor's exact figure (commission to the cent, switched off until the PM says): "R57.60", and "R227" for a whole amount, so nothing looks different while
+// every amount is whole.
+export function randExact(n: number): string {
+  const cents = Math.round(n * 100);
+  const abs = Math.abs(cents);
+  const text = abs % 100 === 0 ? String(abs / 100) : (abs / 100).toFixed(2);
+  return cents < 0 ? `-R${text}` : `R${text}`;
+}
+
 // What the database rounds a request's price to (nearest rand, halves up; prices are positive).
 export function walletPrice(chargedAmount: number): number {
   return Math.round(chargedAmount);
@@ -532,7 +541,7 @@ export async function fetchComing(db: WalletClient, tutorId: string): Promise<Co
   return coming;
 }
 export function comingLine(c: ComingMoney): string {
-  const booked = `Coming: ${rand0(c.rand)} from ${c.sessions} session${c.sessions === 1 ? '' : 's'} waiting to be completed`;
+  const booked = `Coming: ${randExact(c.rand)} from ${c.sessions} session${c.sessions === 1 ? '' : 's'} waiting to be completed`;
   if (!c.lateLessons) return booked;
-  return `${booked}, and ${rand0(c.lateRand ?? 0)} from ${c.lateLessons} lesson${c.lateLessons === 1 ? '' : 's'} cancelled on the day`;
+  return `${booked}, and ${randExact(c.lateRand ?? 0)} from ${c.lateLessons} lesson${c.lateLessons === 1 ? '' : 's'} cancelled on the day`;
 }

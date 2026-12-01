@@ -30,6 +30,7 @@ export const READ_ONLY_FUNCTIONS = [
   'tier1_status',
   'tier1_module_check_questions',
   'my_police_clearance_status',
+  'my_tutor_cents',
   'preview_account_closure',
 ] as const;
 

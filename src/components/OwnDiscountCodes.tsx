@@ -173,7 +173,7 @@ export const OwnDiscountCodes: React.FC<{ client?: TutorCodesClient & PublicPage
               <p className="text-sm font-bold text-[#0F172A]">{COPY.sum(preview, data.priceRand, data.shareRand)}</p>
               {preview.youPay > 0 && (
                 <div data-own-code-owe>
-                  <p className="text-xs font-semibold text-amber-800">{COPY.youPay(preview.youPay, data.balanceRand)}</p>
+                  <p className="text-xs font-semibold text-amber-800">{COPY.youPay(preview.youPay, data.balanceRand, preview.youHold)}</p>
                   <a href="/?view=wallet" className="inline-flex items-center min-h-11 text-xs font-bold text-[#15803D] underline underline-offset-2">{COPY.addMoney}</a>
                 </div>
               )}

@@ -209,6 +209,9 @@ export interface AvailableSessionRequest {
   commissionPct: number | null; // the level's commission in percent (the wallet share is worked from it exactly, as the database books it)
   currencyCode: string;
   ownDiscountRand?: number; // the tutor's own discount code on this request: it comes out of the tutor's share
+  // The tutor's share exactly as the database will book it, where it says so (a request worked to the cent, or at a price of its own); else absent, and the
+  // share is worked from the level's rate as before.
+  exactShare?: number;
 }
 
 // A tutor's payout account (public.tutor_payout_accounts, backlog 7a) — where

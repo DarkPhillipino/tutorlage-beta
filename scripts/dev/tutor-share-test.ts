@@ -50,7 +50,7 @@ check('W2 the known case that differed before the fix: 16.5% of R203 is R33.495,
 check('W3 without the rate the older working-back is still used (nothing breaks for a row that has none)', walletTutorShare(188, 131.76) === 188 - Math.round(188 - 131.76));
 
 const read = (p: string) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-check('S1 the inbox passes the level\'s rate to the wallet share and keeps its words "You earn"', /walletTutorShare\(r\.chargedAmount, r\.tutorPayout, r\.commissionPct\)/.test(read('src/components/AvailableRequestsQueue.tsx')) && /You earn /.test(read('src/components/AvailableRequestsQueue.tsx')));
+check('S1 the inbox passes the level\'s rate to the wallet share and keeps its words "You earn"', /r\.exactShare \?\? walletTutorShare\(r\.chargedAmount, r\.tutorPayout \?\? 0, r\.commissionPct\)/.test(read('src/components/AvailableRequestsQueue.tsx')) && /You earn /.test(read('src/components/AvailableRequestsQueue.tsx')));
 check('S2 the settlement formulas written here are the ones in the migrations', /v_comm := round\(v_price \* v_pct \/ 100\)::integer/.test(read('supabase/migrations/20261102210000_wallet_booking.sql')) && /v_commission_amount := round\(v_req\.charged_amount \* v_commission \/ 100, 2\)/.test(read('supabase/migrations/20260930239500_split_payments_charge_on_accept.sql')));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');

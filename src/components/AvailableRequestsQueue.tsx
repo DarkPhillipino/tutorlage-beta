@@ -160,6 +160,10 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
     }
   };
 
+  // What the wallet will book for the tutor on this request: the database's exact figure where it gives one, else the whole-rand share as before.
+  const walletShare = (r: AvailableSessionRequest) => r.exactShare ?? walletTutorShare(r.chargedAmount, r.tutorPayout ?? 0, r.commissionPct);
+  const cents = (n: number) => Math.round(n * 100) / 100;
+
   const card = (r: AvailableSessionRequest) => {
         const isAccepting = acceptingId === r.id;
         const requestedDate = new Date(r.requestedStart);
@@ -187,9 +191,9 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
                 ) : r.tutorPayout != null && (
                   <div className="text-[10px] font-bold text-[#15803D] mt-0.5">
                     {/* a request carrying the tutor's own discount is always paid from credit: the whole-rand share, less the discount */}
-                    You earn {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand ? Math.max(walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) - r.ownDiscountRand, 0) : walletIds.has(r.id) ? walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) : r.tutorPayout)}
-                    {!!r.ownDiscountRand && r.ownDiscountRand > walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct) && (
-                      <span className="font-semibold text-amber-800" data-own-discount-owed> · {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand - walletTutorShare(r.chargedAmount, r.tutorPayout, r.commissionPct))} of our fee is held from your balance</span>
+                    You earn {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand ? Math.max(cents(walletShare(r)) - r.ownDiscountRand, 0) : walletIds.has(r.id) ? walletShare(r) : r.tutorPayout)}
+                    {!!r.ownDiscountRand && r.ownDiscountRand > walletShare(r) && (
+                      <span className="font-semibold text-amber-800" data-own-discount-owed> · {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand - walletShare(r))} of our fee is held from your balance</span>
                     )}
                     {!!r.ownDiscountRand && <span className="font-semibold text-slate-600" data-own-discount> · your code took {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand)} off</span>}
                   </div>

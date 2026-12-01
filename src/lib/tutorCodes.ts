@@ -2,14 +2,14 @@
 // scripts/dev/own-discount-codes-test.ts runs it. A tutor chooses the size and the number of lessons and pays for the discount; Tutorlage's part is the
 // same with or without it, and where the family pays less than that part the tutor pays the rest when the lesson is booked. Every rule and number is the
 // database's: this file only shows what it answers.
-import { rand0 } from './wallet';
+import { rand0, randExact } from './wallet';
 import { formatSaDate } from './saTime';
 
 export interface TutorCodesClient {
   rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
 }
 
-export interface CodePreview { percent: number; familyPays: number; discountRand: number; youReceive: number; youPay: number }
+export interface CodePreview { percent: number; familyPays: number; discountRand: number; youReceive: number; youPay: number; youHold?: number }
 export type CodeState = 'open' | 'closed' | 'off';
 export interface OwnCode { id: string; code: string; percent: number; lessons: number; joinUntil: string; state: CodeState; families: number; lessonsUsed: number; discountRand: number }
 export interface OwnCodes {
@@ -42,7 +42,7 @@ export function parseOwnCodes(data: unknown): OwnCodes | null {
 }
 
 const parsePreview = (p: Record<string, unknown>): CodePreview =>
-  ({ percent: num(p.percent), familyPays: num(p.family_pays), discountRand: num(p.discount_rand), youReceive: num(p.you_receive), youPay: num(p.you_pay) });
+  ({ percent: num(p.percent), familyPays: num(p.family_pays), discountRand: num(p.discount_rand), youReceive: num(p.you_receive), youPay: num(p.you_pay), ...(num(p.you_hold) > num(p.you_pay) ? { youHold: num(p.you_hold) } : {}) });
 
 // What one lesson would come to at any size (null: outside the limits, or the question could not be asked).
 export async function fetchCodePreview(client: TutorCodesClient, percent: number): Promise<CodePreview | null> {
@@ -137,8 +137,8 @@ export const OWN_CODES_COPY = {
   whatOpen: 'Offer a discount to families new to you, up to nothing to pay. You pay for it: Tutorlage’s part stays the same in rand.',
   otherSize: 'Or type your own (percent)',
   sizeRange: (max: number) => `Choose a whole number from 1 to ${max}.`,
-  youPay: (owed: number, balance: number) =>
-    `When each such lesson is booked, ${rand0(owed)} is taken from your earnings or money you have added. You have ${rand0(balance)} now. Without enough, the booking does not go through. It is not returned if the family cancels on the day and is not refunded.`,
+  youPay: (owed: number, balance: number, hold?: number) =>
+    `When each such lesson is booked, ${rand0(hold ?? owed)} is taken from your earnings or money you have added. ${hold ? `Our fee is ${randExact(owed)}; the rest comes back to you with your carried cents. ` : ''}You have ${rand0(balance)} now. Without enough, the booking does not go through. It is not returned if the family cancels on the day and is not refunded.`,
   acceptFirst: 'Before you make or reopen a code, accept the current Terms of Service. They say who pays for a discount.',
   acceptTerms: 'Read the Terms of Service',
   acceptPrivacy: 'Read the Privacy Policy',
@@ -156,7 +156,7 @@ export const OWN_CODES_COPY = {
   size: 'Discount',
   lessons: 'Lessons per family',
   sum: (p: CodePreview, price: number, share: number) =>
-    `For a ${rand0(price)} lesson the family pays ${p.familyPays === 0 ? 'nothing' : rand0(p.familyPays)} and you receive ${p.youReceive === 0 ? 'nothing' : rand0(p.youReceive)} (${rand0(share)} without a code)${p.youPay > 0 ? `, and you pay ${rand0(p.youPay)}` : ''}.`,
+    `For a ${rand0(price)} lesson the family pays ${p.familyPays === 0 ? 'nothing' : rand0(p.familyPays)} and you receive ${p.youReceive === 0 ? 'nothing' : randExact(p.youReceive)} (${randExact(share)} without a code)${p.youPay > 0 ? `, and you pay ${randExact(p.youPay)}` : ''}.`,
   terms: (join: number, use: number) => `Families can join for ${join} days, and use it on lessons in the ${use} days after they join. A family who joined keeps the discount even if you switch the code off.`,
   create: 'Create code',
   creating: 'Saving…',

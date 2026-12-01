@@ -1193,6 +1193,7 @@ interface TutorInboxRow {
   level_commission_pct: number | null;
   sent_to_you: boolean;
   expires_at: string | null;
+  exact_share?: number | null;
 }
 
 // Since keep-or-swap (master 7db, migration 20261014200000) a tutor reads waiting requests only through this database
@@ -1210,6 +1211,7 @@ export async function fetchAvailableRequests(tutorId: string): Promise<Available
     return rows.map((row) => {
       const chargedAmount = Number(row.charged_amount);
       const commissionPct = row.level_commission_pct != null ? Number(row.level_commission_pct) : null;
+      const exactShare = row.exact_share != null ? Number(row.exact_share) : undefined;
       return {
         id: row.id,
         sentToYou: !!row.sent_to_you,
@@ -1224,9 +1226,12 @@ export async function fetchAvailableRequests(tutorId: string): Promise<Available
         enrollmentId: row.enrollment_id,
         chargedAmount,
         tutorPayout:
-          commissionPct != null
-            ? (Math.round(chargedAmount * 100) - Math.round(chargedAmount * commissionPct)) / 100
-            : null,
+          exactShare !== undefined
+            ? exactShare
+            : commissionPct != null
+              ? (Math.round(chargedAmount * 100) - Math.round(chargedAmount * commissionPct)) / 100
+              : null,
+        exactShare,
         commissionPct: commissionPct ?? null,
         currencyCode: row.currency_code,
         ownDiscountRand: own.get(row.id) ?? 0,
