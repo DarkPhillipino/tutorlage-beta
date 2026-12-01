@@ -68,8 +68,8 @@ begin
     (vo, 'Val', 'Officer', 's1.' || vo || '@example.invalid', '', 'verification_officer', true),
     (sa, 'Sue', 'Admin', 's1.' || sa || '@example.invalid', '', 'super_admin', true);
   update profiles set date_of_birth = adult::date where id in (t1, t2, t3, p);
-  insert into tutor_onboarding (tutor_id, track, consented_at, completed_at) values (t1, 'beginner', now(), now()), (t2, 'beginner', now(), now()), (t3, 'experienced', now(), null)
-    on conflict (tutor_id) do update set track = excluded.track, consented_at = excluded.consented_at, completed_at = excluded.completed_at, grandfathered = false;
+  insert into tutor_onboarding (tutor_id, track, consented_at, completed_at, consent_version) values (t1, 'beginner', now(), now(), '2026-11-30'), (t2, 'beginner', now(), now(), '2026-11-30'), (t3, 'experienced', now(), null, '2026-11-30')
+    on conflict (tutor_id) do update set track = excluded.track, consented_at = excluded.consented_at, completed_at = excluded.completed_at, consent_version = excluded.consent_version, grandfathered = false;
   d_id := pg_temp.doc(t1, 'identity_doc', 'pending');
   d_pol := pg_temp.doc(t1, 'police_clearance', 'verified');
   d_res := pg_temp.doc(t1, 'subject_results', 'verified');

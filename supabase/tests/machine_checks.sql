@@ -86,8 +86,8 @@ begin
   update profiles set date_of_birth = dob, full_name = 'Thabo Madeupson' where id = t2;
   update profiles set date_of_birth = dob, full_name = 'Anele Pretendi' where id = t3;
   insert into tutor_onboarding (tutor_id, track, grandfathered, consent_version, consented_at, completed_at)
-    select u, 'beginner', false, '2026-10-17', now(), now() from unnest(array[t1, t2, t3]) u
-    on conflict (tutor_id) do update set track = 'beginner', grandfathered = false, consent_version = '2026-10-17', consented_at = now(), completed_at = now();
+    select u, 'beginner', false, '2026-11-30', now(), now() from unnest(array[t1, t2, t3]) u
+    on conflict (tutor_id) do update set track = 'beginner', grandfathered = false, consent_version = '2026-11-30', consented_at = now(), completed_at = now();
   num := pg_temp.said(dob); num2 := pg_temp.said((dob - 400)::date, '5002');
 
   -- 1. nothing read yet

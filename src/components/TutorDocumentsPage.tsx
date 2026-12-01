@@ -22,6 +22,8 @@ import { uploadProblem } from '../lib/uploadProblem';
 import { prepareFileForUpload } from '../lib/imageShrink';
 import {
   ONBOARDING_CONSENT_VERSION,
+  EARLIER_CONSENT_NOTE,
+  agreedToEarlierConsent,
   ONBOARDING_COPY,
   POLICE_MAX_AGE_MONTHS,
   TRACK_COPY,
@@ -102,6 +104,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
   const today = todayIsoSAST();
   const oldestPolice = addMonthsIso(today, -POLICE_MAX_AGE_MONTHS)!;
   const consented = !!onboarding.consentedAt;
+  const earlier = agreedToEarlierConsent(onboarding.consentedAt, onboarding.consentVersion); // no software check until the new wording is agreed
   const studying = onboarding.studyingToTeach ?? null;
   // Asked until it is answered; a database that cannot record the answer asks nothing.
   const unanswered = !!onboarding.studyQuestionOpen && studying === null;
@@ -135,7 +138,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
     });
 
   const handleConsent = async (checked: boolean) => {
-    if (!checked || consented || consentSaving) return;
+    if (!checked || (consented && !earlier) || consentSaving) return;
     setGeneralError(null);
     setConsentSaving(true);
     try {
@@ -180,7 +183,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
       const prepared = await prepareFileForUpload(file, { reencode: true });
       const problem = fileProblem(prepared);
       if (problem) throw new Error(problem);
-      if (prepared.type.startsWith('image/')) {
+      if (prepared.type.startsWith('image/') && !earlier) {
         const facts = await measurePhoto(prepared);
         if (facts) {
           const judged = judgePhoto(facts);
@@ -300,11 +303,12 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
           <p className="text-xs text-slate-600 leading-relaxed">{ONBOARDING_COPY.whyId}</p>
         </div>
 
-        <label className={`flex items-start space-x-2.5 text-sm text-slate-700 mb-5 ${consented ? '' : 'cursor-pointer'}`}>
+        {earlier && <p data-earlier-consent className="text-xs font-semibold text-[#0F172A] bg-[#FAF7F2] border border-slate-200 rounded-xl px-3 py-2 mb-3">{EARLIER_CONSENT_NOTE}</p>}
+        <label className={`flex items-start space-x-2.5 text-sm text-slate-700 mb-5 ${consented && !earlier ? '' : 'cursor-pointer'}`}>
           <input
             type="checkbox"
-            checked={consented}
-            disabled={consented || consentSaving}
+            checked={consented && !earlier}
+            disabled={(consented && !earlier) || consentSaving}
             onChange={(e) => handleConsent(e.target.checked)}
             className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0"
           />

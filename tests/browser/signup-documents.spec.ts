@@ -34,8 +34,8 @@ function png(width: number, height: number, stripes: boolean): Buffer {
 
 interface Doc { id: string; document_type: string; document_url: string; status: string; admin_notes: null; issued_on: string | null; uploaded_at: string }
 
-async function answer(page: Page, module7 = true, oneUpload = false) {
-  const state = { studying: null as boolean | null, documents: [] as Doc[], uploads: [] as string[] };
+async function answer(page: Page, module7 = true, oneUpload = false, consent = '2026-11-30') {
+  const state = { studying: null as boolean | null, documents: [] as Doc[], uploads: [] as string[], consent, agreed: [] as string[] };
   await signInFake(page);
   await page.route(/\.supabase\.co\//, async (route: Route) => {
     const request = route.request();
@@ -55,7 +55,12 @@ async function answer(page: Page, module7 = true, oneUpload = false) {
       return route.fulfill({ status: 204, headers: CORS, body: '' });
     }
     if (rpc === 'my_verification_checklist') return route.fulfill(json({ verified: false, ready: false, track: 'beginner', reasons: ['police_missing', 'identity_not_verified'], police: null }));
-    if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'beginner', grandfathered: false, consented_at: '2026-11-29T08:00:00Z', consent_version: '2026-10-17', studying_to_teach: state.studying }));
+    if (rpc === 'record_my_documents_consent') {
+      state.consent = (JSON.parse(request.postData() ?? '{}') as { p_version: string }).p_version;
+      state.agreed.push(state.consent);
+      return route.fulfill({ status: 204, headers: CORS, body: '' });
+    }
+    if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'beginner', grandfathered: false, consented_at: '2026-11-29T08:00:00Z', consent_version: state.consent, studying_to_teach: state.studying }));
     if (/\/rest\/v1\/tutor_profiles/.test(url)) {
       return route.fulfill(json({ id: ME, headline: 'Maths', hourly_rate: 50, currency_code: 'ZAR', is_verified: false, onboarding_status: 'pending_academic', avg_rating: 0, total_reviews_count: 0, total_completed_hours: 0, total_sessions_completed: 0, teaching_mode: 'online', is_dispatch_active: true, current_sub_tier_id: null, repeat_student_rate_pct: 0, avg_grade_uplift_pct: 0, qualified_uplift_students_count: 0, institution_id: null, profiles: { full_name: 'Browser Test', avatar_url: null }, tutor_subject_competencies: [], tier_definitions: null, schools_institutions: null }));
     }
@@ -164,5 +169,26 @@ test('switched off, a student is asked for both', async ({ page }) => {
   await page.locator('[data-study-question]').getByLabel('Yes, I am studying to teach').check({ timeout: 15_000 });
   await expect(page.getByRole('region', { name: 'Proof that you are studying to teach' })).toBeVisible();
   await expect(page.locator('#file-results')).toHaveCount(1);
+});
+
+test('a tutor who agreed to the earlier wording: no software check on a photo, asked for the new consent, and checks follow only after it', async ({ page, problems }) => {
+  const state = await answer(page, false, false, '2026-10-17');
+  await page.goto('/tutor-documents');
+  await expect(page.locator('[data-earlier-consent]')).toContainText('If you do not, nothing changes: a person checks your documents.', { timeout: 15_000 });
+  const box = page.getByRole('checkbox', { name: /keep these documents/ });
+  await expect(box).not.toBeChecked();
+  const id = page.getByRole('region', { name: 'ID or passport' });
+  // a picture the check would refuse goes straight to the person, and nothing is shown to confirm
+  await page.locator('#file-identity').setInputFiles({ name: 'blank.png', mimeType: 'image/png', buffer: png(1600, 1200, false) });
+  await expect(id).toContainText('Waiting for review');
+  await expect(id.locator('[data-photo-preview]')).toHaveCount(0);
+  expect(state.uploads.length).toBe(1);
+  expect(state.agreed).toEqual([]);
+  expect(blocking(await audit(page, 'signup-documents-earlier-consent'))).toEqual([]);
+  await box.check();
+  await expect(page.locator('[data-earlier-consent]')).toHaveCount(0);
+  await expect(box).toBeChecked();
+  expect(state.agreed).toEqual(['2026-11-30']);
+  expect(problems.pageErrors).toEqual([]);
 });
 

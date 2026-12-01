@@ -54,6 +54,8 @@ begin
   perform pg_temp.obj(idp, '"id1"'); perform pg_temp.obj(ph1, '"f1"'); perform pg_temp.obj(ph2, '"f2"'); perform pg_temp.obj(t2 || '/face-x.jpg', '"f3"');
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status) values (t1, 'identity_doc', idp, 'pending') returning id into d1;
 
+  insert into tutor_onboarding (tutor_id, track, consented_at, consent_version) values (t1, 'beginner', now(), '2026-11-30'), (t2, 'beginner', now(), '2026-11-30')
+    on conflict (tutor_id) do update set consented_at = now(), consent_version = '2026-11-30';  -- the checks run only after the new consent
   r := r || pg_temp.chk('O1', 'switched off: not open, and no photo can be recorded', (pg_temp.run_as(t1, 'select public.my_face_photo() ->> ''open''')) || ' ' || pg_temp.give(t1, ph1), 'false ERR: The face photo is not asked for at the moment.');
   update system_settings set setting_value = 'true'::jsonb where setting_key = 'face_check_enabled';
   r := r || pg_temp.chk('O2', 'switched on: open to an unverified tutor, not to a parent or signed out', pg_temp.run_as(t1, 'select public.my_face_photo() ->> ''open''') || ' ' || pg_temp.run_as(p, 'select public.my_face_photo() ->> ''open''') || ' ' || (pg_temp.run_as(null, 'select public.my_face_photo()::text') like 'ERR: permission denied%')::text, 'true false true');

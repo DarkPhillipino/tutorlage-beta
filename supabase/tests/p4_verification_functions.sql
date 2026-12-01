@@ -208,6 +208,8 @@ begin
     r := r || pg_temp.chk('K2', 'both old triggers on is_verified are still in place', t, '2');
 
     -- ---- L. the three replaced functions ------------------------------------------------------------------------------------------
+    insert into tutor_onboarding (tutor_id, track, consented_at, consent_version) values (t5, 'beginner', now(), '2026-11-30')
+      on conflict (tutor_id) do update set consented_at = now(), consent_version = '2026-11-30';  -- a tutor whose checks run
     r := r || pg_temp.chk('L1', 'a support agent can no longer record a date of birth', pg_temp.run_as(v_sup, format('select public.admin_set_date_of_birth(%L, %L::date)::text', t5, adult)), 'ERR: Only a verification officer or a super admin can record a date of birth');
     r := r || pg_temp.chk('L2', 'the officer no longer types a tutor''s date of birth (sign-up stage 1)', pg_temp.run_as(v_off, format('select coalesce(public.admin_set_date_of_birth(%L, %L::date)::text, %L)', t5, adult, 'done')), 'ERR: A tutor''s date of birth is recorded from the ID number. For a passport, ask a super admin.');
     update admin_profiles set admin_role = 'super_admin' where id = v_sup;

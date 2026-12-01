@@ -75,7 +75,7 @@ begin
     (pg_temp.run_as(null, 'select public.set_my_studying_to_teach(true)::text') like 'ERR: permission denied%')::text || ' | ' || pg_temp.run_as(t1, 'select public.set_my_studying_to_teach(true)::text'),
     'true | ERR: Choose your tutor type first');
   perform pg_temp.run_as(u, 'select public.set_my_tutor_track(''beginner'')::text') from unnest(array[t1, t2]) u;
-  perform pg_temp.run_as(u, 'select public.record_my_documents_consent(''2026-10-17'')::text') from unnest(array[t1, t2]) u;
+  perform pg_temp.run_as(u, 'select public.record_my_documents_consent(''2026-11-30'')::text') from unnest(array[t1, t2]) u;
   d_id := pg_temp.doc(t1, 'identity_doc', 'pending');
   d_pol := pg_temp.doc(t1, 'police_clearance', 'pending');
   d_res := pg_temp.doc(t1, 'subject_results', 'pending');

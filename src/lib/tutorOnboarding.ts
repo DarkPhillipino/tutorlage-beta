@@ -383,3 +383,10 @@ export const ONBOARDING_COPY = {
 
 // The version recorded with the tutor's consent: change it whenever ONBOARDING_COPY.consent or whyId changes.
 export const ONBOARDING_CONSENT_VERSION = '2026-11-30';
+// SOFTWARE CHECKS RUN ONLY AFTER THIS CONSENT (PM wording decision, 30 Nov 2026). The database holds the same first version (software_checks_consent_version,
+// 20261208110000). A tutor who agreed to earlier wording keeps everything as it was, is asked to agree to this one, and may leave it.
+export const SOFTWARE_CHECKS_CONSENT_VERSION = '2026-11-30';
+export const agreedToEarlierConsent = (consentedAt: string | null | undefined, version: string | null | undefined): boolean =>
+  !!consentedAt && (version ?? '') < SOFTWARE_CHECKS_CONSENT_VERSION;
+export const EARLIER_CONSENT_NOTE =
+  'You agreed to our earlier wording. This one adds checks by our own software. Tick the box to agree. If you do not, nothing changes: a person checks your documents.';
