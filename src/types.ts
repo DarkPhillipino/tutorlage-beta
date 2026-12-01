@@ -212,6 +212,7 @@ export interface AvailableSessionRequest {
   // The tutor's share exactly as the database will book it, where it says so (a request worked to the cent, or at a price of its own); else absent, and the
   // share is worked from the level's rate as before.
   exactShare?: number;
+  familyPriceRand?: number; // the family named this price an hour (PM line 128 F4); a tutor accepts it or leaves it
 }
 
 // A tutor's payout account (public.tutor_payout_accounts, backlog 7a) — where

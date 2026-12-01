@@ -23,6 +23,9 @@ import { sendMyRequestWallet, useCardAllowed, useWalletBalance, useWalletOpenAns
 import { CARD_CLOSED_COPY } from '../lib/cardCheckout';
 import { WalletRefusal, rand0, shortfall, walletPrice } from '../lib/wallet';
 import { quoteForStart, promoQuoteLine, tutorNotCoveredLine } from '../lib/promoCode';
+import { RequestPriceBox } from './RequestPriceBox';
+import { useRequestPrice } from '../lib/useRequestPrice';
+import { REQUEST_PRICE_COPY } from '../lib/requestPrice';
 import { usePromoQuote } from '../lib/promoHooks';
 import { AddMoneyModal } from './AddMoneyModal';
 import { WalletPayBox } from './WalletPayBox';
@@ -308,7 +311,11 @@ export const PricesPage: React.FC<PricesPageProps> = ({
   // FREE SESSIONS (CEO, 2 Nov 2026): when the database switch is on, a request is sent without a card check and nobody is charged.
   const freeOpen = useFreeSessionsOpen();
   const durationHours = formState.durationHours;
-  const chargedAmount = selectedLevel ? selectedLevel.price * durationHours : null;
+  // The tutor's own price on a request to them, and a price the family names (nothing while switched off: the level price). The database decides on insert.
+  const priceChoice = useRequestPrice(selectedLevel?.id, bookAgain?.tutorId ?? null);
+  const namedPrice = typeof priceChoice.named === 'number' ? priceChoice.named : null;
+  const hourPrice = selectedLevel ? namedPrice ?? priceChoice.options?.tutorPrice ?? selectedLevel.price : 0;
+  const chargedAmount = selectedLevel ? hourPrice * durationHours : null;
 
   // WALLET (CEO, 2 Nov 2026): when the database switch is on (free sessions win while they are on) and the request is in rand, the request is paid
   // from the learner's or parent's wallet instead of a card: enough money -> "Pay R180 from your wallet" (the price goes on hold); not enough ->
@@ -339,7 +346,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
   // PROMO CODES (CEO, 5 Nov 2026): a parent whose account carries a code, with lessons left, pays 10 percent less on their first 3 lessons. The database
   // works the price out (my_promo_quote) with the same arithmetic it uses to put the money on hold; the tutor's pay does not change. Shown before sending:
   // "10% code applied: R252 (lesson 1 of 3)". Wallet payments only; every doubt (no code, an old database, an error) means the full price.
-  const quoted = usePromoQuote(walletMode, price, 0, bookAgain?.tutorId);
+  const quoted = usePromoQuote(walletMode && namedPrice === null, price, 0, bookAgain?.tutorId); // no discount code comes off a named price
   const promo = quoteForStart(quoted, formState.scheduleType !== 'now' && formState.scheduledDate && formState.scheduledTime ? requestStartIso('scheduled', formState.scheduledDate, formState.scheduledTime) : null);
   const payPrice = promo ? promo.payRand : price;
   const blocked = promo?.tutorCovered === false ? tutorNotCoveredLine(bookAgain?.firstName) : null;
@@ -374,6 +381,11 @@ export const PricesPage: React.FC<PricesPageProps> = ({
       setSendError(CURRICULUM_REQUIRED);
       return;
     }
+    // something typed in the price box that cannot be sent: never send the full price in its place
+    if (priceChoice.named === 'wrong' && priceChoice.options) {
+      setSendError(REQUEST_PRICE_COPY.wrong(priceChoice.options.min, priceChoice.options.max));
+      return;
+    }
     setSendError(null);
     setRefused(null);
     if (toAnyone) onClearBookAgain?.();
@@ -398,6 +410,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
         paystackReference: reference,
         // "Book again": addressed to a tutor the learner has had; the database checks it and says why if it refuses.
         requestedTutorId: toAnyone ? null : (bookAgain?.tutorId ?? null),
+        familyPriceRand: namedPrice,
       });
 
       // `&request=<id>` in the confirmation address only says WHICH of the payer's own requests that page should watch (the database decides whether it is theirs).
@@ -433,7 +446,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
   useEffect(() => {
     setSendError(null);
     setRefused(null);
-  }, [timeKey, formState.durationHours, appliedSubject, gradeLevel, formState.institutionId, answeredCurriculumId, selectedLevel?.id, bookAgain?.tutorId]);
+  }, [timeKey, formState.durationHours, appliedSubject, gradeLevel, formState.institutionId, answeredCurriculumId, selectedLevel?.id, bookAgain?.tutorId, priceChoice.text]);
   // Is there another tutor to send it to? Counted by the database for this subject, grade, time and level.
   const othersCanTake = !!selectedLevel && (available?.get(selectedLevel.id) ?? 0) > 0;
 
@@ -518,7 +531,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
                 <Tag className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">
-                    {getCurrencySymbol(selectedLevel.currencyCode)}{formatRate(selectedLevel.price)} / hr · {selectedLevel.tierName}
+                    {getCurrencySymbol(selectedLevel.currencyCode)}{formatRate(hourPrice)} / hr · {selectedLevel.tierName}
                   </div>
                 </div>
               </div>
@@ -532,6 +545,8 @@ export const PricesPage: React.FC<PricesPageProps> = ({
               </button>
             </div>
           )}
+
+          {selectedLevel && <RequestPriceBox options={priceChoice.options} text={priceChoice.text} tutorName={bookAgain?.firstName} onText={priceChoice.setText} />}
 
           {selectedFormat && (
             <div className="mb-6 flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200">
@@ -703,6 +718,8 @@ export const PricesPage: React.FC<PricesPageProps> = ({
                     <p className="text-slate-700">{KEEP_OR_SWAP_COPY.refusedNothingHeld}</p>
                     {bookAgain.hours && <p className="mt-1 text-slate-700">{KEEP_OR_SWAP_COPY.bannerHours(bookAgain.firstName, bookAgain.hours)}</p>}
                     {!othersCanTake && counts.status === 'ok' && <p className="mt-1 text-slate-700">{KEEP_OR_SWAP_COPY.refusedNobodyElse}</p>}
+                    {/* the tutor's own price does not follow the request to others: say what it costs there before the tap */}
+                    {othersCanTake && selectedLevel && namedPrice === null && hourPrice < selectedLevel.price && <p data-anyone-price className="mt-1 text-slate-700">{REQUEST_PRICE_COPY.anyone(selectedLevel.price)}</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" onClick={onOpenScheduleModal} className="px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
                         {KEEP_OR_SWAP_COPY.refusedChangeTime}

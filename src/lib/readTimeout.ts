@@ -35,6 +35,8 @@ export const READ_ONLY_FUNCTIONS = [
   'my_receipt_details',
   'my_lesson_receipt_lines',
   'lesson_receipt',
+  'request_price_options',
+  'family_named_requests',
   'preview_account_closure',
 ] as const;
 

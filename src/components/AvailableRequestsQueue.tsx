@@ -18,6 +18,7 @@ import { FREE_SESSION_TUTOR_NOTICE } from '../lib/freeSessions';
 import { useFreeIds, useFreeSessionsOpen } from '../lib/freeSessionsHooks';
 import { useWalletIds } from '../lib/walletHooks';
 import { WALLET_COPY, walletTutorShare } from '../lib/wallet';
+import { REQUEST_PRICE_COPY } from '../lib/requestPrice';
 
 interface AvailableRequestsQueueProps {
   tutorId: string;
@@ -197,6 +198,9 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
                     )}
                     {!!r.ownDiscountRand && <span className="font-semibold text-slate-600" data-own-discount> · your code took {getCurrencySymbol(r.currencyCode)}{formatRate(r.ownDiscountRand)} off</span>}
                   </div>
+                )}
+                {r.familyPriceRand !== undefined && !freeIds.has(r.id) && (
+                  <div data-family-price className="text-[10px] font-bold text-[#0F172A] mt-0.5">{REQUEST_PRICE_COPY.tutorSees(r.familyPriceRand)}</div>
                 )}
                 {walletIds.has(r.id) && !freeIds.has(r.id) && (
                   <div data-wallet-session className="text-[10px] text-slate-500 mt-0.5">{WALLET_COPY.tutorQueueNote}</div>

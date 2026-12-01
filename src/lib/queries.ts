@@ -1,5 +1,6 @@
 import { parseCancelTerms, type CancelTerms } from './cancelRule';
 import { supabase } from './supabaseClient';
+import { fetchFamilyNamed } from './requestPrice';
 import { updateOwnLearnerRow } from './institutionSave';
 import type { WaitlistEntry } from './waitlist';
 import { mapMyTutorRow, isMissingDatabaseFunction, type MyTutor } from './keepOrSwap';
@@ -972,6 +973,8 @@ export async function createSessionRequest(params: {
   requestedTutorId?: string | null;
   // Sent from a tutor's own booking page (/t/CODE/book): the notices then never point the family to another tutor.
   viaTutorPage?: boolean;
+  // A price a family names, rand an hour (PM line 128 F4; the database refuses it while that is switched off).
+  familyPriceRand?: number | null;
 }): Promise<{ id: string; requestedStart: string; chargedAmount: number }> {
   const {
     studentId,
@@ -988,6 +991,7 @@ export async function createSessionRequest(params: {
     paystackReference,
     requestedTutorId = null,
     viaTutorPage = false,
+    familyPriceRand = null,
   } = params;
 
   const requestedStart = requestStartIso(scheduleType, scheduledDate, scheduledTime);
@@ -1018,6 +1022,7 @@ export async function createSessionRequest(params: {
       // Only sent when set, so an ordinary request still works on a database without the keep-or-swap migration.
       ...(requestedTutorId ? { requested_tutor_id: requestedTutorId } : {}),
       ...(viaTutorPage ? { via_tutor_page: true } : {}),
+      ...(familyPriceRand ? { family_price_rand: familyPriceRand } : {}),
       // Same for the curriculum answer (session_requests.curriculum_id exists only after the 19 Oct 2026 migration).
       ...(curriculumId ? { curriculum_id: curriculumId } : {}),
     })
@@ -1208,6 +1213,7 @@ export async function fetchAvailableRequests(tutorId: string): Promise<Available
   if (!inbox.error) {
     const rows = (inbox.data ?? []) as TutorInboxRow[];
     const own = rows.some((row) => row.sent_to_you) ? await fetchMyRequestDiscounts() : new Map<string, number>();
+    const named = rows.length > 0 ? await fetchFamilyNamed(supabase) : new Map<string, number>(); // empty while family prices are switched off
     return rows.map((row) => {
       const chargedAmount = Number(row.charged_amount);
       const commissionPct = row.level_commission_pct != null ? Number(row.level_commission_pct) : null;
@@ -1235,6 +1241,7 @@ export async function fetchAvailableRequests(tutorId: string): Promise<Available
         commissionPct: commissionPct ?? null,
         currencyCode: row.currency_code,
         ownDiscountRand: own.get(row.id) ?? 0,
+        familyPriceRand: named.get(row.id),
       };
     });
   }
