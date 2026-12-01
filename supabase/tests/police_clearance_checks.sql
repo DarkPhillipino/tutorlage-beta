@@ -243,7 +243,13 @@ $wb$;
   r := r || pg_temp.chk('C20c', 'where the wallet and free blocks sit in claim_session_request', ord,
     case when to_regprocedure('public.create_wallet_session(uuid,uuid,integer)') is not null then 'approval < police < fit < wallet block < free block < first money step'
          when to_regprocedure('public.create_free_session(uuid,uuid)') is not null then 'approval < police < fit < free block < first money step' else 'no free block' end);
-  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text)', (select md5(prosrc) from pg_proc where oid = 'public.accept_session_request(uuid)'::regprocedure), '6441ca81efdc251fc83a18e672d541f4');
+  -- PM line 128 F2 (the price slider file, where it is applied) adds two own-price pieces to this function: exactly those are taken out first.
+  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text, without the own-price pieces)', (select md5(replace(replace(prosrc,
+$x$  if v_req.own_price then v_commission := public.request_commission_pct(p_request_id, v_tutor.current_tier_id); end if;  /* F2s */
+$x$, ''),
+$x$case when v_req.own_price then v_req.charged_amount - public.request_commission_rand(p_request_id, v_tutor.current_tier_id, v_req.charged_amount, 2)
+                                             else round(v_req.charged_amount * (1 - v_commission / 100), 2) end /* F2s */,$x$,
+$x$round(v_req.charged_amount * (1 - v_commission / 100), 2),$x$)) from pg_proc where oid = 'public.accept_session_request(uuid)'::regprocedure), '6441ca81efdc251fc83a18e672d541f4');
   r := r || pg_temp.chk('C21b', 'the helper, the trigger function and the status function equal the file', (select string_agg(md5(prosrc), ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('police_clearance_problem', 'enforce_tutor_documents_on_verify', 'my_police_clearance_status')), '7d5be641fdafb06124bd0aae57597893,2b672152b96510678ad268a588b63683,4dd42c5d32a1bf44fcab9a352edb031c');
   r := r || pg_temp.chk('C21c', 'execute rights kept: the Worker can claim, a signed-in user cannot', (has_function_privilege('service_role', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.accept_session_request(uuid)', 'execute'))::text, 'true/false/false');
 
