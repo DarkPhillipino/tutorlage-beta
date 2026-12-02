@@ -3,13 +3,31 @@ import type { WalkRole } from './walk-world';
 
 // THE SCREENS (PM line 151): how each signed-in screen of a learner, a parent and a tutor is reached in the browser tests, and the public pages next to them.
 // Used by the walk (desktop-walk.spec.ts: pictures) and by the two layout checks (desktop-layout.spec.ts: measurements).
-export interface Step { name: string; role: WalkRole; go: (page: Page) => Promise<void>; tutorPage?: 'full' | 'empty' }
+export interface Step { name: string; role: WalkRole; go: (page: Page) => Promise<void>; tutorPage?: 'full' | 'empty'; switches?: boolean; requestPrice?: 'named' | 'tutor' }
 
 const home = async (page: Page) => { await page.goto('/'); await page.waitForTimeout(900); };
 const viaNav = (label: string | RegExp) => async (page: Page) => { await home(page); await page.locator('header').getByRole('button', { name: label }).first().click({ timeout: 4000 }); await page.waitForTimeout(700); };
-const viaAbout = async (page: Page) => { await home(page); await page.locator('header nav').getByRole('button', { name: /about/i }).first().click({ timeout: 4000 }); await page.getByRole('link', { name: /about tutorlage/i }).first().click({ timeout: 4000 }); await page.waitForTimeout(700); };
+const viaAbout = async (page: Page) => {
+  await home(page);
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await page.locator('header nav').getByRole('button', { name: /about/i }).first().click({ timeout: 4000 });
+    await page.getByRole('link', { name: /about tutorlage/i }).first().click({ timeout: 4000 });
+  } else {
+    await page.locator('header').getByRole('button', { name: /^about$/i }).click({ timeout: 4000 });
+  }
+  await page.waitForTimeout(700);
+};
 const url = (u: string) => async (page: Page) => { await page.goto(u); await page.waitForTimeout(1000); };
 const seePrices = async (page: Page) => { await home(page); await page.getByRole('button', { name: /see prices/i }).first().click(); await page.waitForTimeout(900); };
+const requestScreen = (typed?: string) => async (page: Page) => {
+  await home(page);
+  await page.getByRole('button', { name: /1-on-1 Tutoring/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Find a tutor' }).click({ timeout: 20_000 });
+  await page.locator('[data-level="1A"]').click({ timeout: 20_000 });
+  await page.waitForTimeout(700);
+  if (typed) await page.getByLabel('Name your own price (optional)').fill(typed);
+  await page.waitForTimeout(300);
+};
 const account = async (page: Page) => {
   await home(page);
   await page.getByRole('button', { name: /account|profile/i }).first().click();
@@ -40,5 +58,13 @@ export const STEPS: Step[] = [
   { name: 'tutor-about', role: 'tutor', go: viaAbout },
   { name: 'tutor-account', role: 'tutor', go: account },
   { name: 'tutor-bell', role: 'tutor', go: async (page) => { await home(page); await page.getByRole('button', { name: /notifications/i }).first().click(); await page.waitForTimeout(600); } },
+  // the five price switches ON (production, 2 Dec 2026)
+  { name: 'sw-tutor-teaching', role: 'tutor', go: url('/teaching'), switches: true },
+  { name: 'sw-tutor-teach-waiting', role: 'tutor', go: home, switches: true },
+  { name: 'sw-tutor-earnings', role: 'tutor', go: url('/?view=wallet'), switches: true },
+  { name: 'sw-tutor-sessions', role: 'tutor', go: url('/?view=sessions'), switches: true },
+  { name: 'sw-student-sessions', role: 'student', go: url('/?view=sessions'), switches: true },
+  { name: 'sw-student-credit', role: 'student', go: url('/?view=wallet'), switches: true },
+  { name: 'sw-student-request-named', role: 'student', go: requestScreen('120'), switches: true, requestPrice: 'named' },
+  { name: 'sw-student-request-tutor-price', role: 'student', go: requestScreen(), switches: true, requestPrice: 'tutor' },
 ];
-

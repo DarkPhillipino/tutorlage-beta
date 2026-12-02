@@ -19,7 +19,7 @@ test.describe('walk', () => {
       const found: Record<string, unknown> = {};
       for (const [w, h] of SIZES) {
         await page.setViewportSize({ width: w, height: h });
-        await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage });
+        await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage, switches: step.switches, requestPrice: step.requestPrice });
         try {
           await step.go(page);
         } catch (e) {

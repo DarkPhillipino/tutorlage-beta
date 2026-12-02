@@ -21,8 +21,16 @@ export interface WalkOptions {
   // notices in the bell
   // what /t/CODE shows: a page with everything, or the page the PM saw (no hours, no subjects approved yet)
   tutorPage?: 'full' | 'empty';
+  // PM follow-up to line 151: the five price switches are ON in production (cents, slider, prices on requests, family price, receipts); answer as the database does with them on.
+  switches?: boolean;
+  // on the request screen: a price the family may name only ('named'), or the tutor's own price as well ('tutor')
+  requestPrice?: 'named' | 'tutor';
   notices?: { id: string; type: string; title: string; body: string; created_at: string; read_at: string | null }[];
 }
+
+const SLIDER_POINTS = [[50, 15], [80, 22.4], [110, 28.6], [150, 36], [180, 40.5], [230, 47.725], [280, 53.2]].map(([price, rand]) => ({ price, rand }));
+const cent = (o: Record<string, unknown>) => ({ at: '2026-12-10T10:00:00Z', kind: 'session_credit', amount: 226.8, wallet_rand: 227, carry_after: 60, lesson_start: '2026-12-10T08:00:00Z', note: null, ...o });
+const waiting = (id: string, amount: number, share: number | null) => ({ id, subject_name: 'Mathematics', grade_level: 'Grade 10', requested_start: inDays(3), duration_hours: 1, level_id: '2C', tier_name: 'Academic Mentors', currency_code: 'ZAR', charged_amount: amount, level_commission_pct: share === null ? 19 : 25.38, exact_share: share, sent_to_you: false, expires_at: null });
 
 export const LONG_SCHOOL = '2 Oceans Education Operations Company (Pty) Ltd';
 
@@ -62,6 +70,20 @@ export async function walkWorld(page: Page, role: WalkRole, o: WalkOptions = {})
         subjects: empty ? [] : [{ subject: 'Mathematics', min_grade: 'Grade 4', max_grade: 'Grade 9' }, { subject: 'Natural Sciences', min_grade: 'Grade 4', max_grade: 'Grade 9' }],
         hours: empty ? null : 'Monday to Friday, 3pm to 9pm', taking_requests: !empty, photo: null,
       }));
+    }
+    if (o.switches) {
+      const body = req.method() === 'POST' ? (req.postDataJSON() as Record<string, unknown> | null) : null;
+      if (rpc === 'my_price_options') return route.fulfill(json({ open: true, level: '2C', min: 50, max: 280, chosen: null, points: SLIDER_POINTS }));
+      if (rpc === 'request_price_options') return route.fulfill(json({ open: true, tutor_price: o.requestPrice === 'tutor' ? 150 : null, named: true, min: 50, max: 180 }));
+      if (rpc === 'available_requests_for_tutor') return route.fulfill(json([waiting('r-named', 120, 89.55), waiting('r-plain', 280, null)]));
+      if (rpc === 'family_named_requests') return route.fulfill(json([{ id: 'r-named', price_rand: 120 }]));
+      if (rpc === 'my_tutor_cents') return route.fulfill(json({ carry_cents: 20, lines: [cent({ kind: 'closing_round_up', amount: 0.8, wallet_rand: 1, carry_after: 0, lesson_start: null }), cent({ kind: 'refund_reversal', amount: -113.4, wallet_rand: -114, carry_after: 20 }), cent({ amount: 0.4, wallet_rand: 0, carry_after: 60, lesson_start: '2026-12-08T08:00:00Z' }), cent({})] }));
+      if (rpc === 'my_lesson_receipt_lines') return route.fulfill(json(((body?.p_sessions as string[] | undefined) ?? []).map((id) => ({ session_id: id, tutor_name: 'Thandi N Mokoena', fee_rand: 53.2, fee_given_up: false }))));
+      if (rpc === 'wallet_open') return route.fulfill(json(true));
+      if (rpc === 'card_checkout_available' || rpc === 'wallet_online_available') return route.fulfill(json(false));
+      if (/\/rest\/v1\/wallets/.test(url)) { const row = { available_rand: 400, held_rand: 0 }; return route.fulfill(json(one ? row : [row])); }
+      if (rpc === 'available_price_levels') return route.fulfill(json([{ level_id: '1A', tier_id: 1, tier_name: 'Foundation', price: 180, currency_code: 'ZAR', tutors: 3 }]));
+      if (/\/rest\/v1\/sub_tier_definitions/.test(url)) return route.fulfill(json([{ id: '1A', tier_id: 1, max_allowed_rate: 180, min_hours: 0, min_rating: 0, min_repeat_rate_pct: 0, min_written_reviews: 0, min_distinct_students_uplift: 0, required_grade_uplift_pct: 0, tier_definitions: { public_name: 'Foundation', positioning_quote: 'Where every tutor starts.', currency_code: 'ZAR' } }]));
     }
     if (/\/rest\/v1\/profiles\?/.test(url)) return rows([{ id: ME, full_name: NAMES[role], role, avatar_url: null }]);
     if (/policy_acceptances/.test(url)) return route.fulfill(json([{ document: 'terms' }, { document: 'privacy' }]));

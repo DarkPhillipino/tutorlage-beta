@@ -16,7 +16,7 @@ for (const step of SIGNED_IN) {
   test(`1280x585, ${step.name}: no panel has its own scroll bar, and the main column is at least 700 px wide`, async ({ page, isMobile, problems }) => {
     test.skip(isMobile, 'desktop sizes only');
     await page.setViewportSize(DESKTOP);
-    await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage });
+    await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage, switches: step.switches, requestPrice: step.requestPrice });
     await step.go(page);
     await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(500);
@@ -215,4 +215,14 @@ test.describe('the faults on the PM list', () => {
     const align = await h1.evaluate((e) => getComputedStyle(e).textAlign);
     expect(align).toBe('center');
   });
+});
+
+// PM line 151, fault 17: About is in the phone's top bar too.
+test('phone: About is in the top bar and opens the About page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 750 });
+  await walkWorld(page, 'student');
+  await page.goto('/');
+  await page.locator('header').getByRole('button', { name: /^about$/i }).click();
+  await expect(page.getByRole('heading', { name: 'About Tutorlage', level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

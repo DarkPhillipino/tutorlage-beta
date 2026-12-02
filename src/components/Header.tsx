@@ -170,7 +170,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
 
         {/* Mobile Navigation bar below header for small screens */}
         <div className="flex md:hidden items-center justify-around border-t border-slate-100 py-1.5 text-sm font-semibold text-[#0F172A]">
-          {mainLinks.map((link) => (
+          {/* PM line 151, fault 17: About is in the phone bar too (on a computer it is the drop-down under About). */}
+          {[...mainLinks, { name: t('nav.about'), id: 'about' }].map((link) => (
             <button
               key={link.id}
               onClick={() => setActiveNav(link.id)}
