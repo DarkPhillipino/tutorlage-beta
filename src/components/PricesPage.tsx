@@ -495,23 +495,26 @@ export const PricesPage: React.FC<PricesPageProps> = ({
 
       {/* Left Column: Search Card. P5-a (21 Nov 2026): sticky from lg up on a window tall enough to show all of it (src/index.css, sticky-when-tall). PM line 151, fault 2: no scroll box of its own, and the form is made short enough that Search shows on a 585 px high window; stacked below lg as before. */}
       <div className="lg:col-span-4 w-full lg:w-auto sticky-when-tall">
-        <div className="bg-white rounded-2xl p-6 lg:p-5 shadow-sm border border-slate-200/80">
+        <div className="bg-white rounded-2xl p-6 lg:p-4 shadow-sm border border-slate-200/80">
 
-          <button
-            onClick={onBack}
-            className="inline-flex items-center space-x-1.5 text-sm font-bold text-slate-600 hover:text-[#0F172A] py-2.5 lg:py-1.5 mb-4 lg:mb-1 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to search</span>
-          </button>
+          {/* PM line 151 follow-up: from lg the heading and "Back to search" share one line (Back on the right; the markup order is unchanged). */}
+          <div className="lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-2 lg:mb-2">
+            <button
+              onClick={onBack}
+              className="inline-flex items-center space-x-1.5 text-sm lg:text-xs font-bold text-slate-600 hover:text-[#0F172A] py-2.5 lg:py-1 mb-4 lg:mb-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to search</span>
+            </button>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-2xl font-extrabold text-[#0F172A] tracking-tight mb-6 lg:mb-3">
-            Send a tutoring request
-          </h1>
+            <h1 className="text-2xl sm:text-3xl lg:text-lg font-extrabold text-[#0F172A] tracking-tight mb-6 lg:mb-0">
+              Send a tutoring request
+            </h1>
+          </div>
 
           {/* Keep or swap: this request goes to a tutor the learner has had, with up to 48 hours to accept. */}
           {bookAgain && (
-            <div className="mb-6 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+            <div className="mb-6 lg:mb-2 px-4 py-3 lg:py-2 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5 lg:space-y-0.5">
               <div className="text-xs font-bold text-[#15803D]">{bookAgain.fromLink ? KEEP_OR_SWAP_COPY.bannerFromLink(bookAgain.firstName) : KEEP_OR_SWAP_COPY.bannerBookAgain(bookAgain.firstName)}</div>
               {bookAgain.hours && (
                 <p data-tutor-hours className="text-[11px] font-semibold text-[#0F172A]">{KEEP_OR_SWAP_COPY.bannerHours(bookAgain.firstName, bookAgain.hours)}</p>
@@ -525,52 +528,55 @@ export const PricesPage: React.FC<PricesPageProps> = ({
             </div>
           )}
 
-          {selectedLevel && (
-            <div className="mb-6 flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-[#0F172A] text-white">
-              <div className="flex items-center space-x-2 min-w-0">
-                <Tag className="w-4 h-4 text-emerald-400 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">
-                    {getCurrencySymbol(selectedLevel.currencyCode)}{formatRate(hourPrice)} / hr · {selectedLevel.tierName}
+          {/* The chosen level and the chosen format: two small pills on one line from lg (they were two boxes under each other). */}
+          <div className="lg:flex lg:flex-wrap lg:gap-2 lg:mb-2">
+            {selectedLevel && (
+              <div className="mb-6 lg:mb-0 flex items-center justify-between gap-2 px-4 lg:px-3 py-3 lg:py-1 rounded-xl bg-[#0F172A] text-white lg:min-w-0">
+                <div className="flex items-center space-x-2 min-w-0">
+                  <Tag className="w-4 h-4 text-emerald-400 shrink-0 lg:hidden" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">
+                      {getCurrencySymbol(selectedLevel.currencyCode)}{formatRate(hourPrice)} / hr · {selectedLevel.tierName}
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={onClearLevel}
+                  className="p-1 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
+                  aria-label="Clear price level"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={onClearLevel}
-                className="p-1 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
-                aria-label="Clear price level"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+            )}
+
+            {selectedFormat && (
+              <div className="mb-6 lg:mb-0 flex items-center justify-between gap-2 px-4 lg:px-3 py-3 lg:py-1 rounded-xl bg-emerald-50 border border-emerald-200 lg:min-w-0">
+                <div className="flex items-center space-x-2 min-w-0">
+                  <Tag className="w-4 h-4 text-[#15803D] shrink-0 lg:hidden" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0F172A] truncate" title="Preferred format — doesn't narrow results yet">{selectedFormat.title}</div>
+                    <div className="text-[10px] text-slate-500 lg:sr-only">Preferred format — doesn't narrow results yet</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClearFormat}
+                  className="p-1 rounded-full hover:bg-emerald-100 text-slate-400 hover:text-[#15803D] transition-colors cursor-pointer shrink-0"
+                  aria-label="Clear preferred format"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
 
           {selectedLevel && <RequestPriceBox options={priceChoice.options} text={priceChoice.text} tutorName={bookAgain?.firstName} onText={priceChoice.setText} />}
 
-          {selectedFormat && (
-            <div className="mb-6 flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div className="flex items-center space-x-2 min-w-0">
-                <Tag className="w-4 h-4 text-[#15803D] shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#0F172A] truncate">{selectedFormat.title}</div>
-                  <div className="text-[10px] text-slate-500">Preferred format — doesn't narrow results yet</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClearFormat}
-                className="p-1 rounded-full hover:bg-emerald-100 text-slate-400 hover:text-[#15803D] transition-colors cursor-pointer shrink-0"
-                aria-label="Clear preferred format"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
           <div className="space-y-3 lg:space-y-2 mb-6 lg:mb-2">
             {/* Subject field */}
-            <div className={`relative flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-2.5 border transition-all focus-within:border-[#15803D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#15803D]/20 ${missingField === 'subject' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
+            <div className={`relative flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-1.5 border transition-all focus-within:border-[#15803D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#15803D]/20 ${missingField === 'subject' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
               <div className="mr-3 w-2.5 h-2.5 rounded-full bg-[#0F172A] ring-4 ring-slate-200 shrink-0" />
               <input
                 ref={subjectInputRef}
@@ -589,7 +595,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
             )}
 
             {/* Grade level — account-level info, not re-entered per search */}
-            <div className={`flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-2.5 border ${missingField === 'gradeLevel' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
+            <div className={`flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-1.5 border ${missingField === 'gradeLevel' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
               <GraduationCap className="w-4 h-4 mr-2 text-[#0F172A] shrink-0" />
               <span className="flex-1 text-[#0F172A] text-sm font-semibold truncate">
                 {gradeLevel || 'Grade level not set'}
@@ -619,7 +625,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
           </div>
 
           {/* Institution row */}
-          <div className={`flex items-center justify-between px-4 py-3.5 lg:py-2.5 rounded-xl bg-slate-100 mb-1 border ${missingField === 'institution' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
+          <div className={`flex items-center justify-between px-4 py-3.5 lg:py-1.5 rounded-xl bg-slate-100 mb-1 border ${missingField === 'institution' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-transparent'}`}>
             <div className="flex items-center text-sm text-[#0F172A] font-semibold min-w-0">
               <MapPin className="w-4 h-4 mr-1.5 text-[#15803D] shrink-0" />
               <span className="break-words min-w-0">{formState.institution || 'Select your institution'}</span>
@@ -663,7 +669,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
           <button
             type="button"
             onClick={onOpenScheduleModal}
-            className="w-full flex items-center justify-between px-4 py-3.5 lg:py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 mb-6 lg:mb-3 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between px-4 py-3.5 lg:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 mb-6 lg:mb-2 transition-colors cursor-pointer"
           >
             <span className="flex items-center space-x-2.5 text-sm font-semibold text-[#0F172A]">
               <Clock className="w-4 h-4 text-[#0F172A]" />
@@ -675,7 +681,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
           <button
             type="button"
             onClick={handleSearchClick}
-            className="w-full bg-[#15803D] hover:bg-[#166534] text-white font-bold py-4 lg:py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center space-x-2 text-base cursor-pointer"
+            className="w-full bg-[#15803D] hover:bg-[#166534] text-white font-bold py-4 lg:py-2.5 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center space-x-2 text-base cursor-pointer"
           >
             <Search className="w-4 h-4" />
             <span>Search</span>

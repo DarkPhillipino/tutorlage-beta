@@ -18,7 +18,7 @@ export const SubHeaderBanner: React.FC<SubHeaderBannerProps> = ({
   onOpenSessions,
 }) => {
   return (
-    <section className="bg-[#0A192F] text-white border-b border-slate-800 py-3.5 px-4 sm:px-6 lg:px-8">
+    <section className="banner-tight bg-[#0A192F] text-white border-b border-slate-800 py-3.5 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         
         {/* Left Side: Welcome back & Upcoming status */}

@@ -18,7 +18,8 @@ export async function loadCurrencySymbols(): Promise<void> {
   }
   // currencies.code is a fixed-length bpchar column — Postgres space-pads
   // it to the column width, so it must be trimmed before use as a map key.
-  currencySymbols = Object.fromEntries((data ?? []).map((c) => [c.code.trim(), c.symbol]));
+  // Rand is always shown as R (PM line 151 follow-up): an answer without a ZAR row (an empty list, an older database) must not turn "R150" into "ZAR150".
+  currencySymbols = { ...Object.fromEntries((data ?? []).map((c) => [c.code.trim(), c.symbol])), ZAR: 'R' };
 }
 
 // Falls back to the raw code (e.g. "XYZ") rather than throwing or showing

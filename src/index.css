@@ -51,3 +51,17 @@ input[type="password"]::-ms-clear {
     top: 5rem;
   }
 }
+
+/* A short desktop window (700 px high or less, like the CEO's 1280 x 585): the page starts closer to the top bar, so the request panel on the left fits with its Search
+   button showing (PM line 151 follow-up). Taller windows keep the usual space. */
+@media (min-width: 1024px) and (max-height: 700px) {
+  .main-tight {
+    padding-top: 1rem;
+  }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .banner-tight {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}

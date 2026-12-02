@@ -8,6 +8,11 @@ export interface RequestPriceOptions { tutorPrice: number | null; named: boolean
 export const REQUEST_PRICE_COPY = {
   tutorPrice: (name: string | undefined, price: number) => `${name ? `${name}’s price` : 'This tutor’s price'}: R${price} an hour.`,
   label: 'Name your own price (optional)',
+  // The hint is one line; the rest is behind "More" on a small screen (PM line 151 follow-up: Search must show without scrolling at 1280 x 585). All the words are kept.
+  helpShort: (min: number, max: number) => `Rand an hour, from R${min} to R${max - 1}.`,
+  helpMore: (max: number) => `A tutor accepts it or leaves it, so fewer may accept a lower price. Leave empty to pay R${max}. Discount codes do not apply to a price you name.`,
+  more: 'More',
+  less: 'Less',
   help: (min: number, max: number) => `Rand an hour, from R${min} to R${max - 1}. A tutor accepts it or leaves it, so fewer may accept a lower price. Leave empty to pay R${max}. Discount codes do not apply to a price you name.`,
   chosen: (price: number) => `You are offering R${price} an hour.`,
   wrong: (min: number, max: number) => `Name a whole-rand price from R${min} to R${max - 1}, or leave it empty.`,

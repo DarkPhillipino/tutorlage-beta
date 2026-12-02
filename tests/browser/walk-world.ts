@@ -24,7 +24,7 @@ export interface WalkOptions {
   // PM follow-up to line 151: the five price switches are ON in production (cents, slider, prices on requests, family price, receipts); answer as the database does with them on.
   switches?: boolean;
   // on the request screen: a price the family may name only ('named'), or the tutor's own price as well ('tutor')
-  requestPrice?: 'named' | 'tutor';
+  requestPrice?: 'named' | 'tutor' | 'tutor-only';
   notices?: { id: string; type: string; title: string; body: string; created_at: string; read_at: string | null }[];
 }
 
@@ -74,7 +74,7 @@ export async function walkWorld(page: Page, role: WalkRole, o: WalkOptions = {})
     if (o.switches) {
       const body = req.method() === 'POST' ? (req.postDataJSON() as Record<string, unknown> | null) : null;
       if (rpc === 'my_price_options') return route.fulfill(json({ open: true, level: '2C', min: 50, max: 280, chosen: null, points: SLIDER_POINTS }));
-      if (rpc === 'request_price_options') return route.fulfill(json({ open: true, tutor_price: o.requestPrice === 'tutor' ? 150 : null, named: true, min: 50, max: 180 }));
+      if (rpc === 'request_price_options') return route.fulfill(json(o.requestPrice ? { open: true, tutor_price: o.requestPrice === 'named' ? null : 150, named: o.requestPrice !== 'tutor-only', min: 50, max: 180 } : { open: false }));
       if (rpc === 'available_requests_for_tutor') return route.fulfill(json([waiting('r-named', 120, 89.55), waiting('r-plain', 280, null)]));
       if (rpc === 'family_named_requests') return route.fulfill(json([{ id: 'r-named', price_rand: 120 }]));
       if (rpc === 'my_tutor_cents') return route.fulfill(json({ carry_cents: 20, lines: [cent({ kind: 'closing_round_up', amount: 0.8, wallet_rand: 1, carry_after: 0, lesson_start: null }), cent({ kind: 'refund_reversal', amount: -113.4, wallet_rand: -114, carry_after: 20 }), cent({ amount: 0.4, wallet_rand: 0, carry_after: 60, lesson_start: '2026-12-08T08:00:00Z' }), cent({})] }));

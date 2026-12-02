@@ -28,6 +28,61 @@ for (const step of SIGNED_IN) {
   });
 }
 
+// THE REQUEST PANEL IN EVERY STATE (PM follow-up, 2 Dec 2026): the CEO's rule is that the left side of the prices and request screen fits the window and Search is
+// visible with no scrolling, at 1280 x 585. The states: plain, with the chosen format (a chip), with a chosen level, with a named price typed, with the tutor's own price,
+// with the tutor's own price and a price to name. (Rule 1 above also covers each of them: no panel with its own scroll bar.)
+const REQUEST_STATES = STEPS.filter((s) => ['student-prices', 'parent-prices', 'req-format-chip', 'req-level-chosen', 'sw-student-request-named', 'sw-student-request-tutor-price', 'sw-student-request-tutor-price-only'].includes(s.name));
+for (const step of REQUEST_STATES) {
+  test(`1280x585, request panel, ${step.name}: Search is visible without scrolling`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop sizes only');
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, step.role, { notices: TERMS_NOTICES, switches: step.switches, requestPrice: step.requestPrice });
+    await step.go(page);
+    const search = page.getByRole('button', { name: 'Search', exact: true });
+    await expect(search).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => window.scrollY), 'at the top of the page').toBe(0);
+    const box = (await search.boundingBox())!;
+    test.info().annotations.push({ type: 'search-bottom', description: String(Math.round(box.y + box.height)) });
+    expect(box.y + box.height, `${step.name}: the Search button ends above the bottom of the window`).toBeLessThanOrEqual(DESKTOP.height);
+    expect((await measureLayout(page)).scrollPanels, 'no scroll box of its own').toEqual([]);
+  });
+}
+
+// RAND IS SHOWN AS R EVERYWHERE (PM follow-up, 2 Dec 2026): no screen shows "ZAR150" or "ZAR 150" for an amount. The made-up database answers the currency list with
+// nothing at all (as an older database or a failed read would), which used to turn R into the code.
+for (const step of STEPS) {
+  test(`1280x585, ${step.name}: rand is shown as R, never as ZAR before a number`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop sizes only');
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage, switches: step.switches, requestPrice: step.requestPrice });
+    await step.go(page);
+    await page.waitForTimeout(500);
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text.match(/ZAR\s?\d[\d\s.,]*/g) ?? [], `${step.name}: an amount written with the code`).toEqual([]);
+  });
+}
+
+test('1280x585, request panel with "More" opened: the rest of the price hint is there, the codes sentence is in it, and Search does not move', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop sizes only');
+  await page.setViewportSize(DESKTOP);
+  await walkWorld(page, 'student', { switches: true, requestPrice: 'tutor' });
+  const step = STEPS.find((s) => s.name === 'sw-student-request-tutor-price')!;
+  await step.go(page);
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  const before = (await search.boundingBox())!;
+  const more = page.locator('[data-price-more]');
+  await expect(more).toBeHidden();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(more).toBeVisible();
+  await expect(more).toContainText('Discount codes do not apply to a price you name.');
+  await expect(more).toContainText('Leave empty to pay R180.');
+  const after = (await search.boundingBox())!;
+  expect(after.y, 'Search did not move').toBe(before.y);
+  expect(after.y + after.height).toBeLessThanOrEqual(DESKTOP.height);
+  await page.getByRole('button', { name: 'Less', exact: true }).click();
+  await expect(more).toBeHidden();
+});
+
 test.describe('the faults on the PM list', () => {
   test.beforeEach(({ isMobile }) => test.skip(isMobile, 'desktop sizes only'));
 
