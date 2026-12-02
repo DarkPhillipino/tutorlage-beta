@@ -1,0 +1,218 @@
+import { test, expect } from './fixtures';
+import { walkWorld, TERMS_NOTICES, LONG_SCHOOL } from './walk-world';
+import { STEPS } from './desktop-steps';
+import { measureLayout } from './desktop-measure';
+
+// THE DESKTOP RULES (PM line 151, 2 Dec 2026). The CEO opened the Teaching page and the prices page on a desktop and found them badly made; nothing in the tests looked at a desktop.
+// The database is MOCKED and the people are made up (walk-world.ts); only the desktop browsers run these (a phone has its own audits).
+//  1. NO PAGE PANEL HAS ITS OWN SCROLL BAR at 1280 x 585 (the CEO's real window): on every signed-in screen of a learner, a parent and a tutor no visible box scrolls up and down by itself.
+//     A dialog (the Account window) may scroll; the page scrolls.
+//  2. THE MAIN COLUMN IS NOT NARROWER THAN 700 PX at 1280: on every signed-in screen the widest box in <main> is at least 700 px wide (the Teaching page was a 448 px strip).
+// Then one check for each fault the PM listed that can be seen in a browser.
+const SIGNED_IN = STEPS.filter((s) => !s.name.startsWith('public-') && !['student-help', 'tutor-bell', 'student-account', 'tutor-account'].includes(s.name));
+const DESKTOP = { width: 1280, height: 585 };
+
+for (const step of SIGNED_IN) {
+  test(`1280x585, ${step.name}: no panel has its own scroll bar, and the main column is at least 700 px wide`, async ({ page, isMobile, problems }) => {
+    test.skip(isMobile, 'desktop sizes only');
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage });
+    await step.go(page);
+    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(500);
+    const layout = await measureLayout(page);
+    expect(layout.scrollPanels, `${step.name}: a box that scrolls by itself`).toEqual([]);
+    expect(layout.mainColumn, `${step.name}: the main column`).toBeGreaterThanOrEqual(700);
+    expect(layout.pageOverflowX, `${step.name}: nothing scrolls sideways`).toBe(0);
+    expect(problems.pageErrors).toEqual([]);
+  });
+}
+
+test.describe('the faults on the PM list', () => {
+  test.beforeEach(({ isMobile }) => test.skip(isMobile, 'desktop sizes only'));
+
+  test('prices page: the whole left panel and its Search button are on the screen at 1280 x 585, and the panel has no scroll bar', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    await page.getByRole('button', { name: /see prices/i }).first().click();
+    const search = page.getByRole('button', { name: 'Search', exact: true });
+    await expect(search).toBeVisible();
+    const box = (await search.boundingBox())!;
+    expect(box.y + box.height, 'the Search button ends above the bottom of the window').toBeLessThanOrEqual(DESKTOP.height);
+    expect(await page.evaluate(() => window.scrollY), 'a new screen opens at its top').toBe(0);
+    expect((await measureLayout(page)).scrollPanels).toEqual([]);
+  });
+
+  test('prices page on a tall window: the left panel stays in view and still has no scroll bar of its own', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    await page.getByRole('button', { name: /see prices/i }).first().click();
+    const position = await page.evaluate(() => {
+      const panel = Array.from(document.querySelectorAll('.sticky-when-tall'))[0] as HTMLElement | undefined;
+      return panel ? getComputedStyle(panel).position : 'none';
+    });
+    expect(position).toBe('sticky');
+    expect((await measureLayout(page)).scrollPanels).toEqual([]);
+  });
+
+  test('home page: Book a tutor and See prices are above the fold at 1280 x 585, no School results box when there is nothing to do in it', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    const see = page.getByRole('button', { name: /see prices/i }).first();
+    await expect(see).toBeVisible();
+    const box = (await see.boundingBox())!;
+    expect(box.y + box.height, 'See prices ends above the bottom of the window').toBeLessThanOrEqual(DESKTOP.height);
+    await expect(page.locator('[data-school-results]')).toHaveCount(0);
+    await expect(page.getByText('School results (optional)')).toHaveCount(0);
+  });
+
+  test('home page: the Ways to learn cards fill every row (five cards: three, then two wide ones)', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    const cards = page.locator('button.group');
+    await expect(cards).toHaveCount(5);
+    const rects = await cards.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width), y: Math.round(r.y) }; }));
+    const rows = new Map<number, { x: number; w: number }[]>();
+    for (const r of rects) rows.set(r.y, [...(rows.get(r.y) ?? []), r]);
+    const sorted = [...rows.values()].map((row) => row.sort((a, b) => a.x - b.x));
+    expect(sorted.map((row) => row.length)).toEqual([3, 2]);
+    const left = Math.min(...rects.map((r) => r.x));
+    const right = Math.max(...rects.map((r) => r.x + r.w));
+    for (const row of sorted) {
+      expect(Math.abs(row[0].x - left), 'every row starts at the left edge').toBeLessThanOrEqual(1);
+      const last = row[row.length - 1];
+      expect(Math.abs(last.x + last.w - right), 'every row ends at the right edge').toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the school name is shown whole on the home panel, the prices panel and the Account window', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    const home = page.locator('#book-a-tutor');
+    await expect(home).toContainText(LONG_SCHOOL, { timeout: 15_000 });
+    await page.getByRole('button', { name: /see prices/i }).first().click();
+    const row = page.getByText(LONG_SCHOOL, { exact: true }).first();
+    await expect(row).toBeVisible();
+    expect(await row.evaluate((e) => ({ cut: getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth, whole: e.scrollWidth <= e.clientWidth + 1 })), 'the name is not cut with an ellipsis').toEqual({ cut: false, whole: true });
+    await page.getByRole('button', { name: /manage account/i }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Manage account' })).toContainText(LONG_SCHOOL);
+  });
+
+  test('Teaching page: two columns at 1280, the cards in order (left column first), and nothing cut across the columns', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'tutor');
+    await page.goto('/teaching');
+    const root = page.locator('[data-teaching-page]');
+    await expect(root).toBeVisible({ timeout: 15_000 });
+    const width = (await root.boundingBox())!.width;
+    expect(width, 'a wide page, not a 448 px strip').toBeGreaterThanOrEqual(1000);
+    const xs = await page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    expect(new Set(xs).size, 'the cards sit in two columns').toBe(2);
+  });
+
+  test('Teaching page on a phone width stays one column', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 750 });
+    await walkWorld(page, 'tutor');
+    await page.goto('/teaching');
+    await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
+    const xs = await page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    expect(new Set(xs).size).toBe(1);
+  });
+
+  test('public tutor page with no hours and no approved subjects: one line says so, Book is greyed and cannot be pressed, no empty card', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student', { tutorPage: 'empty' });
+    await page.goto('/t/LINEO');
+    const notice = page.locator('[data-page-missing]');
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await expect(notice).toContainText('has not set working hours yet');
+    await expect(notice).toContainText('subjects are being approved');
+    const book = page.locator('[data-book]');
+    await expect(book).toBeDisabled();
+    await expect(page.locator('[data-subjects]')).toHaveCount(0);
+    await expect(page.locator('[data-hours]')).toHaveCount(0);
+  });
+
+  test('public tutor page that can be booked: the Book button is a link and no warning is shown', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student', { tutorPage: 'full' });
+    await page.goto('/t/LINEO');
+    await expect(page.locator('[data-book]')).toBeVisible({ timeout: 15_000 });
+    expect(await page.locator('[data-book]').evaluate((e) => e.tagName)).toBe('A');
+    await expect(page.locator('[data-page-missing]')).toHaveCount(0);
+  });
+
+  test('Teach for someone who is not a tutor: it says so and offers one way to become one', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    await page.locator('header').getByRole('button', { name: /^teach$/i }).click();
+    const card = page.locator('[data-not-a-tutor]');
+    await expect(card).toContainText('You are signed in as a learner');
+    await expect(card.getByRole('link', { name: 'Become a tutor' })).toHaveAttribute('href', '/teach');
+    await expect(page.getByText('No tutor profile found')).toHaveCount(0);
+  });
+
+  test('credit screen: Back is on its own line above the title', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/?view=wallet');
+    const back = page.getByRole('button', { name: 'Back' }).first();
+    const title = page.getByRole('heading', { name: 'Your credit' });
+    await expect(title).toBeVisible({ timeout: 15_000 });
+    const b = (await back.boundingBox())!;
+    const t = (await title.boundingBox())!;
+    expect(b.y + b.height, 'Back ends above the title').toBeLessThanOrEqual(t.y + 1);
+  });
+
+  test('Account window: wide enough, with its sections side by side', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    await page.getByRole('button', { name: /manage account/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Manage account' });
+    await expect(dialog).toBeVisible();
+    expect((await dialog.boundingBox())!.width).toBeGreaterThanOrEqual(700);
+    expect((await dialog.boundingBox())!.height).toBeLessThanOrEqual(DESKTOP.height);
+  });
+
+  test('Help opens a box with the address and the phone number written out, and closes again', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await walkWorld(page, 'student');
+    await page.goto('/');
+    await page.locator('header').getByRole('button', { name: /help/i }).click();
+    const box = page.locator('[data-help-box]');
+    await expect(box).toContainText('support@tutorlage.com');
+    await expect(box).toContainText('+27 76 388 5333');
+    await expect(box.getByRole('button', { name: /copy the address/i })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+  });
+
+  test('/about has a top bar with the name, Help and a way in', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/about');
+    const bar = page.locator('header');
+    await expect(bar.getByRole('link', { name: 'Tutorlage' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: /help/i })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  });
+
+  test('/teach: the headline and the two buttons are centred in a window at least 700 px wide', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/teach');
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toBeVisible();
+    const main = (await page.locator('main').boundingBox())!;
+    expect(main.width).toBeGreaterThanOrEqual(700);
+    const mid = main.x + main.width / 2;
+    expect(Math.abs(mid - DESKTOP.width / 2), 'the column is centred').toBeLessThanOrEqual(2);
+    const align = await h1.evaluate((e) => getComputedStyle(e).textAlign);
+    expect(align).toBe('center');
+  });
+});

@@ -12,7 +12,8 @@ type Mode = 'empty' | 'failing' | 'hanging';
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
 
-async function openAsStudent(page: Page, mode: Mode) {
+// withSubject: the learner has had a session in Mathematics, so the School results box has something to do (PM line 151, fault 3: an empty box is not shown).
+async function openAsStudent(page: Page, mode: Mode, withSubject = false) {
   await signInFake(page);
   await page.route(/\.supabase\.co\//, async (route) => {
     const request = route.request();
@@ -22,6 +23,7 @@ async function openAsStudent(page: Page, mode: Mode) {
     if (/\/rest\/v1\/profiles\?/.test(url)) return route.fulfill(json([{ id: '00000000-0000-4000-8000-000000000001', full_name: 'Browser Test', role: 'student', avatar_url: null }]));
     if (/\/rpc\/my_date_of_birth/.test(url)) return route.fulfill(json('2000-01-01'));
     if (/\/rpc\/my_pending_acceptances/.test(url) || /\/rest\/v1\/(policy_acceptances|parent_student_links)/.test(url)) return route.fulfill(json([]));
+    if (withSubject && /\/rpc\/school_results_overview/.test(url)) return route.fulfill(json([{ subject_name: 'Mathematics', first_session_on: '2026-11-01', last_session_on: '2026-11-20', completed_sessions: 2, tutors: 1, has_before: false, has_during: false }]));
     if (mode === 'hanging') return; // never answered
     if (mode === 'failing') return route.fulfill(json({ message: 'boom', code: 'XX000' }, 500));
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
@@ -76,7 +78,8 @@ test('signed-in student, database never answers: after 30 seconds the School res
   test.setTimeout(90_000);
   await openAsStudent(page, 'hanging');
   await page.locator('header nav > button').first().click();
-  await expect(page.getByText('Loading…').first(), 'while waiting, a loading line is shown').toBeVisible();
+  // PM line 151, fault 3: while the box is only loading there is nothing to do in it, so it is not drawn; it appears when it has a problem to show.
+  await expect(page.locator('[data-school-results]'), 'while waiting, no empty box is drawn').toHaveCount(0);
   await expect.poll(async () => bodyWords(page), { timeout: 50_000, intervals: [2000], message: 'the panel gives up and says so' }).toContain('This is taking too long. Check your connection, then try again.');
   await expect(page.getByRole('button', { name: 'Try again' }).first()).toBeVisible();
   expect(await bodyWords(page), 'no "Loading…" is left in the School results panel').not.toMatch(/School results \(optional\)\s*Loading…/);
@@ -92,7 +95,7 @@ test('signed-in student, database never answers: after 30 seconds the School res
 // SA-NETWORK-01, signed-in double submit: the school-results consent button is a WRITE. Two taps in the same instant must send one write.
 test('signed-in student: a double tap on "Add school results" sends the consent once', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the tab buttons are in the desktop header (hidden on a phone)');
-  await openAsStudent(page, 'empty');
+  await openAsStudent(page, 'empty', true);
   // Registered after the general answers, so it wins (the newest registration is asked first).
   let writes = 0;
   await page.route(/\/rpc\/give_school_results_consent/, async (route) => {

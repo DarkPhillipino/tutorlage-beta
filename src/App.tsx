@@ -169,6 +169,11 @@ export default function App() {
   useEffect(() => {
     setErrorScreen(view);
   }, [view]);
+  // PM line 151 (found on the walk): a new screen opens at its top. Pressing "See prices" from the bottom of the home page used to leave the window at the same
+  // depth, which on the shorter prices page was an empty cream strip above the footer.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [view]);
   const [selectedLevel, setSelectedLevel] = useState<PriceLevel | null>(null);
   const [selectedFormat, setSelectedFormat] = useState<SuggestionItem | null>(null);
 
@@ -608,16 +613,14 @@ export default function App() {
 
             {/* Phase 2: an adult learner's own school results (FEATURES.schoolResults). */}
             {FEATURES.schoolResults && user && profile?.role === 'student' && !isViewOnlyLearner && (
-              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs mb-8">
-                <SchoolResultsPanel learnerId={user.id} learnerName={profile.fullName?.split(' ')[0] || 'You'} isSelf />
-              </div>
+              <SchoolResultsPanel standalone learnerId={user.id} learnerName={profile.fullName?.split(' ')[0] || 'You'} isSelf />
             )}
 
             {/* 3 & 4. Main Section Grid: Left Column (Booking Form) + Right Column (Suggestions Grid) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-              {/* Left Column (5 cols on lg screen). P5-a (21 Nov 2026): from lg up the left side stays in view while the right side scrolls (sticky under the 64 px header; scrolls by itself if taller than the screen). Below lg the sides stack as before. */}
-              <div className="lg:col-span-5 w-full lg:w-auto lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:p-1 lg:-m-1">
+              {/* Left Column (5 cols on lg screen). P5-a (21 Nov 2026): from lg up the left side stays in view while the right side scrolls, but only on a window tall enough to show all of it (src/index.css, sticky-when-tall). PM line 151, fault 2: it never has a scroll box of its own; on a short window it simply scrolls with the page. Below lg the sides stack as before. */}
+              <div className="lg:col-span-5 w-full lg:w-auto sticky-when-tall">
                 <BookingForm
                   formState={formState}
                   setFormState={setFormState}

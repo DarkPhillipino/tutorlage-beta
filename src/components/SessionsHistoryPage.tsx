@@ -21,11 +21,11 @@ interface SessionsHistoryPageProps {
 export const SessionsHistoryPage: React.FC<SessionsHistoryPageProps> = ({ userId, role, isGuardian, onBack, onBookAgain }) => {
   const isTutor = role === 'tutor';
   return (
-    <div className="max-w-2xl mx-auto w-full">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto w-full">
       <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
         <button
           onClick={onBack}
-          className="inline-flex items-center space-x-1.5 text-sm font-bold text-slate-600 hover:text-[#0F172A] py-2.5 mb-4 cursor-pointer"
+          className="flex w-fit items-center space-x-1.5 text-sm font-bold text-slate-600 hover:text-[#0F172A] py-2.5 mb-4 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>

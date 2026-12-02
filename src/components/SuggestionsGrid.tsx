@@ -44,6 +44,16 @@ interface SuggestionsGridProps {
   onSelectSuggestion: (item: SuggestionItem) => void;
 }
 
+// PM line 151, fault 3: the cards sit in an even grid, with no hole at the end. Three to a row on a wide card (each takes two of six columns), and when the last row is
+// short its cards share the whole row (five cards: three, then two wide ones). Two to a row on a phone, the odd one last across both.
+function spanFor(index: number, count: number): string {
+  const rest = count % 3;
+  const inLastRow = rest > 0 && index >= count - rest;
+  const wide = inLastRow ? (rest === 2 ? 'sm:col-span-3' : 'sm:col-span-6') : 'sm:col-span-2';
+  const phone = count % 2 === 1 && index === count - 1 ? 'col-span-2' : '';
+  return `${phone} ${wide}`;
+}
+
 export const SuggestionsGrid: React.FC<SuggestionsGridProps> = ({ onSelectSuggestion }) => {
 
   const renderCardIcon = (iconName: SuggestionItem['iconName']) => {
@@ -104,12 +114,12 @@ export const SuggestionsGrid: React.FC<SuggestionsGridProps> = ({ onSelectSugges
       </div>
 
       {/* 3x2 Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        {SUGGESTIONS_LIST.map((item) => (
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 sm:gap-4">
+        {SUGGESTIONS_LIST.map((item, index) => (
           <button
             key={item.id}
             onClick={() => onSelectSuggestion(item)}
-            className="group relative bg-[#FAF7F2] hover:bg-slate-100 border border-slate-200/60 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:shadow-md hover:border-[#15803D]/40 cursor-pointer min-h-[140px]"
+            className={`${spanFor(index, SUGGESTIONS_LIST.length)} group relative bg-[#FAF7F2] hover:bg-slate-100 border border-slate-200/60 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:shadow-md hover:border-[#15803D]/40 cursor-pointer min-h-[140px]`}
           >
             {/* Optional Badge */}
             {item.badge && (

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, FileText, GraduationCap, Loader2, Plus, Trash2, TrendingUp } from 'lucide-react';
 import {
   KIND_LABELS,
@@ -50,9 +50,12 @@ interface SchoolResultsPanelProps {
   learnerId: string;
   learnerName: string;
   isSelf?: boolean;
+  // PM line 151, fault 3: on the home page the box stands on its own (one box, not a box inside a box) and is only there when the learner has something to do in
+  // it: a subject to add results for, results already added, or a problem to show. An empty "once you have had a session" box is nothing to look at.
+  standalone?: boolean;
 }
 
-export const SchoolResultsPanel: React.FC<SchoolResultsPanelProps> = ({ learnerId, learnerName, isSelf = false }) => {
+export const SchoolResultsPanel: React.FC<SchoolResultsPanelProps> = ({ learnerId, learnerName, isSelf = false, standalone = false }) => {
   const name = isSelf ? 'you' : learnerName;
   const possessive = isSelf ? 'your' : `${learnerName}'s`;
   const [consent, setConsent] = useState<boolean | null>(null);
@@ -67,6 +70,9 @@ export const SchoolResultsPanel: React.FC<SchoolResultsPanelProps> = ({ learnerI
   const [noReportCard, setNoReportCard] = useState<Record<string, boolean>>({});
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [busy, setBusy] = useState(false);
+  // once a problem has been shown the box stays, so "Try again" is not a button that vanishes under the finger
+  const seenError = useRef(false);
+  if (loadError) seenError.current = true;
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -134,8 +140,10 @@ export const SchoolResultsPanel: React.FC<SchoolResultsPanelProps> = ({ learnerI
 
   const subjects = overview.map((o) => o.subjectName);
 
+  if (standalone && !loadError && !actionError && !form && !seenError.current && (consent === null || (overview.length === 0 && results.length === 0 && progress.length === 0))) return null;
+
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+    <div data-school-results className={standalone ? 'bg-white rounded-2xl p-5 border border-slate-200 shadow-xs mb-6' : 'mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3'}>
       <div className="flex items-center gap-2 mb-2">
         <GraduationCap className="w-4 h-4 text-[#15803D]" />
         <h3 className="text-sm font-extrabold text-[#0F172A]">School results (optional)</h3>

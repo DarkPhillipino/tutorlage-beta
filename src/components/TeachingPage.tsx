@@ -22,13 +22,16 @@ const TIPS = [
 // everything that was the Teaching tab, and what left the Teach screen (level progress, the public page with its Terms box and the monthly plans, the
 // photo, the tips).
 export const TeachingPage: React.FC<{ tutorId: string; onBack: () => void }> = ({ tutorId, onBack }) => (
-  <div className="max-w-md mx-auto w-full space-y-4" data-teaching-page>
+  <div className="max-w-md lg:max-w-6xl mx-auto w-full space-y-4" data-teaching-page>
     <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 min-h-11 text-xs font-bold text-[#15803D] hover:underline cursor-pointer">
       <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to Teach
     </button>
     <h1 className="text-2xl font-extrabold text-[#0F172A]">Teaching</h1>
     <FoundingTeachingGate>
-      <div className="space-y-4">
+      {/* PM line 151, fault 1: a phone column on a phone, two columns from the large breakpoint up. The cards flow down the left column and then down the right
+          one in the same order (CSS columns, so the long profile panel does not leave one side empty); a card is never cut across the two. The wrappers marked
+          "flat" are not boxes of their own: their cards join the columns. */}
+      <div className="teaching-columns lg:columns-2 lg:gap-6">
         <LevelProgressCard tutorId={tutorId} />
         <PublicPageCard />
         <PriceSliderCard />

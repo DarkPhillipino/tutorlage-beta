@@ -47,12 +47,14 @@ begin
   select count(*) into n from notifications where type = 'terms_updated' and id not in (select id from pn_before);
   r := r || format('%s N4 another setting changes: %s notices (want %s, unchanged)', case when n = total then 'ok  ' else 'FAIL' end, n, total) || E'\n';
 
-  -- N5. A later change (the earlier notices made an hour older, as a later day would): everyone gets a second notice, once.
+  -- N5. A later change (the earlier notices made an hour older, as a later day would): since 20261219100000 (PM line 151, fault 6) the new notice REPLACES the old one,
+  -- so each account still has ONE notice, and it is the new one. (supabase/tests/one_terms_notice.sql proves the rest of that rule.)
   update notifications set created_at = created_at - interval '1 hour' where type = 'terms_updated';
   update system_settings set setting_value = '"test-v2"'::jsonb where setting_key = 'current_privacy_version';
   select count(*) into n from notifications where type = 'terms_updated' and id not in (select id from pn_before);
   select count(*) into n2 from notifications where profile_id = u2 and type = 'terms_updated';
-  r := r || format('%s N5 a later change: %s notices in all, %s for one account (want %s, 2)', case when n = 2 * total and n2 = 2 then 'ok  ' else 'FAIL' end, n, n2, 2 * total) || E'\n';
+  r := r || format('%s N5 a later change: %s notices in all, %s for one account (want %s, 1: the new one replaces the old)', case when n = total and n2 = 1 then 'ok  ' else 'FAIL' end, n, n2, total) || E'
+';
 
   -- N6. A person sees only their own notices.
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u1, 'role', 'authenticated')::text, true);
@@ -60,7 +62,7 @@ begin
   select count(*) into n from notifications where type = 'terms_updated';
   select count(*) into n2 from notifications where type = 'terms_updated' and profile_id <> u1;
   reset role;
-  r := r || format('%s N6 what the learner can read: %s notices, of other people''s: %s (want 2, 0)', case when n = 2 and n2 = 0 then 'ok  ' else 'FAIL' end, n, n2) || E'\n';
+  r := r || format('%s N6 what the learner can read: %s notices, of other people''s: %s (want 1, 0)', case when n = 1 and n2 = 0 then 'ok  ' else 'FAIL' end, n, n2) || E'\n';
 
   -- N7. A browser cannot call the function itself, and cannot change the versions.
   set local role authenticated;

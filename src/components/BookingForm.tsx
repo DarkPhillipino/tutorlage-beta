@@ -48,13 +48,13 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   };
 
   return (
-    <div id="book-a-tutor" className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 scroll-mt-28">
+    <div id="book-a-tutor" className="bg-white rounded-2xl p-6 sm:p-8 lg:p-6 shadow-sm border border-slate-200/80 scroll-mt-28">
 
       {/* Institution Subtext & Location Link */}
-      <div className="flex items-center space-x-2 text-sm text-slate-700 font-medium mb-6 flex-wrap gap-y-1">
-        <div className="flex items-center text-[#0F172A] font-semibold">
+      <div className="flex items-center space-x-2 text-sm text-slate-700 font-medium mb-6 lg:mb-3 flex-wrap gap-y-1">
+        <div className="flex items-center text-[#0F172A] font-semibold min-w-0">
           <MapPin className="w-4 h-4 mr-1.5 text-[#15803D] shrink-0" />
-          <span>{formState.institution || 'Select your institution'}</span>
+          <span className="break-words min-w-0">{formState.institution || 'Select your institution'}</span>
         </div>
         <span className="text-slate-300">•</span>
         <button
@@ -67,12 +67,12 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       </div>
 
       {/* Main Heading */}
-      <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight mb-6">
+      <h1 className="text-3xl sm:text-4xl lg:text-4xl font-extrabold text-[#0F172A] tracking-tight mb-6 lg:mb-3">
         Book a tutor
       </h1>
 
       {/* Schedule Dropdown Button */}
-      <div className="mb-6">
+      <div className="mb-6 lg:mb-3">
         <button
           type="button"
           onClick={onOpenScheduleModal}
@@ -87,11 +87,11 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       </div>
 
       {/* Form Fields Container with Vertical Dot-Connector Line */}
-      <form onSubmit={handleSubmit} className="space-y-3 relative mb-6">
+      <form onSubmit={handleSubmit} className="space-y-3 lg:space-y-2 relative mb-6 lg:mb-0">
         
         {/* Input 1: Subject or Skill */}
         <div className="relative">
-          <div className="relative flex items-center bg-slate-100 rounded-xl px-4 py-3.5 border border-transparent focus-within:border-[#15803D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#15803D]/20 transition-all">
+          <div className="relative flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-3 border border-transparent focus-within:border-[#15803D] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#15803D]/20 transition-all">
             {/* Dot Indicator */}
             <div className="mr-3 flex flex-col items-center justify-center">
               <div className="w-2.5 h-2.5 rounded-full bg-[#0F172A] ring-4 ring-slate-200"></div>
@@ -140,7 +140,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         
         {/* Grade level — account-level info, not re-entered per search (set
             once in account settings; see BookingForm's onChangeGradeLevel) */}
-        <div className="flex items-center bg-slate-100 rounded-xl px-4 py-3.5">
+        <div className="flex items-center bg-slate-100 rounded-xl px-4 py-3.5 lg:py-3">
           <div className="mr-3 flex flex-col items-center justify-center shrink-0">
             <GraduationCap className="w-4 h-4 text-[#0F172A]" />
           </div>
@@ -160,7 +160,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         <div className="pt-2">
           <button
             type="submit"
-            className="w-full bg-[#15803D] hover:bg-[#166534] text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center space-x-2 text-base cursor-pointer"
+            className="w-full bg-[#15803D] hover:bg-[#166534] text-white font-bold py-4 lg:py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center space-x-2 text-base cursor-pointer"
           >
             <span>See prices</span>
           </button>

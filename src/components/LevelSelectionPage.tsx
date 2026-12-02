@@ -75,7 +75,7 @@ export const LevelSelectionPage: React.FC<LevelSelectionPageProps> = ({
   }, [onlyLevel?.id]);
 
   return (
-    <div className="max-w-2xl mx-auto w-full">
+    <div className="max-w-2xl lg:max-w-4xl mx-auto w-full">
       <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
 
         <button

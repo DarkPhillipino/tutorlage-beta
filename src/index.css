@@ -30,3 +30,24 @@ input[type="password"]::-ms-clear {
   body.printing-receipt [data-receipt][data-printing], body.printing-receipt [data-receipt][data-printing] * { visibility: visible; }
   body.printing-receipt [data-receipt][data-printing] { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
 }
+
+/* THE TEACHING PAGE in two columns (PM line 151, fault 1). From the large breakpoint up the cards run down the left column and then down the right one, in
+   the order they are drawn; a card is never cut across the two columns. A wrapper marked "teaching-flat" is not a box: its cards join the columns. Below the
+   large breakpoint nothing is in columns and the cards are one under another, as on a phone before. */
+.teaching-columns > *,
+.teaching-columns > .teaching-flat > * {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+}
+.teaching-flat {
+  display: contents;
+}
+
+/* The left panel of the home page and of the prices page (PM line 151, fault 2). It stays in view while the right side scrolls, but only where the window is tall
+   enough to show all of it, and it never has a scroll bar of its own: on a short window it scrolls with the page, so the Search button is never cut off. */
+@media (min-width: 1024px) and (min-height: 800px) {
+  .sticky-when-tall {
+    position: sticky;
+    top: 5rem;
+  }
+}

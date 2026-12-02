@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, ChevronDown, User, HelpCircle } from 'lucide-react';
+import { Globe, ChevronDown, User } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '../lib/i18n';
-import { SUPPORT_EMAIL } from '../lib/businessInfo';
+import { HelpMenu } from './HelpMenu';
 import { NotificationsBell } from './NotificationsBell';
 import { WalletChip } from './WalletChip';
 import type { AppNotification } from '../types';
@@ -146,15 +146,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
 
             {/* Help Button — hidden 2026-09-09 per CEO request until a real
                 support address existed (it was a dead-end alert()). Restored
-                2026-10-03 as an email link now that support@ forwards (7v). */}
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              aria-label={t('help')}
-              className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-sm font-semibold text-[#0F172A] hover:bg-slate-100 flex items-center space-x-1.5 transition-colors shrink-0"
-            >
-              <HelpCircle className="w-4 h-4 text-[#0F172A] sm:hidden" />
-              <span className="hidden sm:inline">{t('help')}</span>
-            </a>
+                2026-10-03 as an email link now that support@ forwards (7v). PM line 151 (2 Dec 2026): it now opens a box with the address and phone
+                number written out, because a bare mail link shows nothing on a computer with no mail program. */}
+            <HelpMenu label={t('help')} />
 
             <WalletChip onOpen={onOpenWallet} />
 

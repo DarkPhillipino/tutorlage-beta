@@ -2,12 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page, Route } from '@playwright/test';
 import { test, expect, signInFake } from './fixtures';
 
+// PM line 151 (2 Dec 2026), fault 2: the left side NEVER has a scroll box of its own. It stays in view (sticky) only on a window tall enough to show all of it
+// (800 px or more, src/index.css "sticky-when-tall"); on a shorter window it simply scrolls with the page, and the Search button is never cut off.
 // P5-a (CEO, 21 Nov 2026): on a page with a left side and a right side, the LEFT side stays in view while only the right side scrolls.
 // The two such pages in the app are the learner home (the booking card on the left, the suggestions on the right) and the prices page
 // (the search card on the left, the prices on the right). Built as position: sticky on the left column from lg (1024 px) up; below that the
 // sides stack as before. Checked here, in the five browser profiles plus three set widths:
-//  - from 1024 px up: after the page scrolls, the left column is still in view, held under the 64 px header; and when the left side is taller
-//    than the screen it scrolls by itself (its own scroll box);
+//  - from 1024 px up on a window 800 px high or more: after the page scrolls, the left column is still in view, held under the 64 px header; on a shorter
+//    window it is not sticky and has no scroll box (it scrolls with the page);
 //  - at 768 px and 375 px (and in the two phone profiles): nothing is sticky, nothing scrolls inside a scrolling page, no sideways scroll;
 //  - the reading and focus order is the same as the markup order (left before right) and axe finds no WCAG A/AA violation.
 // The database is answered by this file (nothing real is called).
@@ -54,7 +56,7 @@ const PAGES = [
   { name: 'prices page', open: openPrices },
 ] as const;
 
-const leftSide = (page: Page) => page.locator('[class*="lg:sticky"]');
+const leftSide = (page: Page) => page.locator('.sticky-when-tall');
 
 // What the browser computed for the left column.
 async function leftState(page: Page) {
@@ -68,7 +70,7 @@ async function leftState(page: Page) {
 // A tall right-hand side is needed to scroll the page; make sure of it, so the check never passes just because the page was short.
 async function makeRightTall(page: Page) {
   await page.evaluate(() => {
-    const left = document.querySelector('[class*="lg:sticky"]') as HTMLElement;
+    const left = document.querySelector('.sticky-when-tall') as HTMLElement;
     const right = left.nextElementSibling as HTMLElement;
     const filler = document.createElement('div');
     filler.setAttribute('data-test-filler', '1');
@@ -82,6 +84,7 @@ for (const p of PAGES) {
     test(`wide screen: the left side stays in view while the page scrolls`, async ({ page, problems }, testInfo) => {
       const width = page.viewportSize()!.width;
       test.skip(width < 1024, 'stacked below 1024 px: checked in the next test');
+      await page.setViewportSize({ width, height: 900 });
       await p.open(page);
       expect(await leftSide(page).count(), 'one left side').toBe(1);
       await makeRightTall(page);
@@ -97,19 +100,19 @@ for (const p of PAGES) {
       expect(problems.pageErrors).toEqual([]);
     });
 
-    test(`wide screen: a left side taller than the screen scrolls by itself`, async ({ page }) => {
+    test(`wide screen, a short window: the left side has no scroll box of its own and scrolls with the page`, async ({ page }) => {
       const width = page.viewportSize()!.width;
       test.skip(width < 1024, 'stacked below 1024 px');
-      await page.setViewportSize({ width, height: 360 });
+      await page.setViewportSize({ width, height: 585 });
       await p.open(page);
       await makeRightTall(page);
       const state = await leftState(page);
-      expect(state.overflowY).toBe('auto');
-      expect(state.scrollHeight, 'the left side is taller than its box').toBeGreaterThan(state.clientHeight);
-      expect(state.clientHeight, 'its box fits the screen below the header').toBeLessThanOrEqual(360 - 80);
-      // the last thing on the left can be reached by scrolling the left box alone
-      await leftSide(page).evaluate((el) => { el.scrollTop = el.scrollHeight; });
-      expect(await leftSide(page).evaluate((el) => el.scrollTop), 'the left box scrolled by itself').toBeGreaterThan(0);
+      expect(state.position, 'not held in view on a short window').toBe('static');
+      expect(state.overflowY, 'no scroll box of its own').toBe('visible');
+      expect(state.scrollHeight, 'the left side shows in full').toBe(state.clientHeight);
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await page.waitForTimeout(200);
+      expect((await leftState(page)).top, 'it moved away with the page').toBeLessThan(0);
     });
 
     test(`stacked widths (phone profiles, 768 px, 375 px): nothing sticky, no scroll box inside the page, no sideways scroll`, async ({ page, browserName }, testInfo) => {
@@ -160,10 +163,10 @@ for (const p of PAGES) {
   });
 }
 
-// axe with the left side scrolling by itself (the tall-left case, where "scrollable region must be keyboard accessible" could bite).
-test('axe, left side taller than the screen (its own scroll box): no violation', async ({ page, browserName }) => {
+// axe on a short window (the left side is part of the page there).
+test('axe, a short window: no violation', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium' || page.viewportSize()!.width < 1024, 'chromium, wide screen only');
-  await page.setViewportSize({ width: 1280, height: 360 });
+  await page.setViewportSize({ width: 1280, height: 585 });
   await openPrices(page);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

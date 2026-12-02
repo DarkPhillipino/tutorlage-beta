@@ -101,14 +101,14 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
   );
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
-      <header className="max-w-xl mx-auto px-4 pt-5">
+      <header className="max-w-3xl mx-auto px-4 pt-5 lg:text-center">
         <span className="text-2xl font-extrabold tracking-tight">Tutorlage</span>
       </header>
-      <main className="max-w-xl mx-auto px-4 pb-16">
-        <section className="pt-8 pb-6" aria-labelledby="founding-heading">
+      <main className="max-w-3xl mx-auto px-4 pb-16">
+        <section className="pt-8 pb-6 lg:pt-16 lg:text-center" aria-labelledby="founding-heading">
           <h1 id="founding-heading" className="font-serif text-3xl sm:text-4xl leading-tight mb-3">{open.pageTitle}</h1>
           <p className="text-base text-slate-700 leading-relaxed mb-5">{open.intro}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row lg:justify-center gap-3">
             {signUp('')}
             <button type="button" onClick={toggleMore} aria-expanded={moreOpen} aria-controls="founding-more" className={`${buttonBase} gap-2 border border-slate-300 bg-white hover:border-[#15803D] text-[#0F172A]`}>
               {moreOpen ? FOUNDING_COPY.seeLess : FOUNDING_COPY.seeMore}
@@ -118,7 +118,7 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
         </section>
 
         {moreOpen && (
-          <section id="founding-more" aria-label="More about tutoring" className="bg-white rounded-2xl border border-slate-200 p-5 mb-8 space-y-5 text-sm leading-relaxed text-slate-700">
+          <section id="founding-more" aria-label="More about tutoring" className="text-left bg-white rounded-2xl border border-slate-200 p-5 mb-8 space-y-5 text-sm leading-relaxed text-slate-700">
             <MoreBlock title={more.whatTitle}><p>{more.what}</p></MoreBlock>
             <MoreBlock title={more.earnTitle}>
               <p>{more.earn}</p>
@@ -286,15 +286,15 @@ export default function FoundingTutors() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
-      <header className="max-w-xl mx-auto px-4 pt-5">
+      <header className="max-w-3xl mx-auto px-4 pt-5 lg:text-center">
         <span className="text-2xl font-extrabold tracking-tight">Tutorlage</span>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 pb-16">
-        <section className="pt-8 pb-6" aria-labelledby="founding-heading">
+      <main className="max-w-3xl mx-auto px-4 pb-16">
+        <section className="pt-8 pb-6 lg:pt-16 lg:text-center" aria-labelledby="founding-heading">
           <h1 id="founding-heading" className="font-serif text-3xl sm:text-4xl leading-tight mb-3">{FOUNDING_COPY.pageTitle}</h1>
           <p className="text-base text-slate-700 leading-relaxed mb-5">{FOUNDING_COPY.intro}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row lg:justify-center gap-3">
             <button type="button" onClick={goToForm} className={`${buttonBase} bg-[#15803D] hover:bg-[#166534] text-white`}>{FOUNDING_COPY.join}</button>
             <button
               type="button"

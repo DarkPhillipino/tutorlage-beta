@@ -115,12 +115,12 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div 
         role="dialog" aria-modal="true" aria-label="Manage account"
-        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden flex flex-col shadow-2xl border border-slate-200"
+        className="bg-white rounded-3xl max-w-lg lg:max-w-3xl w-full max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col shadow-2xl border border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
-        <div className="p-6 bg-[#0A192F] text-white flex items-center justify-between border-b border-slate-800">
+        <div className="p-6 lg:py-4 bg-[#0A192F] text-white flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center space-x-3">
             <div className="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-lg shadow-md border-2 border-white">
               {userAccount.name ? userAccount.name.charAt(0).toUpperCase() : '?'}
@@ -174,18 +174,18 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
         </div>
 
         {/* Tab Content */}
-        <div className="p-6 bg-[#FAF7F2] space-y-4 max-h-[55vh] overflow-y-auto">
+        <div className="p-6 lg:py-4 bg-[#FAF7F2] space-y-4 min-h-0 flex-1 overflow-y-auto">
           
           {activeTab === 'profile' && (
-            <div className="space-y-4">
+            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
               
               {/* Institution Card */}
-              <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
-                <div>
+              <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                     Primary Campus Institution
                   </div>
-                  <div className="text-sm font-bold text-[#0F172A] mt-0.5">
+                  <div className="text-sm font-bold text-[#0F172A] mt-0.5 break-words">
                     {userAccount.institution || 'Not set'}
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
                     onClose();
                     onUpdateInstitution();
                   }}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                  className="shrink-0 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   Change
                 </button>

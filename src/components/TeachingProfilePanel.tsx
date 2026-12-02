@@ -110,7 +110,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
   }
 
   return (
-    <div className="space-y-4">
+    <div className="teaching-flat">
 
       {/* Profile summary */}
       <div className="bg-white rounded-2xl p-4 border border-slate-200">
