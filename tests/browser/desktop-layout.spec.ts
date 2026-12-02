@@ -19,7 +19,9 @@ for (const step of SIGNED_IN) {
     await walkWorld(page, step.role, { notices: TERMS_NOTICES, tutorPage: step.tutorPage, switches: step.switches, requestPrice: step.requestPrice });
     await step.go(page);
     await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(500);
+    // a slow browser may still be showing the loading card: wait until the screen has drawn (the width settles), then measure; a screen that never reaches 700 px fails below
+    await expect.poll(async () => (await measureLayout(page)).mainColumn, { timeout: 10_000, intervals: [250] }).toBeGreaterThanOrEqual(700).catch(() => undefined);
+    await page.waitForTimeout(300);
     const layout = await measureLayout(page);
     expect(layout.scrollPanels, `${step.name}: a box that scrolls by itself`).toEqual([]);
     expect(layout.mainColumn, `${step.name}: the main column`).toBeGreaterThanOrEqual(700);
@@ -166,8 +168,9 @@ test.describe('the faults on the PM list', () => {
     await expect(root).toBeVisible({ timeout: 15_000 });
     const width = (await root.boundingBox())!.width;
     expect(width, 'a wide page, not a 448 px strip').toBeGreaterThanOrEqual(1000);
-    const xs = await page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
-    expect(new Set(xs).size, 'the cards sit in two columns').toBe(2);
+    const columns = () => page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    await expect.poll(async () => (await columns()).length, { timeout: 10_000 }).toBeGreaterThan(1);
+    expect(new Set(await columns()).size, 'the cards sit in two columns').toBe(2);
   });
 
   test('Teaching page on a phone width stays one column', async ({ page }) => {
@@ -175,8 +178,9 @@ test.describe('the faults on the PM list', () => {
     await walkWorld(page, 'tutor');
     await page.goto('/teaching');
     await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
-    const xs = await page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
-    expect(new Set(xs).size).toBe(1);
+    const columns = () => page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    await expect.poll(async () => (await columns()).length, { timeout: 10_000 }).toBeGreaterThan(0);
+    expect(new Set(await columns()).size).toBe(1);
   });
 
   test('public tutor page with no hours and no approved subjects: one line says so, Book is greyed and cannot be pressed, no empty card', async ({ page }) => {

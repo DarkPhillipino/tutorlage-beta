@@ -68,6 +68,7 @@ export const STEPS: Step[] = [
   { name: 'sw-student-request-named', role: 'student', go: requestScreen('120'), switches: true, requestPrice: 'named' },
   { name: 'sw-student-request-tutor-price', role: 'student', go: requestScreen(), switches: true, requestPrice: 'tutor' },
   { name: 'sw-student-request-tutor-price-only', role: 'student', go: requestScreen(), switches: true, requestPrice: 'tutor-only' },
+  { name: 'sw-student-request-more-open', role: 'student', go: async (page) => { await requestScreen()(page); await page.getByRole('button', { name: 'More', exact: true }).click(); await page.waitForTimeout(300); }, switches: true, requestPrice: 'tutor' },
   { name: 'req-format-chip', role: 'student', go: requestScreen(undefined, false), switches: true },
   { name: 'req-level-chosen', role: 'student', go: requestScreen(), switches: true },
 ];
