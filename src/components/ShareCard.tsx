@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Download, Share2, Copy, Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { fetchPublicPage, profileLink, type PublicPageClient, type PublicTutorPage } from '../lib/publicTutorPage';
 import {
@@ -23,6 +23,20 @@ const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBa
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<'making' | 'ready' | 'failed'>('making');
   const [copied, setCopied] = useState(false);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
+
+  // The caption box is as tall as its words, so it never has a scroll bar of its own (PM line 152).
+  useLayoutEffect(() => {
+    const box = captionRef.current;
+    if (!box) return undefined;
+    const fit = () => {
+      box.style.height = 'auto';
+      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [caption, state]);
 
   useEffect(() => {
     let live = true;
@@ -106,7 +120,7 @@ const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBa
           </div>
           <p className="text-[11px] text-slate-600 leading-relaxed">{COPY.privacyLine}</p>
           <label className="block text-[11px] font-semibold text-slate-600" htmlFor={`${idBase}-caption`}>{COPY.captionLabel}</label>
-          <textarea id={`${idBase}-caption`} readOnly value={caption} rows={12} className="w-full text-[11px] text-slate-700 border border-slate-300 rounded-lg p-2 bg-white" />
+          <textarea id={`${idBase}-caption`} ref={captionRef} readOnly value={caption} rows={3} className="w-full resize-none overflow-hidden text-[11px] text-slate-700 border border-slate-300 rounded-lg p-2 bg-white" />
           <button type="button" onClick={copyCaption} className="min-h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-bold text-[#0F172A] cursor-pointer inline-flex items-center gap-1.5">
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />{copied ? COPY.copied : COPY.copyCaption}
           </button>

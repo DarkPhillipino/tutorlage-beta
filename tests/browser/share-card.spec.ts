@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { walkWorld, json } from './walk-world';
 import { CARD_CASES } from '../../scripts/dev/share-card-cases';
 
 // THE SHARE CARD REALLY DRAWN (redesign of 7 Dec 2026, PM line 153). The card code is bundled on its own and run in each browser; every piece of text the
@@ -127,4 +128,20 @@ for (const lessons of [0, 3]) {
       checkPlaces(texts, `tutorlage.com/t/${code}`);
     });
   }
+}
+
+// On the Teaching page the two caption boxes are as tall as their words: no scroll bar of their own, on a narrow phone and on the CEO's window.
+for (const [width, height] of [[360, 640], [1280, 585]] as const) {
+  test(`the caption boxes show every line, ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await walkWorld(page, 'tutor', {});
+    await page.route(/rpc\/my_weekly_post/, (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill(json({ week: 2, lessons: 0 }))));
+    await page.goto('/teaching');
+    for (const id of ['share-card', 'weekly-post']) {
+      const box = page.getByTestId(id).locator('textarea');
+      await expect(box).toBeVisible({ timeout: 20_000 });
+      expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight), id).toBeLessThanOrEqual(1);
+      expect((await box.inputValue()).length).toBeGreaterThan(50);
+    }
+  });
 }
