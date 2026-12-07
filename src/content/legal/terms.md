@@ -99,6 +99,7 @@ Until a session starts, you can cancel it yourself from your sessions list. Canc
 4. **We may refund in full or in part, depending on the circumstances,** when you report a problem. We look at what happened in the session and, for a session disrupted by something outside anyone's control (load-shedding, an outage), at what is fair.
 5. **We do not refund** because a learner did not get a particular mark, or because you changed your mind after the session took place, unless the law requires it.
 6. **Your legal rights stay.** Nothing in this section takes away a right you have under the Consumer Protection Act or the Electronic Communications and Transactions Act (ECTA).
+7. **Seven-day cooling-off (ECTA section 44).** You may cancel a payment for lesson credit, or a booking, without a reason and without penalty, within seven days after the day the agreement was made. We then refund what you paid under it in full, to your bank account if you ask, within 30 days of your cancellation. This right does not apply to a lesson that began with your agreement before the seven days ended, or to credit used on it. To use it, email support@tutorlage.com. Where it applies, it comes before the rule for the day of the lesson in point 2.
 
 ## 9. Sessions, completion and reviews
 

@@ -128,8 +128,8 @@ function partBSections(text: string): Set<string> {
   check('terms: the request window (48 hours, 30 minutes) matches the database', /48 hours/.test(t) && /30 minutes after the start time/.test(t));
   check('terms: refunds are case by case, with the situations that are always refunded listed (CEO, 17 Oct 2026)',
     /case by case/.test(t) && /We always refund in full when/.test(t) && /the tutor cancels, or does not turn up/.test(t) && /no tutor accepts your request/.test(t) && /charged by mistake, or twice/.test(t));
-  check('terms and refund policy: no fixed deadline for refunds (no cooling-off, no 7 or 14 days, no 24-hour rule, no percentage)',
-    !/cooling-off|within 7 days|within 14 days|7 days of being charged|24 hours before|up to \*\*50%|50% of the price/i.test(`${t}\n${r}`));
+  check('terms and refund policy: no deadline of our own for refunds (no 7 or 14 days, no 24-hour rule, no percentage; only the statutory right below)',
+    !/within 7 days|within 14 days|7 days of being charged|24 hours before|up to \*\*50%|50% of the price/i.test(`${t}\n${r}`));
   check('terms: a change to the Terms is announced in the app and blocks nobody; carrying on means accepting it (CEO, 17 Oct 2026)',
     /notice in the app/.test(t) && /Nobody is signed out or stopped from using Tutorlage because of a change/.test(t) && /If you keep using Tutorlage after a change, you accept the new version/.test(t) && !/ask you to accept the new version the next time you sign in/.test(t));
   check('terms and privacy: a learner under 18\'s camera is never used (CEO, 17 Oct 2026)', /A learner under 18's camera is never used/.test(t) && /A learner under 18's camera is never used/.test(p));
@@ -247,6 +247,8 @@ function partBSections(text: string): Set<string> {
     && /\*\*Receipt details\*\*/.test(docs.privacy) && /The name and home address kept for receipts/.test(docs.privacy) && /never your address/.test(docs.privacy));
   check('compliance release (7 Dec 2026): version 2026-12-07 and one database file sets it for the Terms and the Privacy Policy',
     /'2026-12-07'::text/.test(read('supabase/migrations/20261220100000_compliance_terms.sql')));
+  check('the ECTA s 44 right is stated in the Terms and the Refund Policy (s 43(1)(r))',
+    /Seven-day cooling-off \(ECTA section 44\)/.test(t) && /within 30 days of your cancellation/.test(t) && /## 5A. Seven-day cooling-off/.test(docs.refunds));
   check('the PAIA manual is a page on the site (PAIA s 51(3)(a)): its route, the footer link, the Privacy Policy link, and what s 51(1) asks for',
     /path="\/paia"/.test(read('src/main.tsx')) && /to="\/paia"/.test(read('src/components/Footer.tsx')) && /\[Our manual\]\(\/paia\)/.test(docs.privacy)
     && ['Information Officer', 'section 10', 'Form 2', 'within 30 days', 'Transfers outside South Africa', 'How we protect it', 'Who may receive it'].every((s) => read('src/content/legal/paia.md').includes(s)));

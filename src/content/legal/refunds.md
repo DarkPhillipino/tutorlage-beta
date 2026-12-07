@@ -47,6 +47,10 @@ After a session has started there is no cancel button and no fixed percentage. W
 
 We may refund in full, refund part (the rest goes to the tutor for the time they held), or, where the session took place as booked, not refund.
 
+## 5A. Seven-day cooling-off
+
+The law (section 44 of the Electronic Communications and Transactions Act) lets you cancel a payment for lesson credit, or a booking, without a reason and without penalty, within seven days after the day the agreement was made. We refund what you paid under it in full, to your bank account if you ask, within 30 days. It does not apply to a lesson that began with your agreement before the seven days ended, or to credit used on it. Email support@tutorlage.com. Where it applies, it comes before the rule for the day of the lesson (§4).
+
 ## 6. What we do not refund
 
 - We do not refund because a learner did not get a particular mark.
