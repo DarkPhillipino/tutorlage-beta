@@ -15,10 +15,11 @@ interface PanelProps {
   caption: string;
   fileName: string;
   idBase: string;
-  draw: (canvas: HTMLCanvasElement) => Promise<void>;
+  alt: string;
+  draw: (canvas: HTMLCanvasElement) => Promise<unknown>;
 }
 
-const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBase, draw }) => {
+const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBase, alt, draw }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<'making' | 'ready' | 'failed'>('making');
   const [copied, setCopied] = useState(false);
@@ -90,7 +91,7 @@ const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBa
       <p className="text-[11px] text-slate-700 leading-relaxed">{how}</p>
       {state === 'making' && <p className="text-[11px] text-slate-500" role="status">{COPY.making}</p>}
       {state === 'failed' && <p className="text-[11px] text-slate-600" role="status">{COPY.failed}</p>}
-      <canvas ref={canvasRef} aria-label={COPY.alt} role="img" className={state === 'ready' ? 'w-40 h-auto rounded-lg border border-slate-200 shadow-xs' : 'hidden'} />
+      <canvas ref={canvasRef} aria-label={alt} role="img" className={state === 'ready' ? 'w-40 h-auto rounded-lg border border-slate-200 shadow-xs' : 'hidden'} />
       {state === 'ready' && (
         <>
           <div className="flex flex-wrap gap-2">
@@ -105,7 +106,7 @@ const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBa
           </div>
           <p className="text-[11px] text-slate-600 leading-relaxed">{COPY.privacyLine}</p>
           <label className="block text-[11px] font-semibold text-slate-600" htmlFor={`${idBase}-caption`}>{COPY.captionLabel}</label>
-          <textarea id={`${idBase}-caption`} readOnly value={caption} rows={5} className="w-full text-[11px] text-slate-700 border border-slate-300 rounded-lg p-2 bg-white" />
+          <textarea id={`${idBase}-caption`} readOnly value={caption} rows={12} className="w-full text-[11px] text-slate-700 border border-slate-300 rounded-lg p-2 bg-white" />
           <button type="button" onClick={copyCaption} className="min-h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-bold text-[#0F172A] cursor-pointer inline-flex items-center gap-1.5">
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />{copied ? COPY.copied : COPY.copyCaption}
           </button>
@@ -182,12 +183,12 @@ const ShareCard: React.FC<{ client: PublicPageClient; code: string }> = ({ clien
 
   const photo = storedPhoto ?? pickedPhoto;
   const launchDraw = React.useCallback(
-    (canvas: HTMLCanvasElement) => (page ? drawShareCard(canvas, { firstName: page.firstName, subjects: page.subjects, photo }) : Promise.reject(new Error('no page'))),
-    [page, photo],
+    (canvas: HTMLCanvasElement) => (page ? drawShareCard(canvas, { firstName: page.firstName, code, subjects: page.subjects, photo }) : Promise.reject(new Error('no page'))),
+    [page, code, photo],
   );
   const weeklyDraw = React.useCallback(
-    (canvas: HTMLCanvasElement) => (page && weekly ? drawWeeklyCard(canvas, { firstName: page.firstName, post: weekly, photo }) : Promise.reject(new Error('no numbers'))),
-    [page, weekly, photo],
+    (canvas: HTMLCanvasElement) => (page && weekly ? drawWeeklyCard(canvas, { firstName: page.firstName, code, post: weekly, photo }) : Promise.reject(new Error('no numbers'))),
+    [page, code, weekly, photo],
   );
 
   return (
@@ -197,9 +198,10 @@ const ShareCard: React.FC<{ client: PublicPageClient; code: string }> = ({ clien
         <CardPanel
           heading={COPY.heading}
           how={COPY.how}
-          caption={launchCaption(link)}
+          caption={launchCaption(page.firstName, page.subjects, link)}
           fileName="tutorlage-share-card.png"
           idBase="share-card"
+          alt={COPY.alt}
           draw={launchDraw}
         />
       )}
@@ -210,6 +212,7 @@ const ShareCard: React.FC<{ client: PublicPageClient; code: string }> = ({ clien
           caption={weeklyCaption(weekly, link)}
           fileName={`tutorlage-week-${weekly.week}.png`}
           idBase="weekly-post"
+          alt={COPY.weeklyAlt}
           draw={weeklyDraw}
         />
       )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Send, UserCheck, Video, ShieldCheck, GraduationCap, BookOpen } from 'lucide-react';
 import { SUPPORT_EMAIL } from '../lib/businessInfo';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
+import { BrandMark } from '../components/BrandMark';
 
 // The front door of tutorlage.com for someone who is not signed in. Plain on purpose (CEO, 1 Nov 2026: marketing's copy never arrived and
 // we are told to disregard it): every sentence below states something the app already does, taken from the About page, the Terms and the
@@ -84,7 +85,8 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
       <header className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between gap-4">
-        <Link to="/" className="text-2xl font-extrabold tracking-tight" aria-label="Tutorlage, start page">
+        <Link to="/" className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight" aria-label="Tutorlage, start page">
+          <BrandMark />
           Tutorlage
         </Link>
         <nav aria-label="Account" className="flex items-center gap-3 text-sm font-bold">

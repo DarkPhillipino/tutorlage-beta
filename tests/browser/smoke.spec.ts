@@ -111,7 +111,7 @@ test.describe('the build', () => {
     const image = await request.get('/og-image.png');
     expect(image.status()).toBe(200);
     expect(image.headers()['content-type']).toBe('image/png');
-    for (const file of ['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png']) expect((await request.get(file)).status(), file).toBe(200);
+    for (const file of ['/favicon.ico', '/apple-touch-icon.png', '/logo-mark.webp']) expect((await request.get(file)).status(), file).toBe(200);
   });
 
   test('no source maps are served', async ({ request, page }) => {

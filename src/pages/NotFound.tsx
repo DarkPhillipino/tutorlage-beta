@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { NOT_FOUND_META } from '../lib/pageMeta';
+import { BrandMark } from '../components/BrandMark';
 
 // What an address nobody built shows (release gate FE-SPA-ROUTING-01). Public: it needs no sign-in, so a mistyped link or an old
 // bookmark gets a plain page with two ways on, never a blank screen or a silent bounce to the sign-in page.
@@ -20,7 +21,7 @@ export default function NotFound() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-6">
       <div className="w-full max-w-md text-center">
-        <div className="text-2xl font-extrabold tracking-tight text-[#0F172A] mb-6">Tutorlage</div>
+        <div className="flex items-center justify-center gap-2 text-2xl font-extrabold tracking-tight text-[#0F172A] mb-6"><BrandMark />Tutorlage</div>
         <p className="uppercase tracking-[0.25em] text-[#15803D] text-xs mb-3 font-bold">Error 404</p>
         <h1 className="font-serif text-4xl text-[#0F172A] leading-tight mb-3">We can't find that page</h1>
         <p className="text-sm text-slate-600 leading-relaxed mb-8">

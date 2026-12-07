@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BUSINESS_INFO, isBusinessInfoComplete } from '../lib/businessInfo';
 import { useAuth } from '../lib/AuthContext';
 import { siteUrl } from '../lib/siteUrl';
+import { BrandMark } from './BrandMark';
 
 // Every link here goes somewhere real. The previous footer advertised pages and
 // features that didn't exist (group classes, a whiteboard, campus ambassadors,
@@ -34,7 +35,7 @@ export const Footer: React.FC = () => {
 
         <div className="flex flex-col md:flex-row md:items-start justify-between pb-8 border-b border-slate-800 gap-8">
           <div>
-            <span className="text-2xl font-extrabold text-white tracking-tight">Tutorlage</span>
+            <span className="flex items-center gap-2 text-2xl font-extrabold text-white tracking-tight"><BrandMark />Tutorlage</span>
             <p className="text-xs text-slate-400 mt-1 max-w-md">Tutoring from people who know the work.</p>
           </div>
 

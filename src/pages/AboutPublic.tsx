@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AboutPage } from '../components/AboutPage';
 import { HelpMenu } from '../components/HelpMenu';
 import { useAuth } from '../lib/AuthContext';
+import { BrandMark } from '../components/BrandMark';
 
 // The public /about address (so a visitor, a parent or a payment provider's reviewer can read it without signing in). The same page
 // also sits in the signed-in app's menu. PM line 151, fault 12: it has the same kind of top bar as the rest of the site (the name, Help, and a way in), not only a
@@ -13,7 +14,8 @@ export default function AboutPublic() {
     <div className="min-h-screen bg-[#FAF7F2]">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
-          <Link to="/" className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] hover:text-[#15803D] transition-colors">
+          <Link to="/" className="inline-flex items-center gap-1.5 sm:gap-2 text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] hover:text-[#15803D] transition-colors">
+            <BrandMark className="w-6 h-6 sm:w-9 sm:h-9" />
             Tutorlage
           </Link>
           <div className="flex items-center space-x-0.5 sm:space-x-3">

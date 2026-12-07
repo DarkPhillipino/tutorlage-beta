@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GraduationCap, BookOpen, ChevronRight, Users } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { SignupRole } from '../lib/accountRules';
+import { BrandMark } from '../components/BrandMark';
 
 /**
  * Login.tsx
@@ -31,7 +32,8 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-6">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
-          <div className="text-2xl font-extrabold tracking-tight text-[#0F172A] mb-6">
+          <div className="flex items-center justify-center gap-2 text-2xl font-extrabold tracking-tight text-[#0F172A] mb-6">
+            <BrandMark />
             Tutorlage
           </div>
           <p className="uppercase tracking-[0.25em] text-[#15803D] text-xs mb-3 font-bold">

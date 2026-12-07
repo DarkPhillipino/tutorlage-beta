@@ -6,6 +6,7 @@ import { HelpMenu } from './HelpMenu';
 import { NotificationsBell } from './NotificationsBell';
 import { WalletChip } from './WalletChip';
 import type { AppNotification } from '../types';
+import { BrandMark } from './BrandMark';
 
 interface HeaderProps {
   onOpenManageAccount: () => void;
@@ -52,8 +53,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
             <a
               href="#"
               onClick={(e) => { e.preventDefault(); setActiveNav('learn'); }}
-              className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] hover:text-[#15803D] transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] hover:text-[#15803D] transition-colors"
             >
+              <BrandMark className="w-6 h-6 sm:w-9 sm:h-9" />
               Tutorlage
             </a>
 

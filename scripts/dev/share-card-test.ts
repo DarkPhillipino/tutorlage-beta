@@ -1,11 +1,14 @@
-// Checks on the share card (24 Nov 2026, JOBS CARD, WEEKLY and FACE; PM lines 69 and 70): the two layouts and the four-subject boundary, the grouping by grade range
-// with Odi's real seven subjects, a three-subject tutor, the caption (link on its own line, none on the picture), no QR code, the photo staying on her phone, the
-// first-name capitals, the words that must never appear, and that the card code is loaded only from the lazy component (so only the Teach screen pays for it).
+// Checks on the share card (redesign of 7 Dec 2026; before it 24 Nov 2026, JOBS CARD, WEEKLY and FACE; PM lines 69, 70 and 153): the grouping by grade range
+// with a real tutor's seven subjects, the icons, the line under the name, the caption, the layout (nothing but the page address below the line WhatsApp covers,
+// no subject or name cut off, with 1, 2, 4 and 8 grade ranges and long names), no QR code, the photo staying on the phone, the words that must never appear, and
+// that the card code is loaded only from the lazy component (so only the Teach screen pays for it). The real drawing is checked in tests/browser/share-card.spec.ts.
 // Run: npx tsx scripts/dev/share-card-test.ts
 import fs from 'node:fs';
 import {
-  PHOTO_ADVICE, SHARE_CARD_COPY, cardLayout, groupByGradeRange, launchCaption, nameForCard, parseWeeklyPost, weeklyCaption,
+  CARD_WORDS, ENGLISH_BOTH, PHOTO_ADVICE, SAFE_BOTTOM, SHARE_CARD_COPY, cardAddress, gradeSpan, groupByGradeRange, launchCaption, layoutShareCard, layoutWeeklyCard,
+  nameForCard, parseWeeklyPost, subjectIcon, tutorLine, weeklyCaption, type TextMeasure,
 } from '../../src/lib/shareCard';
+import { CARD_CASES } from './share-card-cases';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -16,65 +19,79 @@ const root = new URL('../../', import.meta.url);
 const read = (p: string) => fs.readFileSync(new URL(p, root), 'utf8');
 const sub = (subject: string, minGrade: string, maxGrade: string) => ({ subject, minGrade, maxGrade });
 
-// Odi's real seven subjects, as her live page returned them on 24 Nov 2026 (in the order the page gives them)
-const odi = [
-  sub('English First Additional Language', 'Grade 4', 'Grade 12'),
-  sub('English Home Language', 'Grade 4', 'Grade 12'),
-  sub('Geography', 'Grade 10', 'Grade 12'),
-  sub('Life Sciences', 'Grade 10', 'Grade 12'),
-  sub('Mathematics', 'Grade 4', 'Grade 8'),
-  sub('Natural Sciences and Technology', 'Grade 4', 'Grade 9'),
-  sub('Social Sciences', 'Grade 4', 'Grade 9'),
-];
-// Amira's two, and a three-subject tutor
-const amira = [sub('English Home Language', 'Grade 1', 'Grade 12'), sub('Geography', 'Grade 8', 'Grade 12')];
+const { odi, amira } = CARD_CASES.subjects;
 const three = [sub('Mathematics', 'Grade 8', 'Grade 12'), sub('Physical Sciences', 'Grade 8', 'Grade 12'), sub('Accounting', 'Grade 10', 'Grade 12')];
-const four = [...three, sub('Geography', 'Grade 10', 'Grade 12')];
-
-// ---- the layouts and the boundary ----
-check('Odi (7 subjects) gets layout B', cardLayout(odi) === 'B');
-check('Amira (2 subjects) gets layout A', cardLayout(amira) === 'A');
-check('three subjects = layout A, four subjects = layout B (the boundary)', cardLayout(three) === 'A' && cardLayout(four) === 'B');
-check('the same subject in two grade bands counts once', cardLayout([sub('Mathematics', 'Grade 4', 'Grade 7'), sub('Mathematics', 'Grade 8', 'Grade 12'), ...three.slice(1)]) === 'A');
-check('no subjects at all is layout A', cardLayout([]) === 'A');
 
 // ---- the grouping by grade range ----
 const flat = (g: ReturnType<typeof groupByGradeRange>) => g.map((x) => `${x.range}: ${x.subjects.join(', ')}`).join(' | ');
-const oddGroups = flat(groupByGradeRange(odi, 'B'));
+const oddGroups = flat(groupByGradeRange(odi));
 check(
-  "Odi's card, widest range first, English written out in full",
-  oddGroups === 'Grade 4 to 12: English, Home Language and First Additional Language | Grade 4 to 9: Natural Sciences and Technology, Social Sciences | Grade 4 to 8: Mathematics | Grade 10 to 12: Geography, Life Sciences',
+  "a seven-subject tutor: widest range first, both English subjects written once",
+  oddGroups === `Grades 4–12: ${ENGLISH_BOTH} | Grades 4–9: Natural Sciences and Technology, Social Sciences | Grades 4–8: Mathematics | Grades 10–12: Geography, Life Sciences`,
   oddGroups,
 );
-check("Odi's seven subjects are all there (nothing cut off, none invented)", groupByGradeRange(odi, 'B').flatMap((g) => g.subjects).length === 6 && oddGroups.includes('English, Home Language and First Additional Language') && ['Geography', 'Life Sciences', 'Mathematics', 'Natural Sciences and Technology', 'Social Sciences'].every((s) => oddGroups.includes(s)));
-check("Amira's card: one block per grade range", flat(groupByGradeRange(amira, 'A')) === 'Grade 1 to 12: English Home Language | Grade 8 to 12: Geography', flat(groupByGradeRange(amira, 'A')));
-check('a three-subject tutor: two blocks, subjects sharing a range together', flat(groupByGradeRange(three, 'A')) === 'Grade 8 to 12: Mathematics, Physical Sciences | Grade 10 to 12: Accounting', flat(groupByGradeRange(three, 'A')));
-check('one grade is "Grade 5"; Grade R sorts as the lowest', flat(groupByGradeRange([sub('Mathematics', 'Grade 5', 'Grade 5'), sub('Life Skills', 'Grade R', 'Grade 3')])) === 'Grade R to 3: Life Skills | Grade 5: Mathematics', flat(groupByGradeRange([sub('Mathematics', 'Grade 5', 'Grade 5'), sub('Life Skills', 'Grade R', 'Grade 3')])));
-check('layout A keeps both English names as the page gives them (no joining)', flat(groupByGradeRange(odi.slice(0, 2), 'A')) === 'Grade 4 to 12: English First Additional Language, English Home Language');
-check('English is joined only when both share a range', flat(groupByGradeRange([sub('English Home Language', 'Grade 4', 'Grade 12'), sub('English First Additional Language', 'Grade 8', 'Grade 12')], 'B')) === 'Grade 4 to 12: English Home Language | Grade 8 to 12: English First Additional Language');
-check('a tutor with no photo and no subjects makes no groups (the card is not offered)', groupByGradeRange([]).length === 0);
+check('all seven subjects are there (nothing cut off, none invented)', groupByGradeRange(odi).flatMap((g) => g.subjects).length === 6);
+check('one box per grade range', flat(groupByGradeRange(amira)) === 'Grades 1–12: English Home Language | Grades 8–12: Geography', flat(groupByGradeRange(amira)));
+check('subjects sharing a range go together', flat(groupByGradeRange(three)) === 'Grades 8–12: Mathematics, Physical Sciences | Grades 10–12: Accounting', flat(groupByGradeRange(three)));
+const low = flat(groupByGradeRange([sub('Mathematics', 'Grade 5', 'Grade 5'), sub('Life Skills', 'Grade R', 'Grade 3')]));
+check('one grade is "Grade 5"; Grade R sorts as the lowest', low === 'Grades R–3: Life Skills | Grade 5: Mathematics', low);
+check('an end that is not a school grade is written in words', gradeSpan('Grade 12', 'Adult / Professional Development') === 'Grade 12 to Adult / Professional Development');
+check('English is joined only when both share a range', flat(groupByGradeRange([sub('English Home Language', 'Grade 4', 'Grade 12'), sub('English First Additional Language', 'Grade 8', 'Grade 12')])) === 'Grades 4–12: English Home Language | Grades 8–12: English First Additional Language');
+check('no subjects makes no boxes (the card is not offered)', groupByGradeRange([]).length === 0);
 
-// ---- the caption: her link on its own line, nothing on the picture ----
+check('the line under the name runs from the lowest to the highest grade', tutorLine(odi) === 'Online Tutor | Grades 4–12' && tutorLine([sub('Mathematics', 'Grade 9', 'Grade 9')]) === 'Online Tutor | Grade 9', tutorLine(odi));
+check('with an end that is not a school grade the line is plain', tutorLine([sub('Statistics', 'Grade 12', 'Adult / Professional Development')]) === 'Online Tutor');
+
+const icons = ['English Home Language', 'isiZulu First Additional Language', 'Natural Sciences and Technology', 'Physical Sciences', 'Life Sciences', 'Mathematics', 'Mathematical Literacy', 'Geography', 'History', 'Social Sciences', 'Accounting', 'Economic and Management Sciences'].map(subjectIcon).join(' ');
+check('icons: languages and the rest a book, sciences a flask, mathematics a calculator, geography, history and social sciences a globe', icons === 'book book flask flask flask calculator calculator globe globe globe book book', icons);
+
+// ---- the caption ----
 check('first name gets capitals', nameForCard('odirile') === 'Odirile' && nameForCard('mary-ann') === 'Mary-Ann' && nameForCard('  amira ') === 'Amira');
 const link = 'https://tutorlage.com/t/AMIRA';
-const cap = launchCaption(link);
-check("caption is the CEO's words with the link on its own line", cap === `I'm now tutoring online on Tutorlage. Please reshare this post to help support my business.\n${link}`, cap);
-check('the caption does not list subjects', !/Mathematics|Geography|Subjects and grades/.test(cap));
+const cap = launchCaption('amira', amira, link);
+check(
+  "the caption is the ordered words, one line per grade range, the link on its own line",
+  cap === `Looking for extra academic support?\nI'm Amira, an online tutor on Tutorlage.\n\nI tutor:\n- English Home Language, Grades 1-12\n- Geography, Grades 8-12\n\nView my profile and book a lesson:\n${link}\n\nKnow a parent or learner who could benefit? Please reshare this post.`,
+  cap,
+);
+check('the address on the picture has no https', cardAddress('ODI') === 'tutorlage.com/t/ODI', cardAddress('ODI'));
+check("the picture's words", CARD_WORDS.question === 'Looking for extra academic support?' && CARD_WORDS.button('Amira') === 'View Amira’s profile and book' && CARD_WORDS.pill === 'SUBJECTS & GRADES' && CARD_WORDS.meet === 'MEET' && CARD_WORDS.brand === 'TUTORLAGE');
+
+// ---- the layout, with a stand-in for the phone's text widths (a bold system font runs about 0.6 of the size per letter) ----
+const measure: TextMeasure = (text, size, weight) => text.length * size * (weight >= 600 ? 0.6 : 0.54);
+const squash = (t: string) => t.replace(/[\s•]+/g, '');
+for (const c of CARD_CASES.launch) {
+  const l = layoutShareCard(measure, { firstName: c.firstName, subjects: c.subjects });
+  const groups = groupByGradeRange(c.subjects);
+  const bottom = l.button.y + l.button.h;
+  check(`${c.id}: everything but the address ends above ${SAFE_BOTTOM}`, bottom < SAFE_BOTTOM && l.boxesBottom < l.questionTop && l.face.top + l.face.d < l.name.top, `button ${bottom}, boxes ${l.boxesBottom}`);
+  check(`${c.id}: one box per grade range, none past the edge, none over another`,
+    l.boxes.length === groups.length
+      && l.boxes.every((b) => b.x >= 0 && b.x + b.w <= 1080 && b.lines.every((t) => measure(t, b.size, 700) <= b.textW))
+      && l.boxes.every((a, i) => l.boxes.every((b, j) => i >= j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)));
+  check(`${c.id}: no subject cut off`, groups.every((g, i) => squash(l.boxes[i].lines.join(' ')) === squash(g.subjects.join(' '))));
+  check(`${c.id}: no name cut off`, l.name.lines.map((x) => x.name).join('') === nameForCard(c.firstName).toLocaleUpperCase('en-ZA') && squash(l.buttonLines.join(' ')) === squash(CARD_WORDS.button(nameForCard(c.firstName))));
+}
+const counts = CARD_CASES.launch.map((c) => groupByGradeRange(c.subjects).length);
+check('the cases cover 1, 2, 4 and 8 grade ranges', [1, 2, 4, 8].every((n) => counts.includes(n)), counts.join(','));
+for (const lessons of [0, 1, 12]) {
+  const l = layoutWeeklyCard(measure, { firstName: CARD_CASES.longName, post: { week: 3, lessons } });
+  check(`weekly card, ${lessons} lessons, long name: ends above the question`, l.rowsBottom < l.questionTop && l.button.y + l.button.h < SAFE_BOTTOM && l.face.top + l.face.d < l.rowsTop && l.rows[0].lines.join('') === CARD_CASES.longName);
+}
 
 const lib = read('src/lib/shareCard.ts');
 const comp = read('src/components/ShareCard.tsx');
 const libCode = lib.replace(/\/\/.*$/gm, '');
-check('no QR code and no link drawn on the picture', !/qrcode|drawQr|Scan to see/i.test(libCode + comp) && !/fillText\([^)]*link/i.test(libCode));
+check('no QR code; the page address is drawn on both cards', !/qrcode|drawQr|Scan to see/i.test(libCode + comp) && (libCode.match(/drawCta\(ctx, layout, cardAddress\(input\.code\)\)/g) ?? []).length === 2);
 check('the QR library is gone from the project', !/qrcode-generator/.test(read('package.json')));
-check('layout B carries "Link in the caption below" at the foot and layout A does not', /Link in the caption below/.test(libCode) && /isB/.test(libCode));
-check('the card text says TUTORLAGE small top-left (a brand drawn from the left padding)', /'TUTORLAGE'/.test(libCode) && /textAlign = 'left'/.test(libCode));
+check('no gendered word on the card, its captions or its screen text', !/\b(she|her|hers|he|him|his)\b/i.test([...Object.values(SHARE_CARD_COPY), cap, CARD_WORDS.question, CARD_WORDS.button('Sam'), ...(libCode.match(/'[^'\n]*'|`[^`\n]*`/g) ?? [])].join('\n')));
 
-// ---- her photo stays on her phone ----
+// ---- the photo stays on the phone ----
 check('the photo code uploads and stores nothing', !/fetch\(|XMLHttpRequest|sendBeacon|\.upload\(|supabase|localStorage|sessionStorage|indexedDB|FileReader/.test(libCode + comp.replace(/\/\/.*$/gm, '')));
 check('the photo advice is the CEO wording, under the picker', PHOTO_ADVICE === 'A photo of just you, shoulders up, in daylight, with a warm smile. No school or campus badges, no logos, no other people, no writing in the picture.' && /COPY\.photoAdvice/.test(comp));
 check('the WhatsApp status privacy line is on the Teach screen near the button', SHARE_CARD_COPY.privacyLine === 'Before you post, check in WhatsApp status privacy that people can reshare your status.' && /COPY\.privacyLine/.test(comp));
 check('the button says Share my profile', SHARE_CARD_COPY.share === 'Share my profile');
-check('the picture is drawn again when she taps (so it carries her photo as it is now)', /await draw\(canvasRef\.current\)/.test(comp));
+check('the picture is drawn again at the tap (so it carries the photo as it is now)', /await draw\(canvasRef\.current\)/.test(comp));
 
 const files = [lib, comp].join('\n') + Object.values(SHARE_CARD_COPY).join('\n');
 const banned = /\b(free|instant|instantly|wallet|vetted|certified|background[- ]check(ed)?)\b/i;
