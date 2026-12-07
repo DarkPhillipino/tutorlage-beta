@@ -33,6 +33,7 @@ export const PAGE_META: PageMeta[] = [
   { path: '/privacy', title: 'Privacy Policy | Tutorlage', description: 'What personal information Tutorlage collects, why, who sees it and how long it is kept.', index: true },
   { path: '/refunds', title: 'Refund Policy | Tutorlage', description: 'When Tutorlage refunds a booking, and how.', index: true },
   { path: '/delivery', title: 'Delivery Policy | Tutorlage', description: 'How Tutorlage delivers an online tutoring session, and when a booking is confirmed.', index: true },
+  { path: '/paia', title: 'PAIA Manual | Tutorlage', description: 'How to ask Tutorlage for a record, and the personal information it processes.', index: true },
   ...ROLES.map((r): PageMeta => ({ path: `/signin/${r}`, title: 'Sign in | Tutorlage', description: 'Sign in to your Tutorlage account.', index: false })),
   { path: '/forgot-password', title: 'Reset your password | Tutorlage', description: 'Ask for a link to choose a new Tutorlage password.', index: false },
   ...ROLES.map((r): PageMeta => ({ path: `/forgot-password/${r}`, title: 'Reset your password | Tutorlage', description: 'Ask for a link to choose a new Tutorlage password.', index: false })),

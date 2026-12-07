@@ -109,6 +109,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/privacy" element={<LegalPage document="privacy" />} />
           <Route path="/refunds" element={<LegalPage document="refunds" />} />
           <Route path="/delivery" element={<LegalPage document="delivery" />} />
+          <Route path="/paia" element={<LegalPage document="paia" />} />
           <Route path="/about" element={<AboutPublic />} />
           {/* The founding tutors list (CEO, 10 Nov 2026): public, kept out of search results (pageMeta.ts) and linked from nowhere on the site. */}
           <Route path="/teach" element={<FoundingTutors />} />

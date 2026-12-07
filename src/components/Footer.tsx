@@ -115,6 +115,7 @@ export const Footer: React.FC = () => {
             <Link to="/privacy" className="inline-block py-1.5 hover:text-white">Privacy Policy</Link>
             <Link to="/refunds" className="inline-block py-1.5 hover:text-white">Refund Policy</Link>
             <Link to="/delivery" className="inline-block py-1.5 hover:text-white">Delivery Policy</Link>
+            <Link to="/paia" className="inline-block py-1.5 hover:text-white">PAIA Manual</Link>
           </div>
         </div>
 

@@ -12,7 +12,7 @@ import { test, expect, databaseOrigin, signInFake } from './fixtures';
 //    sign-up alone (no password boxes, a hand-over to a parent). The camera rule and the database half are proved by
 //    scripts/dev/camera-rule-test.ts and supabase/tests/7k_*.sql, not here.
 
-const PUBLIC_PAGES = ['/', '/login', '/signin/student', '/signin/tutor', '/signin/parent', '/signup/student', '/signup/tutor', '/signup/parent', '/forgot-password', '/teach', '/about', '/terms', '/privacy', '/refunds', '/delivery'];
+const PUBLIC_PAGES = ['/', '/login', '/signin/student', '/signin/tutor', '/signin/parent', '/signup/student', '/signup/tutor', '/signup/parent', '/forgot-password', '/teach', '/about', '/terms', '/privacy', '/refunds', '/delivery', '/paia'];
 
 const ownHosts = (): string[] => {
   const db = new URL(databaseOrigin()).hostname;

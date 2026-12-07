@@ -51,7 +51,7 @@ async function check(page: Page, label: string, problems?: { pageErrors: string[
 // ------------------------------------------------------------------------------------------------------------------------------------------
 const PUBLIC = [
   '/', '/login', '/signin/tutor', '/signin/student', '/signin/parent', '/signup/tutor', '/signup/student', '/signup/parent', '/forgot-password', '/forgot-password/tutor',
-  '/reset-password', '/auth/callback', '/account-closed', '/terms', '/privacy', '/refunds', '/delivery', '/about', '/teach', '/payment/callback', '/payment/callback?wallet=1',
+  '/reset-password', '/auth/callback', '/account-closed', '/terms', '/privacy', '/refunds', '/delivery', '/paia', '/about', '/teach', '/payment/callback', '/payment/callback?wallet=1',
   '/payment/callback?free=1', '/wallet/topup-return', '/no/such/page',
 ];
 for (const path of PUBLIC) {

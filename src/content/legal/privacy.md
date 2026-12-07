@@ -228,5 +228,5 @@ You may:
 
 ## 17. Our PAIA manual, and changes to this policy
 
-- **PAIA manual.** Our manual under the Promotion of Access to Information Act explains how to request records we hold, and lists the information we process. Email support@tutorlage.com and we will send it to you.
+- **PAIA manual.** [Our manual](/paia) under the Promotion of Access to Information Act explains how to request records we hold, and lists the information we process. You can also email support@tutorlage.com and we will send it to you.
 - **Changes.** We will tell account holders about material changes to this policy by email and in the app. We will ask for fresh consent where the law requires it.

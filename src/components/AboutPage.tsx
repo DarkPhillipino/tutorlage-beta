@@ -109,6 +109,8 @@ export const AboutPage: React.FC = () => {
             <Link to="/refunds" className="text-[#15803D] hover:underline">Refund Policy</Link>
             {' · '}
             <Link to="/delivery" className="text-[#15803D] hover:underline">Delivery Policy</Link>
+            {' · '}
+            <Link to="/paia" className="text-[#15803D] hover:underline">PAIA Manual</Link>
           </p>
         )}
       </div>
