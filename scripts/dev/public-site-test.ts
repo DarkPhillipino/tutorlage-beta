@@ -70,6 +70,14 @@ check('the old-path script is a file, and the home-screen icon exists', fs.exist
 check('the deploy workflow no longer overwrites 404.html with a copy of index.html', !/cp dist\/index\.html dist\/404\.html/.test(read('.github/workflows/deploy-pages.yml')));
 check('package.json runs the postbuild step after vite build', /"build": "vite build && tsx scripts\/postbuild\.ts"/.test(read('package.json')));
 
+// ---- the slogan and the About cards (PM line 155) ----
+const SLOGAN_SCREENS = ['src/pages/Landing.tsx', 'src/pages/Login.tsx', 'src/pages/AboutPublic.tsx', 'src/pages/FoundingTutors.tsx', 'src/components/LinkShell.tsx', 'src/components/Footer.tsx'];
+check('the slogan sits beside the mark on the start page, sign-in, About, /teach, the tutor pages and the footer', SLOGAN_SCREENS.every((f) => /<BrandWords\b/.test(read(f))));
+check('the compact signed-in header keeps the name alone', !/BrandWords|SLOGAN/.test(read('src/components/Header.tsx')));
+check('the exact words, in the code, the page description and the link picture script', /SLOGAN = 'Learning without limits'/.test(read('src/lib/brandMark.ts')) && /name="description" content="Learning without limits\./.test(indexHtml) && />Learning without limits</.test(read('scripts/make-brand-images.mjs')));
+const titles = [...read('src/components/AboutPage.tsx').matchAll(/^    title: '([^']+)',/gm)].map((m) => m[1]);
+check('the About page has five cards in the ordered order', titles.join(' | ') === 'Matched to a tutor who fits | Checked before they can accept | Easy to book | One clear price | Learning pays', titles.join(' | '));
+
 // ---- routes ----
 check('"/" is the start page for a visitor and the app for a signed-in person, and every other address is the not-found page', /path="\/" element=\{<HomeRoute \/>\}/.test(mainTsx) && /path="\*" element=\{<NotFound \/>\}/.test(mainTsx) && !/path="\/\*"/.test(mainTsx));
 check('HomeRoute waits for the sign-in state before choosing (the start page never flashes at someone signed in)', /if \(loading\) return <PageLoading \/>;\s*if \(!session\) return [^;]*<Landing \/>;\s*const booking = pendingBookingCode\(session\.user\);\s*return booking \? <Navigate [^>]+ replace \/> : <GuardedApp \/>;/.test(mainTsx));

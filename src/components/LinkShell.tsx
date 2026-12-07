@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BrandMark } from './BrandMark';
+import { BrandMark, BrandWords } from './BrandMark';
 
 // The frame of a tutor's own pages: the public page /t/CODE, the sign-in and sign-up screens reached from it and the tutor's booking page.
 // Colour rule 60 / 30 / 10 (CEO, 25 Nov 2026): a navy header bar and a navy hero panel (30), cream page and white cards (60), green only on the button and small accents (10).
@@ -22,7 +22,7 @@ export function LinkShell({ homeTo, headerRight, hero, wide, children }: Props) 
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#0F172A]">
       <header className="bg-[#0F172A] text-white">
         <div className={`${column} h-14 flex items-center justify-between gap-3`}>
-          <Link to={homeTo} className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight text-white py-2"><BrandMark />Tutorlage</Link>
+          <Link to={homeTo} className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight text-white py-2"><BrandMark className="w-10 h-10" /><BrandWords sloganClassName="text-[11px] text-slate-300" /></Link>
           {headerRight}
         </div>
       </header>

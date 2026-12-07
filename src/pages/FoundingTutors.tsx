@@ -11,7 +11,7 @@ import {
   type FormErrors, type FoundingClient, type FoundingEvent, type FoundingForm, type FoundingLists, type SubjectPick, type VisitorStore,
 } from '../lib/foundingList';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
-import { BrandMark } from '../components/BrandMark';
+import { BrandMark, BrandWords } from '../components/BrandMark';
 
 // tutorlage.com/teach. While the founding list's gate is OFF (the database's switch) it is the "Get paid to tutor" page with a Sign up button (CEO, 28 Nov 2026);
 // while the gate is ON it is the list page below.
@@ -103,7 +103,7 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
       <header className="max-w-3xl mx-auto px-4 pt-5 lg:text-center">
-        <span className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight"><BrandMark />Tutorlage</span>
+        <span className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight"><BrandMark className="w-10 h-10" /><BrandWords /></span>
       </header>
       <main className="max-w-3xl mx-auto px-4 pb-16">
         <section className="pt-8 pb-6 lg:pt-16 lg:text-center" aria-labelledby="founding-heading">
@@ -288,7 +288,7 @@ export default function FoundingTutors() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
       <header className="max-w-3xl mx-auto px-4 pt-5 lg:text-center">
-        <span className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight"><BrandMark />Tutorlage</span>
+        <span className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight"><BrandMark className="w-10 h-10" /><BrandWords /></span>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pb-16">

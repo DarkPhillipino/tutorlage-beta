@@ -7,7 +7,7 @@
 // Pure text and layout helpers live here (tested); the drawing needs a canvas and is only reached from the lazy ShareCard component on the Teach screen.
 // A picked photo is read, cropped and drawn on the tutor's own phone and never uploaded, stored or sent (PM line 69).
 import { capitaliseName, gradesInWords, profileLink, type PublicPageSubject } from './publicTutorPage';
-import { BRAND_MARK_URL } from './brandMark';
+import { BRAND_MARK_URL, SLOGAN } from './brandMark';
 
 export const CARD_W = 1080;
 export const CARD_H = 1920;
@@ -135,6 +135,7 @@ export const SHARE_CARD_COPY = {
 // The words on the picture besides the name, the subjects and the address.
 export const CARD_WORDS = {
   brand: 'TUTORLAGE',
+  slogan: SLOGAN,
   meet: 'MEET',
   pill: 'SUBJECTS & GRADES',
   question: 'Looking for extra academic support?',
@@ -463,7 +464,10 @@ function drawBrand(ctx: CanvasRenderingContext2D, mark: HTMLImageElement | null)
   ctx.font = `700 ${size}px ${FONT}`;
   const letters = [...CARD_WORDS.brand].map((ch) => ({ ch, w: ctx.measureText(ch).width }));
   const wordW = letters.reduce((a, l) => a + l.w + track, -track);
-  let x = (CARD_W - wordW - (mark ? d + space : 0)) / 2;
+  const sloganSize = 32;
+  ctx.font = `600 ${sloganSize}px ${FONT}`;
+  const blockW = Math.max(wordW, ctx.measureText(CARD_WORDS.slogan).width);
+  let x = (CARD_W - blockW - (mark ? d + space : 0)) / 2;
   const middle = 80;
   if (mark) {
     ctx.save();
@@ -474,10 +478,13 @@ function drawBrand(ctx: CanvasRenderingContext2D, mark: HTMLImageElement | null)
     ctx.restore();
     x += d + space;
   }
+  const centre = x + blockW / 2;
+  x = centre - wordW / 2;
   for (const l of letters) {
-    write(ctx, l.ch, x, middle + 2, size, 700, WHITE, 'left');
+    write(ctx, l.ch, x, middle - 18, size, 700, WHITE, 'left');
     x += l.w + track;
   }
+  write(ctx, CARD_WORDS.slogan, centre, middle + 27, sloganSize, 600, CREAM);
 }
 
 export interface CardPhoto { source: CanvasImageSource }

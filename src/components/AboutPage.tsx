@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Calendar, Tag, Repeat, ShieldCheck, Wallet } from 'lucide-react';
+import { Send, Calendar, Tag, Repeat, ShieldCheck } from 'lucide-react';
 import { BUSINESS_INFO, SAFETY_EMAIL, SUPPORT_EMAIL, isBusinessInfoComplete } from '../lib/businessInfo';
 
 // Every line must be true today. The tutor-checking line is the CEO's approved wording (21 Oct 2026) and is true by construction:
@@ -13,24 +13,19 @@ const PILLARS = [
     body: "Send one request and a tutor who teaches your subject at your level accepts it.",
   },
   {
+    icon: ShieldCheck,
+    title: 'Checked before they can accept',
+    body: 'Every Tutorlage tutor is 18 or older, has given us their ID and a police clearance certificate, and is approved by our team, subject by subject, before they can take a request.',
+  },
+  {
     icon: Calendar,
-    title: 'Book now or later',
-    body: 'Ask for a session straight away or pick a day and time that suits you.',
+    title: 'Easy to book',
+    body: "Ask for a session straight away, pick a day and time that suits you, or book a time from a tutor's own page.",
   },
   {
     icon: Tag,
     title: 'One clear price',
-    body: 'Sessions start from R50 an hour. You choose a level and see the price before you send a request. If no tutor accepts in time, the price goes straight back to your credit.',
-  },
-  {
-    icon: Wallet,
-    title: 'Pay from your credit',
-    body: 'You pay from lesson credit that you top up by bank transfer. Card payments may be added later.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Checked before they can accept',
-    body: 'Every Tutorlage tutor is 18 or older, has given us their ID and a police clearance certificate, and is approved by our team, subject by subject, before they can take a request.',
+    body: 'Sessions start from R50 an hour. You choose a level and see the price before you send a request. You pay from lesson credit that you top up by bank transfer, and if no tutor accepts in time the price goes straight back to your credit. Card payments may be added later.',
   },
   {
     icon: Repeat,
@@ -73,9 +68,10 @@ export const AboutPage: React.FC = () => {
         </p>
 
         <h2 className="text-lg font-extrabold text-[#0F172A] mb-3">How it works for you</h2>
+        {/* Five cards: where there are two columns the last one takes both, so no hole is left. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
           {PILLARS.map((p) => (
-            <div key={p.title} className="bg-[#FAF7F2] rounded-2xl p-5 border border-slate-200/60">
+            <div key={p.title} className="bg-[#FAF7F2] rounded-2xl p-5 border border-slate-200/60 sm:last:col-span-2" data-pillar>
               <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#15803D] flex items-center justify-center mb-3">
                 <p.icon className="w-5 h-5" />
               </div>

@@ -57,6 +57,10 @@ async function main() {
   check('a refusal is told in plain words, anything else as a try-again line', (await setMyPublicProfile({ rpc: async () => ({ data: null, error: { message: 'Your page can be switched on once you are approved' } }) }, true)) === PUBLIC_PAGE_COPY.cantYet
     && (await setMyPublicProfile({ rpc: async () => { throw new Error('x'); } }, false)) === 'Could not change your page. Try again.');
 
+  // no "she" or "he" in anything a visitor or a tutor reads here (PM line 155)
+  const said = Object.values(PUBLIC_PAGE_COPY).map((v) => (typeof v === 'function' ? (v as (...a: unknown[]) => string)('Sam', 3) : v));
+  check('the page names the tutor or stays neutral: no she, her, he or his', !said.some((s) => /\b(she|her|hers|he|him|his)\b/i.test(s)) && PUBLIC_PAGE_COPY.hoursHeading('Sam') === 'When Sam teaches' && PUBLIC_PAGE_COPY.subjectsHeading('Sam') === 'What Sam teaches', said.filter((s) => /\b(she|her|he|his)\b/i.test(s)).join(' / '));
+
   // the words
   const c = PUBLIC_PAGE_COPY;
   check('where the tutor books on confirm the public page says so and never speaks of asking or accepting', /confirm your booking/.test(c.bookNote('A', true)) && /at least 24 hours ahead/.test(c.hoursNote('A', true)) && !/request|accept|ask/i.test(c.bookNote('A', true) + c.hoursNote('A', true)));

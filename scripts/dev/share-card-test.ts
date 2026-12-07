@@ -55,7 +55,7 @@ check(
   cap,
 );
 check('the address on the picture has no https', cardAddress('ODI') === 'tutorlage.com/t/ODI', cardAddress('ODI'));
-check("the picture's words", CARD_WORDS.question === 'Looking for extra academic support?' && CARD_WORDS.button('Amira') === 'View Amira’s profile and book' && CARD_WORDS.pill === 'SUBJECTS & GRADES' && CARD_WORDS.meet === 'MEET' && CARD_WORDS.brand === 'TUTORLAGE');
+check("the picture's words", CARD_WORDS.question === 'Looking for extra academic support?' && CARD_WORDS.button('Amira') === 'View Amira’s profile and book' && CARD_WORDS.pill === 'SUBJECTS & GRADES' && CARD_WORDS.slogan === 'Learning without limits' && CARD_WORDS.meet === 'MEET' && CARD_WORDS.brand === 'TUTORLAGE');
 
 // ---- the layout, with a stand-in for the phone's text widths (a bold system font runs about 0.6 of the size per letter) ----
 const measure: TextMeasure = (text, size, weight) => text.length * size * (weight >= 600 ? 0.6 : 0.54);

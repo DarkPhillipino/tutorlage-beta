@@ -7,7 +7,7 @@
 export const SITE_ORIGIN = 'https://tutorlage.com';
 export const SITE_NAME = 'Tutorlage';
 export const SHARE_IMAGE_PATH = '/og-image.png';
-export const SHARE_IMAGE_ALT = 'Tutorlage: online tutoring in South Africa';
+export const SHARE_IMAGE_ALT = 'Tutorlage: learning without limits. Online tutoring in South Africa';
 
 export interface PageMeta {
   path: string;
@@ -18,7 +18,7 @@ export interface PageMeta {
 }
 
 export const HOME_DESCRIPTION =
-  'Send one request with your subject and grade, and a tutor who fits accepts it. Online tutoring in South Africa for school learners and university students.';
+  'Learning without limits. Send one request with your subject and grade, and a tutor who fits accepts it. Online tutoring in South Africa for learners and students.';
 
 const ROLES = ['student', 'tutor', 'parent'] as const;
 

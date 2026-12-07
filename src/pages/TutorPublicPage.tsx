@@ -43,7 +43,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
   const canBook = page.takingRequests;
   const hasSubjects = page.subjects.length > 0;
   const hasLeft = hasSubjects || !!page.hours;
-  const missing = [canBook ? null : COPY.notTaking(page.firstName, page.booksOnConfirm), hasSubjects ? null : COPY.subjectsPending].filter(Boolean).join(' ');
+  const missing = [canBook ? null : COPY.notTaking(page.firstName, page.booksOnConfirm), hasSubjects ? null : COPY.subjectsPending(page.firstName)].filter(Boolean).join(' ');
 
   return (
     <div data-testid="tutor-public-page">
@@ -90,7 +90,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
 
           {hasLeft && <div className="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">
             {hasSubjects && <section className={LINK_CARD} data-subjects>
-              <h2 className={LINK_HEADING}><GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />{COPY.subjectsHeading}</h2>
+              <h2 className={LINK_HEADING}><GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />{COPY.subjectsHeading(page.firstName)}</h2>
               {page.subjects.length > 0 ? (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
                   {page.subjects.map((s) => (
@@ -106,7 +106,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
 
             {page.hours && (
               <section className={LINK_CARD} data-hours>
-                <h2 className={LINK_HEADING}><Clock className="w-3.5 h-3.5" aria-hidden="true" />{COPY.hoursHeading}</h2>
+                <h2 className={LINK_HEADING}><Clock className="w-3.5 h-3.5" aria-hidden="true" />{COPY.hoursHeading(page.firstName)}</h2>
                 <p className="text-sm">{page.hours}</p>
                 <p className="text-xs text-slate-600 mt-1">{COPY.hoursNote(page.firstName, page.booksOnConfirm)}</p>
               </section>

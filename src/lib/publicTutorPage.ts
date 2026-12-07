@@ -39,7 +39,7 @@ export interface PublicTutorPage {
 
 export const PUBLIC_PAGE_COPY = {
   notFound: 'This page is not available.',
-  notFoundMore: 'The link may be wrong, or the tutor has not made her page public.',
+  notFoundMore: 'The link may be wrong, or the tutor has not made their page public.',
   book: 'Book a lesson',
   // The pill inside the Book button while the tutor's code gives a discount (CEO, 28 Nov 2026).
   bookOff: (percent: number) => `${percent}% OFF`,
@@ -54,9 +54,9 @@ export const PUBLIC_PAGE_COPY = {
     onConfirm
       ? 'South African time. Choose an open time inside these hours, at least 24 hours ahead. The lesson is booked when you confirm it.'
       : `South African time. You ask for a time inside these hours, and the lesson is booked only when ${name} accepts.`,
-  hoursHeading: 'When she teaches',
-  subjectsHeading: 'What she teaches',
-  subjectsPending: 'Her subjects are being approved.',
+  hoursHeading: (name: string) => `When ${name} teaches`,
+  subjectsHeading: (name: string) => `What ${name} teaches`,
+  subjectsPending: (name: string) => `${name}'s subjects are being approved.`,
   // The line under the name on the public page when no grade range can be worked out.
   subtitle: 'Tutor on Tutorlage',
   credentialHeading: 'Credential on record',

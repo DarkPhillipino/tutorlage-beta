@@ -61,7 +61,10 @@ const shareHtml = `<!doctype html><html><body style="margin:0;width:1200px;heigh
   <div style="position:absolute;left:0;top:0;bottom:0;width:28px;background:#15803D"></div>
   <div style="position:absolute;left:96px;top:72px;display:flex;align-items:center;gap:24px">
     <img src="${await mark(216)}" style="width:108px;height:108px" alt="">
-    <div style="font-size:60px;font-weight:700;letter-spacing:-1px">Tutorlage</div>
+    <div>
+      <div style="font-size:60px;font-weight:700;letter-spacing:-1px;line-height:1.05">Tutorlage</div>
+      <div style="font-size:32px;color:#475569;font-style:italic">Learning without limits</div>
+    </div>
   </div>
   <div style="position:absolute;left:96px;top:236px;width:960px;font-size:76px;line-height:1.1;font-weight:700">Send one request. A tutor who fits accepts it.</div>
   <div style="position:absolute;left:96px;bottom:84px;font-size:36px;color:#15803D;font-weight:700;font-family:Arial,Helvetica,sans-serif;letter-spacing:.5px">Online tutoring in South Africa</div>
