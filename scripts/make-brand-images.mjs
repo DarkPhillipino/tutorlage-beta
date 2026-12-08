@@ -13,6 +13,12 @@ const out = (name) => at(`public/${name}`);
 // The mark is the white moon with the graduate and a slim navy ring (4% of the width each side), so the figure is as large as it can be.
 // This square of the 1427 x 2000 master: the moon is 1142 wide, centred at (713.5, 1007).
 const CROP = { x: 92.5, y: 386, side: 1242 };
+const MOON = { x: 713.5, y: 1007, r: 571 };
+// The drawing sits left of the middle of the moon, so it is moved to the middle and enlarged (CEO, 8 Dec 2026: "Bigger figure"). It is not redrawn or
+// recoloured, and the master is not changed. FIGURE is the smallest circle round the drawing. How much it grows is set so that it never meets the ring:
+// 14% in general (18% would touch at header sizes), and less in the two smallest tab icons, where a pixel is wider than the gap.
+const FIGURE = { x: 618.6, y: 1032.3, r: 465.7 };
+const grow = (size) => (size <= 16 ? 1.08 : size <= 32 ? 1.12 : 1.14);
 const master = `data:image/jpeg;base64,${readFileSync(at('assets/brand/tutorlage-logo-master.jpg')).toString('base64')}`;
 
 const browser = await chromium.launch();
@@ -22,13 +28,28 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, dev
 async function mark(size, { round = true, type = 'image/png', quality } = {}) {
   await page.setContent('<!doctype html><body></body>');
   return page.evaluate(
-    async ({ master, CROP, size, round, type, quality }) => {
+    async ({ master, CROP, MOON, FIGURE, k, size, round, type, quality }) => {
       const img = new Image();
       img.src = master;
       await img.decode();
       const canvas = (s) => Object.assign(document.createElement('canvas'), { width: s, height: s });
       let from = canvas(CROP.side);
-      from.getContext('2d').drawImage(img, CROP.x, CROP.y, CROP.side, CROP.side, 0, 0, CROP.side, CROP.side);
+      const f = from.getContext('2d');
+      f.drawImage(img, CROP.x, CROP.y, CROP.side, CROP.side, 0, 0, CROP.side, CROP.side);
+      // clear the moon to its own white, then put the drawing back in its middle, larger
+      const [mx, my] = [MOON.x - CROP.x, MOON.y - CROP.y];
+      f.fillStyle = 'rgb(254, 254, 254)';
+      f.beginPath();
+      f.arc(mx, my, MOON.r - 3, 0, Math.PI * 2);
+      f.fill();
+      const pad = FIGURE.r + 4;
+      f.save();
+      f.beginPath();
+      f.arc(mx, my, pad * k, 0, Math.PI * 2);
+      f.clip();
+      f.imageSmoothingQuality = 'high';
+      f.drawImage(img, FIGURE.x - pad, FIGURE.y - pad, 2 * pad, 2 * pad, mx - pad * k, my - pad * k, 2 * pad * k, 2 * pad * k);
+      f.restore();
       while (from.width / 2 > size) {
         const half = canvas(Math.round(from.width / 2));
         const h = half.getContext('2d');
@@ -47,7 +68,7 @@ async function mark(size, { round = true, type = 'image/png', quality } = {}) {
       d.drawImage(from, 0, 0, size, size);
       return done.toDataURL(type, quality);
     },
-    { master, CROP, size, round, type, quality },
+    { master, CROP, MOON, FIGURE, k: grow(size), size, round, type, quality },
   );
 }
 const bytes = (dataUri) => Buffer.from(dataUri.slice(dataUri.indexOf(',') + 1), 'base64');
