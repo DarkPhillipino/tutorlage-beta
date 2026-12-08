@@ -1,4 +1,4 @@
-// Draws the site's picture files into public/ from the logo (assets/brand/tutorlage-logo-master.jpg, CEO 7 Dec 2026): the small mark beside the name and on
+// Draws the site's picture files into public/ from the logo (assets/brand/tutorlage-logo-master.jpg, CEO 8 Dec 2026): the small mark beside the name and on
 // the share card (logo-mark.webp), the 1200x630 link picture (og-image.png: what WhatsApp, Facebook, X and Google show when a link is pasted), the iPhone
 // home-screen icon (apple-touch-icon.png) and favicon.ico. Run once, and again only if the look changes:
 //   node scripts/make-brand-images.mjs
@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const out = (name) => at(`public/${name}`);
 
-// The mark is the moon and the graduate, without the word: this square of the 1428 x 2000 master.
-const CROP = { x: 83, y: 465, side: 1260 };
+// The mark is the white moon with the graduate and a slim navy ring (4% of the width each side), so the figure is as large as it can be.
+// This square of the 1427 x 2000 master: the moon is 1142 wide, centred at (713.5, 1007).
+const CROP = { x: 92.5, y: 386, side: 1242 };
 const master = `data:image/jpeg;base64,${readFileSync(at('assets/brand/tutorlage-logo-master.jpg')).toString('base64')}`;
 
 const browser = await chromium.launch();
