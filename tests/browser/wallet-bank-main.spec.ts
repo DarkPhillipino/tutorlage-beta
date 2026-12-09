@@ -110,6 +110,8 @@ async function openPricePanel(page: Page, setup: Setup): Promise<Seen> {
   await page.goto('/');
   await page.getByRole('button', { name: /1-on-1 Tutoring/ }).click({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Find a tutor' }).click({ timeout: 20_000 });
+  // the first price screen is one card a tier (9 Dec 2026): open the tier, then pick the level
+  await page.locator('[data-tier="1"]').click({ timeout: 20_000 });
   await page.locator('[data-level="1A"]').click({ timeout: 20_000 });
   await expect(page.getByText(setup.currency && setup.currency !== 'ZAR' ? '180' : 'R180', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   return seen;

@@ -5,7 +5,7 @@ import { updateOwnLearnerRow } from './institutionSave';
 import type { WaitlistEntry } from './waitlist';
 import { mapMyTutorRow, isMissingDatabaseFunction, type MyTutor } from './keepOrSwap';
 import { documentsNeverAccepted } from './accountRules';
-import { TIERS_HIDDEN_UNTIL_REACHED, visibleLadder } from './ladderCopy';
+import { visibleLadder } from './ladderCopy';
 import type { LadderRow } from './ladderCopy';
 import { isUpcomingSession, upcomingLookbackIso } from './sessionTiming';
 import { requestStartIso } from './requestSchedule';
@@ -1878,7 +1878,7 @@ export async function fetchLearnersITaught(tutorId: string): Promise<TaughtLearn
 
 // The price levels with their prices and the minimums a tutor must have reached to be at each (the ladder is public: the
 // same table fn_recalculate_tutor_tier reads). Shown on the request page (CEO, 17 Oct 2026), all 16 except the levels of a tier
-// kept off until a tutor reaches it (visibleLadder, 20 Oct 2026). Read once and kept.
+// kept off until a real tutor reaches it (visibleLadder, 20 Oct and 9 Dec 2026). Read once and kept.
 let ladderCache: LadderRow[] | null = null;
 export async function fetchPriceLadder(): Promise<LadderRow[]> {
   if (ladderCache) return ladderCache;
@@ -1889,23 +1889,18 @@ export async function fetchPriceLadder(): Promise<LadderRow[]> {
     )
     .order('max_allowed_rate');
   if (error) throw error;
-  // How many tutors are in each tier that stays off the ladder until someone reaches it (CEO, 20 Oct 2026; see
-  // TIERS_HIDDEN_UNTIL_REACHED). A learner can read verified tutors only, which is the right count. A failed read counts as none,
-  // so the tier stays hidden.
+  // How many REAL tutors are in each tier (tutors_in_tiers: verified, not declined, and not a test, Demo, review or admin account; a number per
+  // tier and nothing about a person). Used for the tiers that stay off the ladder until somebody is in them (TIERS_HIDDEN_UNTIL_REACHED;
+  // CEO, 20 Oct and 9 Dec 2026). A call that fails (or a database that does not have the function yet) counts as none, so the tiers stay hidden.
   const tutorsInTier = new Map<number, number>();
-  await Promise.all(
-    TIERS_HIDDEN_UNTIL_REACHED.map(async (tierId) => {
-      try {
-        const { count, error: countError } = await supabase
-          .from('tutor_profiles')
-          .select('id', { count: 'exact', head: true })
-          .eq('current_tier_id', tierId);
-        if (!countError) tutorsInTier.set(tierId, count ?? 0);
-      } catch {
-        // none counted: the tier stays hidden
-      }
-    }),
-  );
+  try {
+    const { data: counts, error: countError } = await supabase.rpc('tutors_in_tiers');
+    if (!countError) {
+      for (const c of (counts ?? []) as { tier_id: number; tutors: number }[]) tutorsInTier.set(Number(c.tier_id), Number(c.tutors));
+    }
+  } catch {
+    // none counted: the tiers stay hidden
+  }
   // What can start a tutor at each level (the admin app sets it). A failed read just means no credential lines are shown.
   const credentialsByLevel = new Map<string, string[]>();
   try {

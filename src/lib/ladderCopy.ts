@@ -3,6 +3,8 @@
 // read from the database's own table (sub_tier_definitions), the same numbers fn_recalculate_tutor_tier uses to move a tutor up,
 // so the page can never promise a level the rules do not enforce. Pure functions: tested by scripts/dev/price-ladder-test.ts.
 
+import { formatRateRange } from './format';
+
 // One of the 16 levels with its price and the minimums a tutor must have reached to be at it.
 export interface LadderRow {
   id: string; // '1A' to '4D'
@@ -22,16 +24,50 @@ export interface LadderRow {
   credentials: string[];
 }
 
-// Tiers whose price list is kept off the learner's ladder until a tutor is in the tier (CEO, 20 Oct 2026: "hide the distinction
-// strategists price list for the learners, we'll show it when tutors reach that stage"). The numbers are tier_definitions.id; 4 is
-// the top tier. Empty this list to show every tier at once.
-export const TIERS_HIDDEN_UNTIL_REACHED: readonly number[] = [4];
+// Tiers whose levels are kept off the learner's price page until a real tutor is in the tier (CEO, 20 Oct 2026: "hide the distinction
+// strategists price list for the learners, we'll show it when tutors reach that stage"; 9 Dec 2026: the same for Advanced, tier 3, as
+// well as Expert, tier 4, "when someone reaches any of those levels the level reached will show up on the website"). The numbers are
+// tier_definitions.id. Empty this list to show every tier at once.
+export const TIERS_HIDDEN_UNTIL_REACHED: readonly number[] = [3, 4];
 
-// The ladder a learner sees: every level, except the levels of a hidden tier that no tutor is in yet. tutorsInTier is how many
-// tutors are in each tier (a tier missing from it counts as none, so an unreadable count keeps the tier hidden). The moment one
-// tutor reaches a hidden tier its levels appear, with no change to the code or the database.
+// The ladder a learner sees: every level, except the levels of a hidden tier that no real tutor is in yet. tutorsInTier is how many
+// real tutors are in each tier (a tier missing from it counts as none, so an unreadable count keeps the tier hidden). The moment one
+// real tutor reaches a hidden tier its levels appear, with no change to the code or the database.
 export function visibleLadder(rows: LadderRow[], tutorsInTier: ReadonlyMap<number, number>): LadderRow[] {
   return rows.filter((row) => !TIERS_HIDDEN_UNTIL_REACHED.includes(row.tierId) || (tutorsInTier.get(row.tierId) ?? 0) > 0);
+}
+
+// A tier as one card on the first price screen (CEO, 9 Dec 2026): its name, its one line, and the range of its own levels' prices. The
+// range is worked out from the level prices read from the database, never typed here, so a price change moves it.
+export interface TierGroup {
+  tierId: number;
+  name: string;
+  quote: string;
+  minPrice: number;
+  maxPrice: number;
+  currencyCode: string;
+  levels: LadderRow[];
+}
+
+// The tiers of the rows it is given, in order, one group each (the rows are already limited to the visible tiers).
+export function tierGroups(rows: LadderRow[]): TierGroup[] {
+  const groups: TierGroup[] = [];
+  for (const row of rows) {
+    let group = groups.find((g) => g.tierId === row.tierId);
+    if (!group) {
+      group = { tierId: row.tierId, name: row.tierName, quote: row.tierQuote, minPrice: row.price, maxPrice: row.price, currencyCode: row.currencyCode, levels: [] };
+      groups.push(group);
+    }
+    group.levels.push(row);
+    group.minPrice = Math.min(group.minPrice, row.price);
+    group.maxPrice = Math.max(group.maxPrice, row.price);
+  }
+  return groups.sort((a, b) => a.tierId - b.tierId);
+}
+
+// "R50 - R150 per hour" (formatRateRange's wording; the same rand symbol as the levels below it).
+export function tierRangeLine(group: TierGroup, symbol: string): string {
+  return `${formatRateRange(group.minPrice, group.maxPrice, symbol)} per hour`;
 }
 
 // The line above them. The list itself is read from the database, so the page always agrees with what the admin app sets

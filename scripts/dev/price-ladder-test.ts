@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PriceLadder } from '../../src/components/PriceLadder';
-import { CREDENTIAL_LEAD, TIERS_HIDDEN_UNTIL_REACHED, availabilityLine, chosenLevelLine, requirementLines, visibleLadder } from '../../src/lib/ladderCopy';
+import { BACK_TO_LEVELS, PriceTiers } from '../../src/components/PriceTiers';
+import { CREDENTIAL_LEAD, TIERS_HIDDEN_UNTIL_REACHED, availabilityLine, chosenLevelLine, requirementLines, tierGroups, tierRangeLine, visibleLadder } from '../../src/lib/ladderCopy';
 import type { LadderRow } from '../../src/lib/ladderCopy';
 
 let failures = 0;
@@ -18,10 +19,10 @@ const read = (p: string) => fs.readFileSync(new URL(p, root), 'utf8');
 // The sixteen rows of sub_tier_definitions as read from the database on 17 Oct 2026 (id, tier, price, hours, rating, repeat %,
 // reviews, learners measured, mark uplift %).
 const T = [
-  [1, 'Rising Tutors', 'Tutors new to Tutorlage, building their record.'],
-  [2, 'Academic Mentors', 'Tutors with a strong record on Tutorlage.'],
-  [3, 'Subject Specialists', 'Experienced tutors.'],
-  [4, 'Distinction Strategists', 'Tutors who mark or moderate exam papers.'],
+  [1, 'Associate', 'Tutors new to Tutorlage, building their record.'],
+  [2, 'Established', 'Tutors with a strong record on Tutorlage.'],
+  [3, 'Advanced', 'Experienced tutors.'],
+  [4, 'Expert', 'Tutors who mark or moderate exam papers.'],
 ] as const;
 const DATA: [string, number, number, number, number, number, number, number, number][] = [
   ['1A', 1, 50, 0, 0, 0, 0, 0, 0], ['1B', 1, 80, 10, 4.8, 0, 0, 0, 0], ['1C', 1, 110, 25, 4.85, 60, 0, 0, 0], ['1D', 1, 150, 45, 4.9, 60, 3, 0, 0],
@@ -83,7 +84,7 @@ check('when the counts are unknown no count is shown and every level can still b
   return !/tutors? can take this|No tutor at this level yet/.test(unknown) && (unknown.match(/data-level="/g) ?? []).length === 16;
 })());
 check('no note above the ladder explains the tallies (CEO, 17 Oct 2026: a buyer finds it obvious), with the counts known or not',
-  !html.includes('counts every tutor') && !/<p class="text-\[11px\] text-slate-500 leading-relaxed">/.test(html.slice(0, html.indexOf('Rising Tutors'))) &&
+  !html.includes('counts every tutor') && !/<p class="text-\[11px\] text-slate-500 leading-relaxed">/.test(html.slice(0, html.indexOf('Associate'))) &&
     !renderToStaticMarkup(React.createElement(PriceLadder, { rows: ROWS, available: null, selectedId: null, onSelect: () => undefined, currencySymbol: () => 'R' })).includes('counts every tutor') &&
     !/TALLY_NOTE/.test(read('src/lib/ladderCopy.ts').replace(/\/\/.*$/gm, '') + read('src/components/PriceLadder.tsx')));
 // Proved on the database on 17 Oct 2026 (rolled back; tutors at 1A, 2A and 3C teaching one subject: 1A=3, 1B to 2A=2, 2B to 3C=1,
@@ -108,30 +109,73 @@ const level = read('src/components/LevelSelectionPage.tsx');
 const queries = read('src/lib/queries.ts');
 const app = read('src/App.tsx');
 const terms = read('src/content/legal/terms.md');
-check('the request page shows the ladder where the "Choose a price" card was, and the button is gone', /<PriceLadder rows=\{ladder\} available=\{available\}/.test(prices) && !/Choose a price<\/button>|>\s*Choose a price\s*<\/button>/.test(prices));
+check('the request page shows the price levels (first one card a tier, then the levels of one tier) where the "Choose a price" card was, and the button is gone', /<PriceTiers rows=\{ladder\} available=\{available\}/.test(prices) && !/Choose a price<\/button>|>\s*Choose a price\s*<\/button>/.test(prices));
 check('choosing a level on the ladder sets the level, with its count of tutors (App passes onSelectLevel)', /onSelect=\{onSelectLevel\}/.test(prices) && /onSelectLevel=\{\(level\) => setSelectedLevel\(level\)\}/.test(app) && /tutors: tutors \?\? 0/.test(read('src/components/PriceLadder.tsx')));
 check('Search re-runs the search on the same page instead of opening a second page', /handleApplySearch\(\);\s*\};/.test(prices) && !/onSearch/.test(prices) && !/onSearch=/.test(app));
 check('no line tells people they cannot pick the tutor, or that the first to accept is matched, on the request pages (CEO, 17 Oct 2026)',
   !/You don't pick the tutor/.test(prices + level) && !/first to accept is matched/.test(prices + level) && !/cannot pick who accepts/.test(terms));
 check('the ladder reads the minimums from the database\'s own table, in one read', /from\('sub_tier_definitions'\)[\s\S]{0,400}min_hours, min_rating, min_repeat_rate_pct, min_written_reviews, min_distinct_students_uplift, required_grade_uplift_pct/.test(queries) && /ladderCache/.test(queries));
-check("the top tier (4) is kept off the learner's ladder until a tutor is in it (CEO, 20 Oct 2026), and nothing else is", TIERS_HIDDEN_UNTIL_REACHED.length === 1 && TIERS_HIDDEN_UNTIL_REACHED[0] === 4);
-check('no tutor in tier 4 (or no count, or a count that failed): 12 levels, tiers 1 to 3, none of 4A to 4D', [new Map<number, number>(), new Map([[4, 0]]), new Map([[1, 9], [2, 4], [3, 1]])].every((counts) => {
+check("Advanced (tier 3) and Expert (tier 4) are kept off the learner's price page until a real tutor is in them (CEO, 9 Dec 2026), and nothing else is", TIERS_HIDDEN_UNTIL_REACHED.length === 2 && TIERS_HIDDEN_UNTIL_REACHED[0] === 3 && TIERS_HIDDEN_UNTIL_REACHED[1] === 4);
+check('nobody in tiers 3 and 4 (or no count, or a count that failed): 8 levels, tiers 1 and 2 only', [new Map<number, number>(), new Map([[3, 0], [4, 0]]), new Map([[1, 9], [2, 4]])].every((counts) => {
   const shown = visibleLadder(ROWS, counts);
-  return shown.length === 12 && shown.every((r) => r.tierId <= 3) && !shown.some((r) => /^4/.test(r.id));
+  return shown.length === 8 && shown.every((r) => r.tierId <= 2) && !shown.some((r) => /^[34]/.test(r.id));
 }));
-check('one tutor in tier 4: all 16 levels are back, with no change to the code or the database', visibleLadder(ROWS, new Map([[4, 1]])).length === 16 && visibleLadder(ROWS, new Map([[4, 7]])).length === 16);
-check('the page with tier 4 left out shows 12 levels, three tiers, and no Distinction Strategists text; with a tutor there it shows all four', (() => {
-  const draw = (rows: LadderRow[]) => renderToStaticMarkup(React.createElement(PriceLadder, { rows, available: null, selectedId: null, onSelect: () => undefined, currencySymbol: () => 'R' }));
-  const hidden = draw(visibleLadder(ROWS, new Map()));
-  const back = draw(visibleLadder(ROWS, new Map([[4, 1]])));
-  return (hidden.match(/data-level="/g) ?? []).length === 12 && !hidden.includes('Distinction Strategists') && !/data-level="4[A-D]"/.test(hidden) && hidden.includes('Subject Specialists') &&
-    (back.match(/data-level="/g) ?? []).length === 16 && back.includes('Distinction Strategists');
+check('one real tutor in tier 3 brings back Advanced alone (12 levels, no Expert); one in tier 4 brings back Expert alone (12 levels, no Advanced); both: all 16', (() => {
+  const three = visibleLadder(ROWS, new Map([[3, 1]]));
+  const four = visibleLadder(ROWS, new Map([[4, 7]]));
+  return three.length === 12 && three.some((r) => r.tierId === 3) && !three.some((r) => r.tierId === 4) &&
+    four.length === 12 && four.some((r) => r.tierId === 4) && !four.some((r) => r.tierId === 3) &&
+    visibleLadder(ROWS, new Map([[3, 1], [4, 1]])).length === 16;
 })());
-check('fetchPriceLadder counts the tutors in the hidden tier (verified tutors only, as the learner can read) and filters with visibleLadder; a failed count keeps the tier hidden; no tier name or database column is added for it',
-  /from\('tutor_profiles'\)\s*\.select\('id', \{ count: 'exact', head: true \}\)\s*\.eq\('current_tier_id', tierId\)/.test(queries) &&
-    /const rows = visibleLadder\(allRows, tutorsInTier\)/.test(queries) && /if \(!countError\) tutorsInTier\.set\(tierId, count \?\? 0\)/.test(queries) &&
-    !/Strategists/.test(queries + prices + read('src/components/PriceLadder.tsx') + read('src/lib/ladderCopy.ts').replace(/\/\/.*$/gm, '')) &&
-    !fs.existsSync(new URL('supabase/migrations/20261020090000_tier_shown_to_learners.sql', root)));
+check('the first screen with nobody in tiers 3 and 4 has two cards, Associate and Established, and no Advanced or Expert text; with a tutor in each it has four', (() => {
+  const draw = (rows: LadderRow[]) => renderToStaticMarkup(React.createElement(PriceTiers, { rows, available: null, onSelect: () => undefined, currencySymbol: () => 'R', openTierId: null, onOpenTier: () => undefined }));
+  const two = draw(visibleLadder(ROWS, new Map()));
+  const four = draw(visibleLadder(ROWS, new Map([[3, 1], [4, 1]])));
+  return (two.match(/data-tier="/g) ?? []).length === 2 && two.includes('Associate') && two.includes('Established') && !two.includes('Advanced') && !two.includes('Expert') && !/data-level=/.test(two) &&
+    (four.match(/data-tier="/g) ?? []).length === 4 && four.includes('Advanced') && four.includes('Expert');
+})());
+check('each card shows its price range from the level prices: Associate R50 - R150, Established R180 - R350, Advanced R400 - R600, Expert R650 - R1200 (per hour)', (() => {
+  const groups = tierGroups(ROWS);
+  const lines = groups.map((g) => tierRangeLine(g, 'R'));
+  return JSON.stringify(lines) === JSON.stringify(['R50 - R150 per hour', 'R180 - R350 per hour', 'R400 - R600 per hour', 'R650 - R1200 per hour']);
+})());
+check('the range follows the rows, not the code: raise 1D to R160 and the Associate card reads R50 - R160', (() => {
+  const moved = ROWS.map((r) => (r.id === '1D' ? { ...r, price: 160 } : r));
+  return tierRangeLine(tierGroups(moved)[0], 'R') === 'R50 - R160 per hour';
+})());
+check('the first screen shows names, ranges and the one-line description, with no level cards and no tutor counts', (() => {
+  const html1 = renderToStaticMarkup(React.createElement(PriceTiers, { rows: visibleLadder(ROWS, new Map()), available: new Map([['1A', 3]]), onSelect: () => undefined, currencySymbol: () => 'R', openTierId: null, onOpenTier: () => undefined }));
+  return html1.includes('R50 - R150 per hour') && html1.includes('R180 - R350 per hour') && html1.includes(T[0][2]) && !/data-level=|Level 1A|tutors? can take this|No tutor at this level/.test(html1) && !/R\d+\.\d\d/.test(html1);
+})());
+check('the second screen for Associate lists 1A to 1D only, with how each is reached, the counts, and a way back; no other tier is on it', (() => {
+  const html2 = renderToStaticMarkup(React.createElement(PriceTiers, { rows: visibleLadder(ROWS, new Map()), available: new Map([['1A', 3]]), onSelect: () => undefined, currencySymbol: () => 'R', openTierId: 1, onOpenTier: () => undefined }));
+  return (html2.match(/data-level="/g) ?? []).length === 4 && ['1A', '1B', '1C', '1D'].every((id) => html2.includes(`data-level="${id}"`)) && !/data-level="[234]/.test(html2) &&
+    html2.includes(BACK_TO_LEVELS) && html2.includes('To be at this level a tutor has:') && html2.includes('3 tutors can take this') && html2.includes('Level 1D') && !html2.includes('Established');
+})());
+check('the second screen for Established shows its credential route lines (2A, 2C, 2D)', (() => {
+  const html2 = renderToStaticMarkup(React.createElement(PriceTiers, { rows: visibleLadder(ROWS, new Map()), available: null, onSelect: () => undefined, currencySymbol: () => 'R', openTierId: 2, onOpenTier: () => undefined }));
+  return (html2.match(/data-level="/g) ?? []).length === 4 && ['2A', '2C', '2D'].every((id) => html2.includes(`data-credentials="${id}"`)) && html2.includes('Student teacher with a completed supervised practicum');
+})());
+check('an open tier that is not visible (nobody real in it) falls back to the first screen', (() => {
+  const html3 = renderToStaticMarkup(React.createElement(PriceTiers, { rows: visibleLadder(ROWS, new Map()), available: null, onSelect: () => undefined, currencySymbol: () => 'R', openTierId: 4, onOpenTier: () => undefined }));
+  return (html3.match(/data-tier="/g) ?? []).length === 2 && !/data-level=/.test(html3);
+})());
+check('the tiers and the card in PricesPage: the page uses PriceTiers (two screens), keeps the open tier in its own state, and choosing a level is still onSelectLevel', /<PriceTiers rows=\{ladder\} available=\{available\} onSelect=\{onSelectLevel\}/.test(prices) && /useState<number \| null>\(null\)/.test(prices) && /openTierId=\{openTierId\} onOpenTier=\{setOpenTierId\}/.test(prices));
+check('fetchPriceLadder asks the database for the number of REAL tutors in each tier (tutors_in_tiers) and filters with visibleLadder; a failed call keeps the tiers hidden; no tier name is written in the code',
+  /supabase\.rpc\('tutors_in_tiers'\)/.test(queries) && /if \(!countError\)/.test(queries) &&
+    /const rows = visibleLadder\(allRows, tutorsInTier\)/.test(queries) &&
+    !/Strategists|Subject Specialists|Academic Mentors|Rising Tutors/.test(queries + prices + read('src/components/PriceLadder.tsx') + read('src/components/PriceTiers.tsx') + read('src/lib/ladderCopy.ts').replace(/\/\/.*$/gm, '')) &&
+    !/from\('tutor_profiles'\)\s*\.select\('id', \{ count: 'exact', head: true \}\)\s*\.eq\('current_tier_id'/.test(queries));
+check('the database function counts only real tutors: verified, not declined, not a review/Demo, online-payment staff, admin or excluded account, and nothing about a person comes back; a learner may call it', (() => {
+  const sql = read('supabase/migrations/20261221110000_tutors_in_tiers_for_reveal.sql');
+  return /t\.is_verified/.test(sql) && /t\.declined_at is null/.test(sql) && ['review_accounts', 'wallet_online_staff', 'admin_profiles', 'paying_customer_exclusions', 'tier_reveal_exclusions'].every((t) => new RegExp(`from public\\.${t}`).test(sql)) &&
+    /returns table \(tier_id integer, tutors integer\)/.test(sql) && /grant execute on function public\.tutors_in_tiers\(\) to anon, authenticated/.test(sql) && /revoke all on table public\.tier_reveal_exclusions from public, anon, authenticated, service_role/.test(sql);
+})());
+check('the names migration changes only the four names (Associate, Established, Advanced, Expert), nothing else', (() => {
+  const sql = read('supabase/migrations/20261221100000_tier_names_associate_to_expert.sql').replace(/--.*$/gm, '');
+  return (sql.match(/update public\.tier_definitions set public_name = '[A-Za-z]+'\s+where id = \d;/g) ?? []).length === 4 && !/positioning_quote|rate|commission/.test(sql) &&
+    ['Associate', 'Established', 'Advanced', 'Expert'].every((n, i) => new RegExp(`public_name = '${n}'\\s+where id = ${i + 1}`).test(sql));
+})());
 check('the credential lines are read from credential_definitions (the admin app sets them), not written in the page', /from\('credential_definitions'\)[\s\S]{0,200}entry_sub_tier_id/.test(queries) && /credentials: credentialsByLevel\.get/.test(queries) && !/CREDENTIAL_ROUTES/.test(read('src/lib/ladderCopy.ts') + read('src/components/PriceLadder.tsx')));
 check('an ordinary request has no heading and no line above the ladder; only booking someone again has a heading and a line, saying who the request goes to (CEO, 17 and 19 Oct 2026)',
   !/Choose a price level/.test(prices) && !/You pay exactly the price shown/.test(prices) && !/MENU_HEADLINE/.test(prices) &&

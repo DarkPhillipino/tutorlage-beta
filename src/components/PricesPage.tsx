@@ -14,7 +14,7 @@ import {
   describeSchedule,
   requestStartIso,
 } from '../lib/requestSchedule';
-import { PriceLadder } from './PriceLadder';
+import { PriceTiers } from './PriceTiers';
 import type { LadderRow } from '../lib/ladderCopy';
 import { initializePayment } from '../lib/payments';
 import { FREE_FOR_NOW_DETAIL, FREE_FOR_NOW_NOTICE } from '../lib/freeSessions';
@@ -226,10 +226,13 @@ export const PricesPage: React.FC<PricesPageProps> = ({
     [counts],
   );
 
-  // The whole ladder (all 16 levels with their minimums), read once. If the counts cannot be read the ladder still shows and
+  // The whole ladder (the visible levels with their minimums, up to 16), read once. If the counts cannot be read the ladder still shows and
   // every level can still be chosen.
   const [ladder, setLadder] = useState<LadderRow[]>([]);
   const [ladderError, setLadderError] = useState(false);
+  // The tier whose levels are open on the second price screen (null: the first screen, one card per tier). Kept here so the search and the
+  // open tier survive choosing a level and clearing it again (CEO, 9 Dec 2026).
+  const [openTierId, setOpenTierId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -828,7 +831,7 @@ export const PricesPage: React.FC<PricesPageProps> = ({
                     <span className="text-sm font-semibold">Loading price levels…</span>
                   </div>
                 ) : (
-                  <PriceLadder rows={ladder} available={available} selectedId={null} onSelect={onSelectLevel} currencySymbol={getCurrencySymbol} />
+                  <PriceTiers rows={ladder} available={available} onSelect={onSelectLevel} currencySymbol={getCurrencySymbol} openTierId={openTierId} onOpenTier={setOpenTierId} />
                 )}
               </div>
             ) : (
