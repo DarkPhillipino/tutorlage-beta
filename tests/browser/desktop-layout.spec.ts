@@ -206,7 +206,8 @@ test.describe('the faults on the PM list', () => {
     const root = page.locator('[data-teaching-page]');
     await expect(root).toBeVisible({ timeout: 15_000 });
     const width = (await root.boundingBox())!.width;
-    expect(width, 'a wide page, not a 448 px strip').toBeGreaterThanOrEqual(1000);
+    // 1280 less the tutor's 245px sidebar and the page padding (9 Dec 2026): still a wide page, not a 448 px strip.
+    expect(width, 'a wide page, not a 448 px strip').toBeGreaterThanOrEqual(950);
     const columns = () => page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
     await expect.poll(async () => (await columns()).length, { timeout: 10_000 }).toBeGreaterThan(1);
     expect(new Set(await columns()).size, 'the cards sit in two columns').toBe(2);

@@ -14,13 +14,15 @@ interface TutorNextSessionsProps {
   // Changes when the tutor accepts a request, so the new session shows at once.
   refreshKey: number;
   onOpenSessions: () => void;
+  // When given, a tutor with no sessions sees this line instead of nothing (the dashboard's "Up next" panel).
+  emptyMessage?: string;
 }
 
 // The tutor's upcoming sessions on the Teach screen itself, each with "Start video call" (CEO, 17 Oct 2026: after accepting a
 // request a tutor could not tell where the session was or how to start the call: it was a button called "Mark session complete"
 // in the Teaching tab of the account menu). A session that has started and is not over counts as upcoming. Shows nothing at all
 // when there are none, so a tutor with no sessions sees no empty box.
-export const TutorNextSessions: React.FC<TutorNextSessionsProps> = ({ tutorId, refreshKey, onOpenSessions }) => {
+export const TutorNextSessions: React.FC<TutorNextSessionsProps> = ({ tutorId, refreshKey, onOpenSessions, emptyMessage }) => {
   const [sessions, setSessions] = useState<TutorSession[]>([]);
   const inPerson = useInPersonLessons(sessions.slice(0, 3).map((s) => s.id));
 
@@ -43,7 +45,9 @@ export const TutorNextSessions: React.FC<TutorNextSessionsProps> = ({ tutorId, r
     };
   }, [tutorId, refreshKey]);
 
-  if (sessions.length === 0) return null;
+  if (sessions.length === 0) {
+    return emptyMessage ? <p className="text-[15px] leading-relaxed text-[#475569]" data-section="tutor-next-sessions-empty">{emptyMessage}</p> : null;
+  }
 
   return (
     <div className="bg-[#FAF7F2] rounded-2xl p-4 border border-slate-200 space-y-3" data-section="tutor-next-sessions">

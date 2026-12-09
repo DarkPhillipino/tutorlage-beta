@@ -10,7 +10,8 @@ import { BrandMark, BrandWords } from './BrandMark';
 // educator certification, careers, press) and a campus list implying a
 // presence Tutorlage doesn't have — all removed (backlog item 3; copy from
 // Drake/marketing-gtm/site-copy-v1.md).
-export const Footer: React.FC = () => {
+// `flush`: no gap above it, for the tutor's frame where the navy sidebar runs down to the footer.
+export const Footer: React.FC<{ flush?: boolean }> = ({ flush = false }) => {
   const showBusinessInfo = isBusinessInfoComplete();
   const { profile, signOut } = useAuth();
   const [askingAboutTutorAccount, setAskingAboutTutorAccount] = useState(false);
@@ -30,7 +31,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-[#0A192F] text-slate-300 border-t border-slate-800 pt-12 pb-8 mt-12">
+    <footer className={`bg-[#0A192F] text-slate-300 border-t border-slate-800 pt-12 pb-8 ${flush ? '' : 'mt-12'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         <div className="flex flex-col md:flex-row md:items-start justify-between pb-8 border-b border-slate-800 gap-8">

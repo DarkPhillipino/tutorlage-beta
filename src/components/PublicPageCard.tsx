@@ -58,7 +58,7 @@ export const PublicPageCard: React.FC<{ client?: PublicPageClient }> = ({ client
   };
 
   return (
-    <div className="bg-[#FAF7F2] rounded-2xl p-4 border border-slate-200 space-y-2" data-testid="public-page-card">
+    <div id="tutor-public-page" className="scroll-mt-24 bg-[#FAF7F2] rounded-2xl p-4 border border-slate-200 space-y-2" data-testid="public-page-card">
       <div className="flex items-center space-x-1.5">
         <Link2 className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
         <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{COPY.cardTitle}</span>

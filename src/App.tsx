@@ -9,6 +9,8 @@ import { PricesPage } from './components/PricesPage';
 import { LevelSelectionPage } from './components/LevelSelectionPage';
 import { TeachGoScreen } from './components/TeachGoScreen';
 import { TeachingPage } from './components/TeachingPage';
+import { TutorShell, type TutorSection } from './components/TutorShell';
+import { useWalletVisible } from './lib/walletHooks';
 import { TEACHING_PATH, opensOnTeach } from './lib/teachingPage';
 import { FoundingTeachGate } from './components/FoundingGate';
 import { AboutPage } from './components/AboutPage';
@@ -248,13 +250,19 @@ export default function App() {
   const leaveTeachingPage = () => {
     if (window.location.pathname.endsWith(TEACHING_PATH)) navigate('/');
   };
-  const openTeachingPage = () => {
+  // `section` (from the tutor dashboard's buttons) opens the page at a part of it: /teaching#availability or /teaching#public-page. The type check matters because this function is also given to click handlers.
+  const openTeachingPage = (section?: unknown) => {
     setIsManageAccountOpen(false);
     setBookAgain(null);
     setActiveNav('teach');
     setView('teach');
-    navigate(TEACHING_PATH);
+    navigate(TEACHING_PATH + (section === 'availability' || section === 'public-page' ? `#${section}` : ''));
     window.scrollTo({ top: 0 });
+  };
+  // The sidebar's "Bounty Board": the bounty dashboard sits on the tutor dashboard, so go there and scroll to it.
+  const openBountyBoard = () => {
+    handleSetActiveNav('teach');
+    window.setTimeout(() => document.getElementById('tutor-bounties')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
   };
   // A tutor opens on Teach after signing in and when the app is opened at its start address (CEO, 30 Nov 2026); a link to a particular place still goes
   // there. Families are as before. Once, as soon as the account's role is known.
@@ -489,6 +497,27 @@ export default function App() {
 
   // The Learn dashboard (booking hero + Ways to learn): cool-grey page, wide layout. Every other screen keeps the usual look.
   const onDashboard = view === 'home' && activeNav === 'learn' && !(onTeachingPage && role === 'tutor');
+  // THE TUTOR'S FRAME (9 Dec 2026): a tutor's own screens (dashboard, Teaching page, Sessions & history, Wallet) sit beside the navy sidebar.
+  const inTutorShell = role === 'tutor' && !!user && (onTeachingPage || view === 'teach' || view === 'sessions' || view === 'wallet');
+  const tutorSection: TutorSection = onTeachingPage ? 'teaching' : view === 'sessions' ? 'sessions' : view === 'wallet' ? 'wallet' : 'dashboard';
+  const { visible: walletVisible } = useWalletVisible(user?.id, role !== 'tutor');
+  const tutorFirstName = (profile?.fullName ?? '').trim().split(/\s+/)[0] || undefined;
+  const frame = (children: React.ReactNode) => inTutorShell ? (
+    <TutorShell
+      active={tutorSection}
+      name={tutorFirstName}
+      showVideo={FEATURES.videoRooms}
+      showEarnings={walletVisible}
+      onDashboard={() => handleSetActiveNav('teach')}
+      onTeaching={() => openTeachingPage()}
+      onSessions={openSessionsPage}
+      onBounties={openBountyBoard}
+      onEarnings={openWalletPage}
+      onSettings={() => openManageAccount('profile')}
+    >
+      {children}
+    </TutorShell>
+  ) : <>{children}</>;
 
   return (
     <div className={`app-shell min-h-screen flex flex-col ${onDashboard ? 'bg-[#F4F7FA]' : 'bg-[#FAF7F2]'} font-sans text-[#0F172A] selection:bg-[#15803D]/20 selection:text-[#15803D]`}>
@@ -501,20 +530,22 @@ export default function App() {
         onOpenNotification={handleOpenNotification}
         onOpenWallet={openWalletPage}
         dashboard={onDashboard}
+        tutorFrame={inTutorShell}
       />
 
-      {/* 2. Secondary Sub-Header Banner */}
-      <SubHeaderBanner
+      {/* 2. Secondary Sub-Header Banner (a tutor's frame has the welcome banner and the sidebar instead) */}
+      {!inTutorShell && <SubHeaderBanner
         upcomingSessionsCount={userAccount.upcomingSessions}
         onOpenAccount={() => openManageAccount('profile')}
         onOpenSessions={openSessionsPage}
         firstName={(profile?.fullName ?? '').trim().split(/\s+/)[0] || undefined}
         accountType={role === 'parent' ? 'Parent' : role === 'tutor' ? 'Tutor' : role === 'student' ? 'Student' : undefined}
         dashboard={onDashboard}
-      />
+      />}
 
+      {frame(<>
       {/* Main Container */}
-      <main className={`main-tight flex-1 ${onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
+      <main className={`main-tight flex-1 ${inTutorShell ? 'max-w-none px-4 sm:px-6 lg:px-6 py-5 lg:py-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
 
         {onTeachingPage && role === 'tutor' ? (
           // Behind the same founding gate as the Teach screen (inside the page).
@@ -543,6 +574,8 @@ export default function App() {
               tutorId={user!.id}
               onViewTeachingProfile={openTeachingPage}
               onOpenSessions={openSessionsPage}
+              onOpenEarnings={walletVisible ? openWalletPage : undefined}
+              firstName={tutorFirstName}
             />
           </FoundingTeachGate>
         ) : view === 'tiers' ? (
@@ -656,13 +689,14 @@ export default function App() {
       {/* Suggestions box (CEO, 5 Nov 2026): on both sides since 9 Nov 2026 (the learn page and the Teach page), for a signed-in person only, just above the footer.
           Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. */}
       {(view === 'home' || view === 'teach') && user && (
-        <div className={`w-full ${onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12' : 'max-w-7xl lg:px-8'} mx-auto px-4 sm:px-6 pb-10`}>
+        <div className={`w-full ${inTutorShell ? 'px-4 sm:px-6 lg:px-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 mx-auto px-4 sm:px-6' : 'max-w-7xl lg:px-8 mx-auto px-4 sm:px-6'} pb-10`}>
           <PlatformSuggestionBox userId={user.id} client={suggestionDb} />
         </div>
       )}
+      </>)}
 
       {/* Footer */}
-      <Footer />
+      <Footer flush={inTutorShell} />
 
       {/* Modals & Overlays */}
       <InstitutionModal

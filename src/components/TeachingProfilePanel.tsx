@@ -314,7 +314,9 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
       {!PAYMENTS_NOT_OPEN && <PayoutAccountPanel tutorId={tutor.id} />}
 
       {/* Set working hours */}
-      <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} termsNote={false} />
+      <div id="tutor-availability" className="scroll-mt-24">
+        <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} termsNote={false} />
+      </div>
 
       {/* Calendar: availability (open vs booked) + upcoming sessions */}
       <TutorCalendar availability={availability} sessions={sessions} />

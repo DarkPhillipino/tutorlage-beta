@@ -18,9 +18,11 @@ interface HeaderProps {
   onOpenWallet?: () => void;
   // The Learn dashboard (redesign 9 Dec 2026): a taller bar on a wide page. Other screens keep the usual bar.
   dashboard?: boolean;
+  // The tutor's screens (9 Dec 2026): a full-width white bar 70px high, to sit above the navy sidebar.
+  tutorFrame?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, setActiveNav, onOpenNotification, onOpenWallet, dashboard = false }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, setActiveNav, onOpenNotification, onOpenWallet, dashboard = false, tutorFrame = false }) => {
   const { t, i18n } = useTranslation();
   const [showAboutDropdown, setShowAboutDropdown] = useState(false);
   const [showLangDropdown, setShowLangDropdown] = useState(false);
@@ -45,8 +47,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
-      <div className={`${dashboard ? 'max-w-[1680px] lg:px-10 xl:px-12' : 'max-w-7xl lg:px-8'} mx-auto px-4 sm:px-6`}>
-        <div className={`flex items-center justify-between h-16 ${dashboard ? 'lg:h-[84px] dash-nav' : ''}`}>
+      <div className={`${tutorFrame ? 'lg:px-6' : dashboard ? 'max-w-[1680px] lg:px-10 xl:px-12' : 'max-w-7xl lg:px-8'} mx-auto px-4 sm:px-6`}>
+        <div className={`flex items-center justify-between h-16 ${tutorFrame ? 'lg:h-[69px]' : dashboard ? 'lg:h-[84px] dash-nav' : ''}`}>
 
           {/* Left Side: Brand Logo & Navigation Links. (Phone fix, 18 Nov 2026, 375 px audit: the 32 px gap after the logo belongs to the desktop
               nav only, and the name is a size smaller on a phone, so the wallet chip, bell and account button fit beside it.) */}
@@ -67,9 +69,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
                 <button
                   key={link.id}
                   onClick={() => setActiveNav(link.id)}
-                  className={`${dashboard ? 'px-3 py-2 text-sm lg:px-4 lg:py-2.5 lg:text-base' : 'px-3 py-2 text-sm'} rounded-full font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147B32] ${
+                  className={`${dashboard || tutorFrame ? 'px-3 py-2 text-sm lg:px-4 lg:py-2.5 lg:text-base' : 'px-3 py-2 text-sm'} rounded-full font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147B32] ${
                     activeNav === link.id
-                      ? `${dashboard ? 'bg-[#0B172B]' : 'bg-[#0F172A]'} text-white`
+                      ? `${dashboard || tutorFrame ? 'bg-[#0B172B]' : 'bg-[#0F172A]'} text-white`
                       : 'text-[#0B172B] hover:bg-slate-100'
                   }`}
                 >
@@ -82,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
                 <button
                   onClick={() => setShowAboutDropdown(!showAboutDropdown)}
                   onBlur={() => setTimeout(() => setShowAboutDropdown(false), 200)}
-                  className={`${dashboard ? 'px-3 py-2 text-sm lg:px-4 lg:py-2.5 lg:text-base' : 'px-3 py-2 text-sm'} rounded-full font-semibold text-[#0B172B] hover:bg-slate-100 flex items-center space-x-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147B32]`}
+                  className={`${dashboard || tutorFrame ? 'px-3 py-2 text-sm lg:px-4 lg:py-2.5 lg:text-base' : 'px-3 py-2 text-sm'} rounded-full font-semibold text-[#0B172B] hover:bg-slate-100 flex items-center space-x-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#147B32]`}
                 >
                   <span>{t('nav.about')}</span>
                   <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showAboutDropdown ? 'rotate-180' : ''}`} />
@@ -162,9 +164,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenManageAccount, activeNav, 
             <button
               onClick={onOpenManageAccount}
               aria-label={t('manageAccount')}
-              className={`${dashboard ? 'bg-[#0B172B] lg:px-5 lg:py-3 lg:text-base' : 'bg-[#0F172A]'} px-2.5 sm:px-4 py-2 rounded-full text-sm font-bold text-white hover:bg-slate-800 transition-all flex items-center space-x-2 shadow-xs cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] focus-visible:ring-offset-2`}
+              className={`${dashboard || tutorFrame ? 'bg-[#0B172B] lg:px-5 lg:py-3 lg:text-base' : 'bg-[#0F172A]'} px-2.5 sm:px-4 py-2 rounded-full text-sm font-bold text-white hover:bg-slate-800 transition-all flex items-center space-x-2 shadow-xs cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] focus-visible:ring-offset-2`}
             >
-              <User className={`w-4 h-4 ${dashboard ? 'text-white' : 'text-emerald-400'}`} />
+              <User className={`w-4 h-4 ${dashboard && !tutorFrame ? 'text-white' : 'text-emerald-400'}`} />
               <span className="hidden sm:inline">{t('manageAccount')}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-300" />
             </button>
