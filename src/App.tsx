@@ -487,8 +487,11 @@ export default function App() {
     window.location.assign(siteUrl('/account-closed'));
   };
 
+  // The Learn dashboard (booking hero + Ways to learn): cool-grey page, wide layout. Every other screen keeps the usual look.
+  const onDashboard = view === 'home' && activeNav === 'learn' && !(onTeachingPage && role === 'tutor');
+
   return (
-    <div className="app-shell min-h-screen flex flex-col bg-[#FAF7F2] font-sans text-[#0F172A] selection:bg-[#15803D]/20 selection:text-[#15803D]">
+    <div className={`app-shell min-h-screen flex flex-col ${onDashboard ? 'bg-[#F4F7FA]' : 'bg-[#FAF7F2]'} font-sans text-[#0F172A] selection:bg-[#15803D]/20 selection:text-[#15803D]`}>
       
       {/* 1. Header Navigation Bar */}
       <Header
@@ -497,6 +500,7 @@ export default function App() {
         onOpenManageAccount={() => openManageAccount('profile')}
         onOpenNotification={handleOpenNotification}
         onOpenWallet={openWalletPage}
+        dashboard={onDashboard}
       />
 
       {/* 2. Secondary Sub-Header Banner */}
@@ -504,10 +508,13 @@ export default function App() {
         upcomingSessionsCount={userAccount.upcomingSessions}
         onOpenAccount={() => openManageAccount('profile')}
         onOpenSessions={openSessionsPage}
+        firstName={(profile?.fullName ?? '').trim().split(/\s+/)[0] || undefined}
+        accountType={role === 'parent' ? 'Parent' : role === 'tutor' ? 'Tutor' : role === 'student' ? 'Student' : undefined}
+        dashboard={onDashboard}
       />
 
       {/* Main Container */}
-      <main className="main-tight flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <main className={`main-tight flex-1 ${onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
 
         {onTeachingPage && role === 'tutor' ? (
           // Behind the same founding gate as the Teach screen (inside the page).
@@ -617,10 +624,10 @@ export default function App() {
             )}
 
             {/* 3 & 4. Main Section Grid: Left Column (Booking Form) + Right Column (Suggestions Grid) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[45fr_55fr] gap-6 lg:gap-7 items-stretch">
 
               {/* Left Column (5 cols on lg screen). P5-a (21 Nov 2026): from lg up the left side stays in view while the right side scrolls, but only on a window tall enough to show all of it (src/index.css, sticky-when-tall). PM line 151, fault 2: it never has a scroll box of its own; on a short window it simply scrolls with the page. Below lg the sides stack as before. */}
-              <div className="lg:col-span-5 w-full lg:w-auto sticky-when-tall">
+              <div data-dash-left className="w-full min-w-0">
                 <BookingForm
                   formState={formState}
                   setFormState={setFormState}
@@ -634,7 +641,7 @@ export default function App() {
               </div>
 
               {/* Right Column (7 cols on lg screen) */}
-              <div className="lg:col-span-7 w-full">
+              <div className="w-full min-w-0">
                 <SuggestionsGrid
                   onSelectSuggestion={(item) => setSelectedSuggestion(item)}
                 />
@@ -649,7 +656,7 @@ export default function App() {
       {/* Suggestions box (CEO, 5 Nov 2026): on both sides since 9 Nov 2026 (the learn page and the Teach page), for a signed-in person only, just above the footer.
           Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. */}
       {(view === 'home' || view === 'teach') && user && (
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+        <div className={`w-full ${onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12' : 'max-w-7xl lg:px-8'} mx-auto px-4 sm:px-6 pb-10`}>
           <PlatformSuggestionBox userId={user.id} client={suggestionDb} />
         </div>
       )}

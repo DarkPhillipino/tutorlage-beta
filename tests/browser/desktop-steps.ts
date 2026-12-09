@@ -22,7 +22,7 @@ const seePrices = async (page: Page) => { await home(page); await page.getByRole
 const requestScreen = (typed?: string, chooseLevel = true) => async (page: Page) => {
   await home(page);
   await page.getByRole('button', { name: /1-on-1 Tutoring/ }).click({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Find a tutor' }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Find a tutor', exact: true }).click({ timeout: 20_000 });
   if (chooseLevel) {
     // the first price screen is one card a tier (9 Dec 2026): open the tier, then pick the level
     await page.locator('[data-tier="1"]').click({ timeout: 20_000 });

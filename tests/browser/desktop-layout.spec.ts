@@ -126,7 +126,7 @@ test.describe('the faults on the PM list', () => {
     await expect(page.getByText('School results (optional)')).toHaveCount(0);
   });
 
-  test('home page: the Ways to learn cards fill every row (five cards: three, then two wide ones)', async ({ page }) => {
+  test('home page: the Ways to learn cards fill every row (five cards: two, two, then one across both)', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await walkWorld(page, 'student');
     await page.goto('/');
@@ -136,7 +136,7 @@ test.describe('the faults on the PM list', () => {
     const rows = new Map<number, { x: number; w: number }[]>();
     for (const r of rects) rows.set(r.y, [...(rows.get(r.y) ?? []), r]);
     const sorted = [...rows.values()].map((row) => row.sort((a, b) => a.x - b.x));
-    expect(sorted.map((row) => row.length)).toEqual([3, 2]);
+    expect(sorted.map((row) => row.length)).toEqual([2, 2, 1]);
     const left = Math.min(...rects.map((r) => r.x));
     const right = Math.max(...rects.map((r) => r.x + r.w));
     for (const row of sorted) {
@@ -145,6 +145,45 @@ test.describe('the faults on the PM list', () => {
       expect(Math.abs(last.x + last.w - right), 'every row ends at the right edge').toBeLessThanOrEqual(1);
     }
   });
+
+  // THE DASHBOARD REDESIGN (9 Dec 2026): two columns of equal height from 1024 px up (booking hero 45 percent, Ways to learn and the trust strip 55 percent), stacked below it, nothing
+  // scrolls sideways, and the hero carries the graduation picture as a real image with empty alt text.
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 800], [1280, 585]] as const) {
+    test(`home dashboard at ${w} x ${h}: the two columns are the same height, the hero is the left 45 percent, and See prices & find a tutor is the main button`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await walkWorld(page, 'student');
+      await page.goto('/');
+      const hero = page.locator('#book-a-tutor');
+      await expect(hero).toBeVisible();
+      const left = (await page.locator('[data-dash-left]').boundingBox())!;
+      const right = (await page.locator('[data-dash-left] + div').boundingBox())!;
+      expect(Math.abs(left.height - right.height), 'equal height columns').toBeLessThanOrEqual(2);
+      const share = left.width / (left.width + right.width);
+      expect(share, 'left column is about 45 percent').toBeGreaterThan(0.42);
+      expect(share).toBeLessThan(0.48);
+      const art = hero.locator('img.dash-hero-art');
+      await expect(art).toHaveAttribute('alt', '');
+      expect(await art.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), 'the picture loaded').toBe(true);
+      await expect(hero.getByRole('button', { name: 'See prices & find a tutor' })).toBeVisible();
+      if (h <= 700) {
+        const box = (await hero.getByRole('button', { name: 'See prices & find a tutor' }).boundingBox())!;
+        expect(box.y + box.height, 'the main button is above the bottom of a short window').toBeLessThanOrEqual(h);
+      }
+      expect((await measureLayout(page)).pageOverflowX, 'nothing scrolls sideways').toBe(0);
+    });
+  }
+
+  for (const [w, h] of [[768, 1024], [390, 844]] as const) {
+    test(`home dashboard at ${w} x ${h}: the hero sits above Ways to learn and nothing scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await walkWorld(page, 'student');
+      await page.goto('/');
+      const left = (await page.locator('[data-dash-left]').boundingBox())!;
+      const right = (await page.locator('[data-dash-left] + div').boundingBox())!;
+      expect(right.y, 'stacked: Ways to learn is below the hero').toBeGreaterThanOrEqual(left.y + left.height - 1);
+      expect((await measureLayout(page)).pageOverflowX, 'nothing scrolls sideways').toBe(0);
+    });
+  }
 
   test('the school name is shown whole on the home panel, the prices panel and the Account window', async ({ page }) => {
     await page.setViewportSize(DESKTOP);

@@ -183,7 +183,7 @@ for (const role of ['student', 'parent', 'tutor'] as const) {
       await page.locator('button.group').first().click();
       await page.waitForTimeout(300);
       await check(page, `in-${role}-suggestion-window`, problems);
-      await page.getByRole('button', { name: 'Find a tutor' }).click();
+      await page.getByRole('button', { name: 'Find a tutor', exact: true }).click();
       await page.waitForTimeout(500);
       await check(page, `in-${role}-prices`, problems);
     });

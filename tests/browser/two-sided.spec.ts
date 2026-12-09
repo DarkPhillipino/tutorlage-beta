@@ -51,12 +51,14 @@ async function openPrices(page: Page) {
   await page.waitForTimeout(600);
 }
 
+// Redesign of 9 Dec 2026: the learner home is now two EQUAL-HEIGHT columns (booking hero left, Ways to learn right), so nothing is held in view there; the "stays in view"
+// and "short window" checks below apply to the prices page only. The reading order, the stacked widths and axe still run on both.
 const PAGES = [
   { name: 'learner home', open: openAsStudent },
   { name: 'prices page', open: openPrices },
 ] as const;
 
-const leftSide = (page: Page) => page.locator('.sticky-when-tall');
+const leftSide = (page: Page) => page.locator('.sticky-when-tall, [data-dash-left]');
 
 // What the browser computed for the left column.
 async function leftState(page: Page) {
@@ -84,6 +86,7 @@ for (const p of PAGES) {
     test(`wide screen: the left side stays in view while the page scrolls`, async ({ page, problems }, testInfo) => {
       const width = page.viewportSize()!.width;
       test.skip(width < 1024, 'stacked below 1024 px: checked in the next test');
+      test.skip(p.name === 'learner home', 'the home columns are equal height now, nothing is held in view');
       await page.setViewportSize({ width, height: 900 });
       await p.open(page);
       expect(await leftSide(page).count(), 'one left side').toBe(1);
@@ -103,6 +106,7 @@ for (const p of PAGES) {
     test(`wide screen, a short window: the left side has no scroll box of its own and scrolls with the page`, async ({ page }) => {
       const width = page.viewportSize()!.width;
       test.skip(width < 1024, 'stacked below 1024 px');
+      test.skip(p.name === 'learner home', 'the home columns are equal height now, nothing is held in view');
       await page.setViewportSize({ width, height: 585 });
       await p.open(page);
       await makeRightTall(page);

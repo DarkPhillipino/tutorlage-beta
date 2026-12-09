@@ -45,7 +45,7 @@ async function world(page: Page, inTiers: { tier_id: number; tutors: number }[] 
   });
   await page.goto('/');
   await page.getByRole('button', { name: /1-on-1 Tutoring/ }).click({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Find a tutor' }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Find a tutor', exact: true }).click({ timeout: 20_000 });
 }
 
 const SHOTS = process.env.PRICE_SHOTS;

@@ -86,7 +86,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ onOpenNoti
       >
         <Bell className="w-5 h-5 text-[#0F172A]" />
         {unread.length > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#15803D] text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#16A34A] ring-2 ring-white text-white text-[10px] font-bold flex items-center justify-center">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
