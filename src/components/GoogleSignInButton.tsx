@@ -12,6 +12,8 @@ interface GoogleSignInButtonProps {
   // Left switched off until the person has made a choice (a tutor's booking path: "Parent or guardian" or "Learner").
   disabled?: boolean;
   bookingCode?: string;
+  // Extra class names (the tutor sign-up page restyles the button from its own stylesheet; the handler is the same).
+  className?: string;
 }
 
 // The multi-color "G" mark, inline — no icon library ships Google's actual
@@ -26,7 +28,7 @@ const GoogleMark: React.FC = () => (
   </svg>
 );
 
-export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ role, label, onError, disabled = false, bookingCode }) => {
+export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ role, label, onError, disabled = false, bookingCode, className = '' }) => {
   const [isSigningIn, setIsSigningIn] = useState(false);
 
   // FEATURES.googleSignIn (src/lib/features.ts) hides Google everywhere in one word. The pages that render this
@@ -50,7 +52,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ role, la
       type="button"
       onClick={handleClick}
       disabled={disabled || isSigningIn}
-      className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed text-[#0F172A] font-bold py-3 px-6 rounded-xl border border-slate-300 transition-all cursor-pointer text-sm"
+      className={`w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed text-[#0F172A] font-bold py-3 px-6 rounded-xl border border-slate-300 transition-all cursor-pointer text-sm ${className}`}
     >
       {isSigningIn ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleMark />}
       <span>{label}</span>

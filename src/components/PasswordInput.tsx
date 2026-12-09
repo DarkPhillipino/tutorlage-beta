@@ -7,12 +7,13 @@ import { Eye, EyeOff } from 'lucide-react';
 // The eye is a real button (reachable with the Tab key, named for screen readers) and sits inside the box on the right; the box keeps
 // room for it with inline padding so the text never runs underneath it.
 
-type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>;
+// toggleClassName: a colour for the eye where the box is a darker grey (the tutor sign-up page); the default grey is for white boxes.
+type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> & { toggleClassName?: string };
 
 export const SHOW_PASSWORD_LABEL = 'Show password';
 export const HIDE_PASSWORD_LABEL = 'Hide password';
 
-export const PasswordInput: React.FC<Props> = ({ className, style, ...rest }) => {
+export const PasswordInput: React.FC<Props> = ({ className, style, toggleClassName = 'text-slate-400 hover:text-slate-600', ...rest }) => {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
@@ -34,7 +35,7 @@ export const PasswordInput: React.FC<Props> = ({ className, style, ...rest }) =>
         aria-label={visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
         aria-pressed={visible}
         title={visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
-        className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-slate-400 hover:text-slate-600 focus-visible:text-[#15803D] focus:outline-none cursor-pointer"
+        className={`absolute inset-y-0 right-0 flex items-center justify-center w-11 ${toggleClassName} focus-visible:text-[#15803D] focus:outline-none cursor-pointer`}
       >
         {visible ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
       </button>
