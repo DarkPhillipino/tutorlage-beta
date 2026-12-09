@@ -4,8 +4,8 @@ import { BookingFormState } from '../types';
 import { fetchSubjectSuggestions } from '../lib/queries';
 import { describeSchedule } from '../lib/requestSchedule';
 
-// The graduation cap and books picture (public/images/education-hero.webp), a transparent decorative image: empty alt text, never text inside it.
-const HERO_IMAGE_URL = `${import.meta.env?.BASE_URL ?? '/'}images/education-hero.webp`;
+// The graduation cap and books picture (public/images/education-hero-v2.webp), a transparent decorative image: empty alt text, never text inside it.
+const HERO_IMAGE_URL = `${import.meta.env?.BASE_URL ?? '/'}images/education-hero-v2.webp`;
 
 interface BookingFormProps {
   formState: BookingFormState;
