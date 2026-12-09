@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, GraduationCap, AlertCircle, Info } from 'lucide-react';
+import { Plus, Trash2, BookOpen, Check, Search, AlertCircle, Info } from 'lucide-react';
 import { TutorSubjectCompetency } from '../types';
 import { addTutorSubjectCompetency, deleteTutorSubjectCompetency, fetchSubjectSuggestions, fetchGradeLevelSuggestions, logSubjectCandidate, fetchSubjectReviewNotes } from '../lib/queries';
 import { getErrorMessage } from '../lib/errors';
@@ -10,7 +10,7 @@ import { capsGradeBand } from '../lib/subjectGradeDefaults';
 const STATUS_STYLE = {
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
   under_review: 'bg-amber-50 text-amber-700 border-amber-200',
-  verified: 'bg-emerald-50 text-[#15803D] border-emerald-200',
+  verified: 'bg-[#D1FAE5] text-[#08752F] border-[#A7F3D0]',
   rejected: 'bg-rose-50 text-rose-700 border-rose-200',
 } as const;
 
@@ -182,41 +182,47 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
     }
   };
 
+  const field = 'teaching-input min-w-0 w-full min-h-11 md:min-h-[42px] bg-[#F5F7F9] border border-[#E0E6ED] text-base md:text-sm font-semibold text-[#0D1728] rounded-lg md:rounded-[10px] px-3 focus:outline-none cursor-pointer';
   return (
-    <div>
-      <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-        <GraduationCap className="w-3.5 h-3.5" />
+    <section aria-label="Subjects taught" data-subjects-card>
+      <h2 className="flex items-center gap-2.5 text-lg md:text-xl font-bold text-[#0D1728] mb-2.5">
+        <BookOpen className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
         Subjects Taught
-      </h4>
+      </h2>
 
-      <div className="space-y-1.5 mb-3">
+      <div className="space-y-2 mb-2.5">
         {subjects.length === 0 ? (
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 text-center">
-            <p className="text-xs text-slate-500">No subjects added yet — add one below so students searching for it can find you.</p>
+          <div className="bg-white rounded-xl p-4 border border-[#E0E6ED] text-center">
+            <p className="text-[13px] text-slate-600">No subjects added yet — add one below so students searching for it can find you.</p>
           </div>
         ) : (
           subjects.map((s) => {
             const status = competencyStatus(s.verificationStatus);
             const reason = status === 'rejected' ? rejectedReasonLine(s.reviewNote ?? reviewNotes[s.id]) : null;
             return (
-            <div key={s.id} className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-[#0F172A] truncate">{s.subjectName}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">{s.curriculum} · {s.minGradeLevel} - {s.maxGradeLevel}</div>
+            <div key={s.id} className="bg-white rounded-xl p-3 border border-[#E0E6ED] min-h-[82px] flex items-center gap-3 shadow-[0_2px_5px_rgba(15,23,42,0.03)]">
+              <span className="w-12 h-12 rounded-xl bg-[#D1FAE5] flex items-center justify-center shrink-0" aria-hidden="true">
+                <BookOpen className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-bold text-[#0D1728] break-words">{s.subjectName}</div>
+                <div className="text-[13px] text-slate-600 mt-0.5">{s.curriculum} · {s.minGradeLevel} – {s.maxGradeLevel}</div>
                 <div className="mt-1">
-                  <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_STYLE[status]}`}>
+                  <span className={`inline-flex items-center gap-1 h-[22px] text-xs font-semibold px-2.5 rounded-full border ${STATUS_STYLE[status]}`}>
+                    {status === 'verified' && <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />}
                     {subjectStatusLabel(status)}
                   </span>
                 </div>
-                {reason && <div className="text-[10px] text-rose-700 mt-1">{reason}</div>}
+                {reason && <div className="text-xs text-rose-700 mt-1">{reason}</div>}
               </div>
               <button
+                type="button"
                 onClick={() => handleDelete(s.id)}
                 disabled={deletingId === s.id}
-                className="p-1 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                className="teaching-icon-button !w-11 !h-11 md:!w-[34px] md:!h-[34px] rounded-full border border-[#E0E6ED] text-slate-500 hover:bg-rose-50 hover:text-[#DC2626] hover:border-rose-200 disabled:opacity-50 shrink-0"
                 aria-label={`Remove ${s.subjectName}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
             </div>
             );
@@ -224,16 +230,20 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
         )}
       </div>
 
-      <div className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <input
-            type="text"
-            list="subject-options"
-            value={subjectName}
-            onChange={(e) => handleSubjectChange(e.target.value)}
-            placeholder="e.g. Mathematics, or type a new subject"
-            className="flex-1 min-w-[8rem] bg-slate-100 text-xs font-semibold text-[#0F172A] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#15803D]/20"
-          />
+      <div className="bg-white rounded-xl p-3 border border-[#E0E6ED] space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-[7fr_3fr] gap-2.5">
+          <div className="relative min-w-0">
+            <Search className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              list="subject-options"
+              aria-label="Subject"
+              value={subjectName}
+              onChange={(e) => handleSubjectChange(e.target.value)}
+              placeholder="e.g. Mathematics, or type a new subject"
+              className={`${field} !pl-10 !cursor-text`}
+            />
+          </div>
           <datalist id="subject-options">
             {subjectOptions.map((s) => (
               <option key={s} value={s} />
@@ -243,68 +253,69 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
             aria-label="Curriculum"
             value={curriculum}
             onChange={(e) => setCurriculum(e.target.value)}
-            className="bg-slate-100 text-xs font-semibold text-[#0F172A] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 cursor-pointer"
+            className={field}
           >
             {CURRICULUM_OPTIONS.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
           </select>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2.5">
           <select
             aria-label="Lowest grade"
             value={minGradeLevel}
             onChange={(e) => moveGrade('min', e.target.value)}
-            className="flex-1 min-w-[7rem] bg-slate-100 text-xs font-semibold text-[#0F172A] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 cursor-pointer"
+            className={field}
           >
             {gradeLevelOptions.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
-          <span className="text-xs text-slate-500">to</span>
+          <span className="text-sm text-slate-600">to</span>
           <select
             aria-label="Highest grade"
             value={maxGradeLevel}
             onChange={(e) => moveGrade('max', e.target.value)}
-            className="flex-1 min-w-[7rem] bg-slate-100 text-xs font-semibold text-[#0F172A] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 cursor-pointer"
+            className={field}
           >
             {gradeLevelOptions.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
           <button
+            type="button"
             onClick={handleAdd}
             disabled={isSaving}
-            className="ml-auto flex items-center gap-1 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-xs font-bold px-3 py-2 rounded-lg transition-all cursor-pointer"
+            className="teaching-button col-span-3 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-[42px] bg-[#00852E] hover:bg-[#006F29] disabled:opacity-60 text-white text-sm font-semibold px-4 rounded-lg cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Add
+            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+            Add Subject
           </button>
         </div>
         {appliedBand && (
-          <p className="text-[10px] text-slate-500">
+          <p className="text-xs text-slate-600">
             CAPS teaches this subject in {appliedBand.min} to {appliedBand.max}. Change the grades if you teach fewer.
           </p>
         )}
         {curriculum === 'primary_caps' && (
-          <p className="text-[10px] text-slate-500">
+          <p className="text-xs text-slate-600">
             Choose CAPS if you teach learners at any school. Primary CAPS only matches learners at schools listed as primary schools.
           </p>
         )}
       </div>
 
       {error && (
-        <div className="flex items-center gap-1.5 mt-2 text-[11px] text-rose-600 font-semibold">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+        <div className="flex items-center gap-1.5 mt-2 text-[13px] text-rose-600 font-semibold">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
       {candidateNotice && (
-        <div className="flex items-start gap-1.5 mt-2 text-[11px] text-[#15803D] font-semibold">
-          <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
+        <div className="flex items-start gap-1.5 mt-2 text-[13px] text-[#006F29] font-semibold">
+          <Info className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
           <span>{candidateNotice}</span>
         </div>
       )}
-    </div>
+    </section>
   );
 };

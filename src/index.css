@@ -297,3 +297,65 @@ input[type="password"]::-ms-clear {
   .ts-step-label { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .tutor-signup * { transition: none !important; } }
+
+/* THE TEACHING PAGE REDESIGN (PM, 9 Dec 2026, the CEO's "Teaching Page Redesign" specification). Tokens: green #008C32 (hover #006F29), card edge #E0E6ED, navy #0D1728. */
+.tutor-growth-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 225px; padding: 94px 16px 16px;
+  border: 1px solid #245D4D; border-radius: 16px;
+  background: radial-gradient(ellipse at top right, #07583A 0%, #09362F 42%, #081C26 90%);
+}
+.tutor-growth-card__image {
+  position: absolute; top: 0; right: 0; width: 130px; height: 119px;
+  object-fit: contain; object-position: top right; z-index: -1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 65%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 65%, transparent 100%);
+}
+.tutor-growth-card__content { position: relative; z-index: 1; }
+/* On a short screen the sidebar has no room for it: it must never make the sidebar scroll by itself (1280x585 is a screen we design for). */
+@media (max-height: 799px) { .tutor-growth-card { display: none; } }
+
+.teaching-button, .teaching-input, .sidebar-nav-item {
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+.teaching-button:focus-visible, .teaching-input:focus-visible, .teaching-icon-button:focus-visible, .teaching-workspace a:focus-visible, .teaching-workspace button:focus-visible,
+.teaching-workspace select:focus-visible, .teaching-workspace input:focus-visible, .teaching-workspace textarea:focus-visible {
+  outline: 2px solid #008C32; outline-offset: 3px;
+}
+.teaching-icon-button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; transition: background-color 150ms ease; }
+@media (min-width: 768px) { .teaching-icon-button { width: 36px; height: 36px; } }
+
+@keyframes teaching-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes teaching-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.teaching-fade { animation: teaching-fade-in 200ms ease both; }
+.teaching-rise { animation: teaching-rise-in 250ms ease both; }
+
+/* A panel whose content drew nothing (a feature that is switched off) is not shown at all. */
+.teaching-accordion:has(> .teaching-accordion-body:empty) { display: none; }
+/* The working cards inside a panel keep their own contents but lose their own box: the panel is the box. */
+.teaching-accordion-body > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 !important; box-shadow: none !important; }
+.teaching-accordion-body > * + * { margin-top: 0.75rem; }
+
+/* Two independent columns from 1024px; below that, one column in the order the specification gives (items carry an order-N class, cancelled from 1024px). */
+.teaching-grid { display: flex; flex-direction: column; gap: 12px; }
+.teaching-column { display: contents; }
+@media (min-width: 1024px) {
+  .teaching-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .teaching-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+}
+.teaching-grid > *, .teaching-column > * { min-width: 0; }
+
+/* The price slider: the filled part is the real price between the real bounds. */
+.price-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
+  background: linear-gradient(to right, #008C32 0%, #008C32 var(--fill-percent, 100%), #E0E6ED var(--fill-percent, 100%), #E0E6ED 100%); }
+.price-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #008C32; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.35); cursor: pointer; }
+.price-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #008C32; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.35); cursor: pointer; }
+.price-slider:disabled { opacity: .6; }
+.price-slider:disabled::-webkit-slider-thumb, .price-slider:disabled::-moz-range-thumb { cursor: default; }
+@media (min-width: 768px) {
+  .price-slider::-webkit-slider-thumb { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teaching-workspace *, .teaching-workspace *::before, .teaching-workspace *::after, .teaching-fade, .teaching-rise, .teaching-button, .teaching-icon-button { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

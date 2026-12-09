@@ -208,7 +208,7 @@ test.describe('the faults on the PM list', () => {
     const width = (await root.boundingBox())!.width;
     // 1280 less the tutor's 245px sidebar and the page padding (9 Dec 2026): still a wide page, not a 448 px strip.
     expect(width, 'a wide page, not a 448 px strip').toBeGreaterThanOrEqual(950);
-    const columns = () => page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    const columns = () => page.locator('.teaching-grid > .teaching-column > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
     await expect.poll(async () => (await columns()).length, { timeout: 10_000 }).toBeGreaterThan(1);
     expect(new Set(await columns()).size, 'the cards sit in two columns').toBe(2);
   });
@@ -218,7 +218,7 @@ test.describe('the faults on the PM list', () => {
     await walkWorld(page, 'tutor');
     await page.goto('/teaching');
     await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
-    const columns = () => page.locator('.teaching-columns > *, .teaching-columns > .teaching-flat > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
+    const columns = () => page.locator('.teaching-grid > .teaching-column > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().x)));
     await expect.poll(async () => (await columns()).length, { timeout: 10_000 }).toBeGreaterThan(0);
     expect(new Set(await columns()).size).toBe(1);
   });

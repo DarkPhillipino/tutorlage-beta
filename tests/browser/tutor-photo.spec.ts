@@ -1,4 +1,5 @@
 import { test, expect, signInFake } from './fixtures';
+import { gotoTeaching } from './teaching';
 
 // RUN 7 (24 Nov 2026): the tutor's own photo on the Teach screen. Hermetic: the database and the private folder are answered here. Proves: a tutor sees the card; she chooses a picture, frames it in the circle (drag and zoom),
 // and what is sent is ONE 512 px JPEG into her own folder and then the one "submit" call; her screen then says it was sent and that nothing has changed; a signed-in learner sees no card.
@@ -40,7 +41,7 @@ async function open(page: import('@playwright/test').Page, role: 'tutor' | 'stud
     if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'qualified', grandfathered: true, consented_at: null, consent_version: null }));
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
   });
-  await page.goto('/teaching');
+  await gotoTeaching(page, { panels: role === 'tutor' });
 }
 
 test.describe('the tutor\'s own photo', () => {

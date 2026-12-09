@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { gotoTeaching } from './teaching';
 import { test, expect, signInFake } from './fixtures';
 import { audit, blocking, PHONE } from './mobile';
 
@@ -125,7 +126,7 @@ test('the tutor sees the line on a booked lesson and finds past receipts', async
 
 test('a tutor gives name and address on the Teaching page; a refusal is said in the database\'s words', async ({ page, problems }) => {
   const w = await world(page, 'tutor', true);
-  await page.goto('/teaching');
+  await gotoTeaching(page);
   const card = page.locator('[data-receipt-details]');
   await expect(card).toContainText('Families never see your address.', { timeout: 15_000 });
   await expect(card.getByLabel('Name and surname')).toHaveValue('Thandi Mokoena');

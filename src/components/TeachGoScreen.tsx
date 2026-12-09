@@ -254,7 +254,7 @@ export const TeachGoScreen: React.FC<TeachGoScreenProps> = ({ tutorId, onViewTea
           {waiting.length > 0 && (
             <div data-teaching-waiting className="rounded-xl border-2 border-[#0F172A] bg-white px-3 py-3">
               <p className="text-xs font-semibold text-[#0F172A]">{WAITING_COPY.line(waiting)}</p>
-              <button type="button" onClick={() => onViewTeachingProfile()} className="mt-2 min-h-11 px-4 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer">{WAITING_COPY.open}</button>
+              <button type="button" onClick={() => onViewTeachingProfile('public-page')} className="mt-2 min-h-11 px-4 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold cursor-pointer">{WAITING_COPY.open}</button>
             </div>
           )}
           <AvailableRequestsQueue tutorId={tutor.id} onAccepted={() => setSessionsVersion((v) => v + 1)} />

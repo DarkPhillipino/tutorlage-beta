@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, CircleUserRound, Coins, House, Menu, Monitor, Settings, Target, Video, X } from 'lucide-react';
+import { CalendarDays, CircleUserRound, GraduationCap, House, Layers, Menu, Settings, Target, Video, X } from 'lucide-react';
+import { TutorGrowthCard } from './TutorGrowthCard';
 
 export type TutorSection = 'dashboard' | 'teaching' | 'sessions' | 'wallet';
 
@@ -8,6 +9,8 @@ interface TutorShellProps {
   active: TutorSection;
   // The name under "Tutor Account" in the sidebar (the first name on the profile).
   name?: string;
+  // The tutor's id, for the "Grow on Tutorlage" card (its ticks are read from the account). Without it the card is not shown.
+  tutorId?: string;
   // The video room and the money are each behind a switch; a link to a place that is not open is not shown.
   showVideo: boolean;
   showEarnings: boolean;
@@ -25,7 +28,7 @@ type Item = { id: string; label: string; icon: React.ComponentType<{ className?:
 // THE TUTOR'S FRAME (PM, 9 Dec 2026, CEO's "Tutor dashboard redesign"): a 245px navy sidebar beside a cream workspace, on every tutor screen (the dashboard, the Teaching page,
 // Sessions & history and the Wallet). Every link goes to a place that exists. "Reviews" is in the reference but the app has no page for a tutor's reviews, so it is not shown.
 // Below the large breakpoint the sidebar is a drawer opened from a Menu button.
-export const TutorShell: React.FC<TutorShellProps> = ({ active, name, showVideo, showEarnings, onDashboard, onTeaching, onSessions, onBounties, onEarnings, onSettings, children }) => {
+export const TutorShell: React.FC<TutorShellProps> = ({ active, name, tutorId, showVideo, showEarnings, onDashboard, onTeaching, onSessions, onBounties, onEarnings, onSettings, children }) => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -37,11 +40,11 @@ export const TutorShell: React.FC<TutorShellProps> = ({ active, name, showVideo,
 
   const items: Item[] = [
     { id: 'dashboard', label: 'Dashboard', icon: House, current: active === 'dashboard', onClick: onDashboard },
-    { id: 'teaching', label: 'Teaching Page', icon: Monitor, current: active === 'teaching', onClick: onTeaching },
+    { id: 'teaching', label: 'Teaching Page', icon: GraduationCap, current: active === 'teaching', onClick: onTeaching },
     { id: 'sessions', label: 'Sessions', icon: CalendarDays, current: active === 'sessions', onClick: onSessions },
     { id: 'bounties', label: 'Bounty Board', icon: Target, current: false, onClick: onBounties },
     ...(showVideo ? [{ id: 'video', label: 'Video Room', icon: Video, current: false, to: '/room' } as Item] : []),
-    ...(showEarnings ? [{ id: 'earnings', label: 'Earnings', icon: Coins, current: active === 'wallet', onClick: onEarnings } as Item] : []),
+    ...(showEarnings ? [{ id: 'earnings', label: 'Earnings', icon: Layers, current: active === 'wallet', onClick: onEarnings } as Item] : []),
     { id: 'settings', label: 'Settings', icon: Settings, current: false, onClick: onSettings },
   ];
 
@@ -75,6 +78,7 @@ export const TutorShell: React.FC<TutorShellProps> = ({ active, name, showVideo,
           );
         })}
       </nav>
+      {tutorId && <TutorGrowthCard tutorId={tutorId} />}
     </>
   );
 

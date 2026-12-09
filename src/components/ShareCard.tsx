@@ -35,7 +35,11 @@ const CardPanel: React.FC<PanelProps> = ({ heading, how, caption, fileName, idBa
     };
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    // A box inside a panel that is closed has no width to measure: fit it again the moment it is drawn (9 Dec 2026, the Teaching page's panels).
+    let width = box.clientWidth;
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (box.clientWidth !== width) { width = box.clientWidth; fit(); } });
+    watch?.observe(box);
+    return () => { window.removeEventListener('resize', fit); watch?.disconnect(); };
   }, [caption, state]);
 
   useEffect(() => {

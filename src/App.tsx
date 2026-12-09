@@ -506,6 +506,7 @@ export default function App() {
     <TutorShell
       active={tutorSection}
       name={tutorFirstName}
+      tutorId={user?.id}
       showVideo={FEATURES.videoRooms}
       showEarnings={walletVisible}
       onDashboard={() => handleSetActiveNav('teach')}
@@ -549,7 +550,7 @@ export default function App() {
 
         {onTeachingPage && role === 'tutor' ? (
           // Behind the same founding gate as the Teach screen (inside the page).
-          <TeachingPage tutorId={user!.id} onBack={() => handleSetActiveNav('teach')} />
+          <TeachingPage tutorId={user!.id} onBack={() => handleSetActiveNav('teach')} onSessions={openSessionsPage} />
         ) : view === 'sessions' ? (
           <SessionsHistoryPage
             userId={user!.id}

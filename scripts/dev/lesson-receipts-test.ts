@@ -61,7 +61,8 @@ async function main() {
   check('a change can be saved', !/<button type="submit" disabled=""/.test(full) && !/Not saved yet/.test(full));
 
   const migration = read('supabase/migrations/20261215100000_lesson_receipts.sql');
-  check('the switch starts off; the screens hold it; the reads may be retried', /'lesson_receipts_enabled', 'false'/.test(migration) && /<PriceSliderCard \/>\n\s*<ReceiptDetailsCard \/>/.test(read('src/components/TeachingPage.tsx'))
+  check('the switch starts off; the screens hold it; the reads may be retried', /'lesson_receipts_enabled', 'false'/.test(migration) && /price=\{<PriceSliderCard \/>\}/.test(read('src/components/TeachingPage.tsx'))
+    && /<ReceiptDetailsCard \/>/.test(read('src/components/TeachingPage.tsx'))
     && ['my_receipt_details', 'my_lesson_receipt_lines', 'lesson_receipt'].every((f) => read('src/lib/readTimeout.ts').includes(`'${f}'`)));
   check('nothing about receipts or the address is on a confirm or payment screen', ['BookingModal', 'BookingCheckoutSummary', 'PublicTutorPage', 'WalletPage', 'ConfirmBooking', 'PlanBooking'].every((name) => {
     try { return !/LessonReceipt|ReceiptDetails|lessonReceipts/.test(read(`src/components/${name}.tsx`)); } catch { return true; }

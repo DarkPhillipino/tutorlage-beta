@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { openSetHours } from './teaching';
 import { test, expect, signInFake } from './fixtures';
 import { audit, blocking, PHONE } from './mobile';
 
@@ -67,6 +68,7 @@ async function open(page: Page, seed: Row[] = [], over: { onboarding?: unknown; 
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
   });
   await page.goto('/teaching');
+  await openSetHours(page);
   await expect(page.getByText('Your hours repeat every week until you change them', { exact: false })).toBeVisible({ timeout: 10_000 });
   return { table, writes };
 }
@@ -190,7 +192,7 @@ test('a verified tutor with an old certificate is taken into the app: no sign-up
 test('a tutor is told what changes and accepts the new Terms before families can book without asking', async ({ page, problems }) => {
   const { writes } = await open(page, [], { offer: true });
   const sentence = 'Families can book any open time in your hours from your page, at least 24 hours ahead, without asking you first. If you cannot teach a booked lesson, cancel it.';
-  const offer = page.locator('[data-books-offer]').first();
+  const offer = page.getByRole('dialog', { name: 'Set Hours' }).locator('[data-books-offer]').first();
   await expect(offer).toContainText('This starts only after you accept the new Terms of Service.');
   await expect(page.locator('[data-books-on-confirm]')).toHaveCount(0);
   expect(writes.filter((w) => w.method === 'ACCEPT').length).toBe(0);

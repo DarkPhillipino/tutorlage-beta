@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { openTeachingPanels } from './teaching';
 import { test, expect, signInFake } from './fixtures';
 import { audit, blocking, PHONE } from './mobile';
 
@@ -72,8 +73,9 @@ test('the Teaching page: its own address, from the button and back; a refresh st
   await page.getByRole('button', { name: 'Teaching page' }).click({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/teaching$/);
   await expect(page.locator('[data-teaching-page]')).toBeVisible();
+  await openTeachingPanels(page);
   await expect(page.getByTestId('public-page-card')).toBeVisible();
-  await expect(page.getByText('Your hours repeat every week until you change them', { exact: false })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: 'Your Availability' })).toBeVisible({ timeout: 10_000 });
   await page.reload();
   await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
   expect(blocking(await audit(page, 'teaching-page'))).toEqual([]);
@@ -91,6 +93,7 @@ test('new Terms waiting: one line on Teach leads to the page where they are acce
   const line = page.locator('[data-teaching-waiting]');
   await expect(line).toContainText('Waiting for you on your Teaching page: new Terms to accept.', { timeout: 15_000 });
   await line.getByRole('button', { name: 'Open the Teaching page' }).click();
+  await openTeachingPanels(page);
   await expect(page.locator('[data-books-offer]')).toBeVisible();
 });
 

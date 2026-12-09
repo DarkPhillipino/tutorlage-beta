@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { gotoTeaching } from './teaching';
 import { build } from 'esbuild';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
@@ -136,7 +137,7 @@ for (const [width, height] of [[360, 640], [1280, 585]] as const) {
     await page.setViewportSize({ width, height });
     await walkWorld(page, 'tutor', {});
     await page.route(/rpc\/my_weekly_post/, (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill(json({ week: 2, lessons: 0 }))));
-    await page.goto('/teaching');
+    await gotoTeaching(page);
     for (const id of ['share-card', 'weekly-post']) {
       const box = page.getByTestId(id).locator('textarea');
       await expect(box).toBeVisible({ timeout: 20_000 });
