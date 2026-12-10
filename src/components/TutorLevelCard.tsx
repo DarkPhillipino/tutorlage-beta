@@ -1,52 +1,86 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { getCurrencySymbol } from '../lib/currencies';
 import { formatRate } from '../lib/format';
 import { PUBLIC_PAGE_COPY as COPY, type PublicTutorPage } from '../lib/publicTutorPage';
-import { LINK_CARD } from './LinkShell';
+import { PROFILE_CARD } from './TutorProfile';
 
-// ONE level card for one tutor, in the style of the price ladder's card (PM line 79 B, 25 Nov 2026): the price per hour, the level, the tier's name and its line, and what THIS tutor's
-// level rests on. Only the tutor's own credential or own record is ever shown here; the list of what could reach a level belongs to the general price ladder and never appears.
-// What is passed inside it (the public page's Book button and its notes) is drawn at the foot of the same card.
+// ONE level card for one tutor (PM line 79 B, 25 Nov 2026; restyled to the CEO's profile redesign, 10 Dec 2026): a navy price panel with the price per hour, then beside it, past a thin line, the
+// level's name, what it rests on and the level code; what THIS tutor's level rests on, with green ticks, and the tier's line. Every value is the database's (public_tutor_page): the
+// price, the level and tier, and the basis (the tutor's own recorded credential, or the tutor's own record where it meets the level's minimums). The list of what COULD reach a level never appears.
+// What is passed inside (the Book button and its notes) is drawn at the foot of the same card.
+export const moneyFor = (page: Pick<PublicTutorPage, 'currency'>) => (amount: number) => `${page.currency === 'ZAR' ? 'R' : getCurrencySymbol(page.currency)}${formatRate(amount)}`;
+
+// While the tutor's code gives a discount, the price with the discount (rounded as the database does, promo_paid_rand: the nearest whole rand, halves up).
+export const offerPrice = (page: Pick<PublicTutorPage, 'price' | 'discount'>) => (page.discount ? Math.round((page.price * (100 - page.discount.percent)) / 100) : page.price);
+
 export function TutorLevelCard({ page, children }: { page: PublicTutorPage; children?: React.ReactNode }) {
   const basis = page.basis;
-  const money = (amount: number) => `${page.currency === 'ZAR' ? 'R' : getCurrencySymbol(page.currency)}${formatRate(amount)}`;
-  // While the tutor's code gives a discount, the usual price is crossed out and the price with the discount stands beside it (CEO, 26 Nov 2026). The note under the button, inside this
-  // card, says who gets it. The rounding is the database's (promo_paid_rand): the nearest whole rand, halves up.
-  // The line is drawn here, not by the browser: lighter than the number and a little below its middle, so a crossed-out 8 does not read as a 0 (CEO, 26 and 28 Nov 2026).
-  const offer = page.discount ? Math.round((page.price * (100 - page.discount.percent)) / 100) : page.price;
+  const money = moneyFor(page);
+  const offer = offerPrice(page);
   return (
-    <section className={LINK_CARD} data-level-card={page.levelId} aria-label="Level and price per hour">
-      <div className="flex items-start gap-4">
-        <div className="min-w-24 shrink-0">
-          <div className="flex items-baseline gap-1.5 whitespace-nowrap" data-price>
-            {offer < page.price && (
-              <s className="relative no-underline text-base font-bold text-slate-500 after:absolute after:inset-x-0 after:top-[55%] after:h-0.5 after:bg-slate-300" data-price-was><span className="sr-only">Usually </span>{money(page.price)}</s>
-            )}
-            <span className="text-2xl font-black leading-tight" data-price-now>{offer < page.price && <span className="sr-only">with the offer </span>}{money(offer)}</span>
-          </div>
-          <div className="text-[11px] text-slate-600 font-semibold">per hour</div>
-          <div className="mt-1.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">Level {page.levelId}</div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-extrabold">{page.levelName}</h2>
-          {page.tierLine && <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{page.tierLine}</p>}
-          {basis && (
-            <div className="mt-2.5" data-level-basis={basis.kind}>
-              <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1">{basis.kind === 'credential' ? COPY.credentialHeading : COPY.recordHeading(page.firstName)}</p>
-              <ul className="space-y-0.5">
-                {(basis.kind === 'credential' ? [basis.label] : basis.lines).map((line) => (
-                  <li key={line} className="text-xs leading-relaxed flex gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-[#15803D] shrink-0 mt-[2px]" aria-hidden="true" />
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+    <section className={PROFILE_CARD} data-level-card={page.levelId} aria-label="Level and price per hour">
+      <div className="rounded-2xl bg-[#142238] text-white px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-4 sm:gap-5" data-price-panel>
+        <div className="shrink-0" data-price>
+          {/* The usual price crossed out while the code's discount runs (CEO, 26 Nov 2026). The line is drawn, lighter than the number, so a crossed-out 8 does not read as a 0. */}
+          {offer < page.price && (
+            <s className="relative block w-fit no-underline text-base font-bold text-slate-300 after:absolute after:inset-x-0 after:top-[55%] after:h-0.5 after:bg-slate-400" data-price-was>
+              <span className="sr-only">Usually </span>{money(page.price)}
+            </s>
           )}
+          <span className="block text-[40px] sm:text-[46px] font-extrabold leading-none tracking-tight whitespace-nowrap" data-price-now>
+            {offer < page.price && <span className="sr-only">with the offer </span>}{money(offer)}
+          </span>
+          <span className="block text-base text-slate-300 mt-1.5">per hour</span>
+        </div>
+        <div className="w-px self-stretch bg-white/20" aria-hidden="true" />
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-lg sm:text-xl font-bold leading-snug break-words">
+            {basis && (
+              <span className="w-6 h-6 rounded-full bg-[#15803D] flex items-center justify-center shrink-0" aria-hidden="true" data-basis-tick>
+                <Check className="w-4 h-4 text-white" strokeWidth={3} />
+              </span>
+            )}
+            <span className="min-w-0">{page.levelName}</span>
+          </h2>
+          {basis?.kind === 'credential' && <p className="text-sm text-slate-300 mt-0.5">{COPY.credentialHeading}</p>}
+          <span className="mt-2 inline-block rounded-full bg-white/10 border border-white/15 px-3 py-0.5 text-sm font-bold">Level {page.levelId}</span>
         </div>
       </div>
+
+      {/* The tutor's own credential is one short line: it stands under the panel, above the button (as in the CEO's reference). The tier's line and a record (several lines) are behind
+          "See more" under the button and its notes (CEO's style: short first, detail behind See more), so the card stays short enough for the price and the whole Book button to be on the first
+          screen and to stay in view while a long page scrolls (tests/browser/tutor-layout.spec.ts). */}
+      {basis?.kind === 'credential' && <BasisList page={page} lines={[basis.label]} kind="credential" />}
       {children}
+      {(page.tierLine || basis?.kind === 'record') && (
+        <details className="group mt-4 pt-3 border-t border-[#E2E8F0]" data-level-more>
+          <summary className="cursor-pointer list-none flex items-center justify-center gap-1.5 text-sm font-semibold text-[#101828] py-1.5 [&::-webkit-details-marker]:hidden">
+            {basis?.kind === 'record' ? `See how ${page.firstName} reached Level ${page.levelId}` : `See more about Level ${page.levelId}`}
+            <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="pt-2">
+            {page.tierLine && <p className="text-sm text-[#475569] leading-relaxed" data-tier-line>{page.tierLine}</p>}
+            {basis?.kind === 'record' && <BasisList page={page} lines={basis.lines} kind="record" />}
+          </div>
+        </details>
+      )}
     </section>
+  );
+}
+
+function BasisList({ page, lines, kind }: { page: PublicTutorPage; lines: string[]; kind: 'credential' | 'record' }) {
+  return (
+    <div className={kind === 'credential' ? 'mt-4' : 'mt-3 first:mt-0'} data-level-basis={kind}>
+      {kind === 'record' && <p className="text-sm font-semibold text-[#101828] mb-1.5">{COPY.recordHeading(page.firstName)}</p>}
+      <ul className="space-y-1.5">
+        {lines.map((line) => (
+          <li key={line} className="flex gap-2.5 text-base text-[#101828] leading-snug">
+            <Check className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" strokeWidth={3} aria-hidden="true" />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

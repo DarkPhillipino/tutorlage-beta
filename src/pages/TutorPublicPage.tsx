@@ -1,21 +1,30 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Clock, GraduationCap, Loader2 } from 'lucide-react';
+import { Link2, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
-import { PUBLIC_PAGE_COPY as COPY, bookPath, countPageEvent, gradesInWords, tutorSubtitle, type PublicPageClient } from '../lib/publicTutorPage';
+import { useAuth } from '../lib/AuthContext';
+import { PUBLIC_PAGE_COPY as COPY, bookPath, countPageEvent, profileLink, signUpPath, tutorSubtitle, type PublicPageClient } from '../lib/publicTutorPage';
 import { useNoIndex, usePublicTutor } from '../lib/publicTutorHooks';
-import { LINK_BUTTON, LINK_CARD, LINK_HEADING, LinkShell, TutorHero } from '../components/LinkShell';
-import { TutorLevelCard } from '../components/TutorLevelCard';
+import { BASE_PATH } from '../lib/siteUrl';
+import { TutorLevelCard, moneyFor, offerPrice } from '../components/TutorLevelCard';
+import { BOOK_BUTTON, BookLabel, HoursTiles, MobileBookBar, ProfileHero, ProfileTopBar, SubjectTiles, useScrolledPast } from '../components/TutorProfile';
 import { TutorPageMissing } from '../components/TutorPageMissing';
 
-// A tutor's own public page, /t/CODE (CEO, 24 Nov 2026; job P slice 1; reworked 25 Nov 2026, PM line 79). Public: no sign-in. It is NEVER indexed by search engines: this page says noindex, nofollow itself, the
-// static 404 page the host serves for this address says noindex, robots.txt disallows /t/ and the sitemap has no /t/ entry. The same plain page answers "no" for an unknown code, a tutor who has not made the
-// page public and a tutor who switched it off (the database gives one empty answer for all three). The Book button goes to booking THIS tutor (/t/CODE/book), never to the start page.
-// Layout (PM line 80, 25 Nov 2026): the price and the Book button are in one card that is on the first screen at phone and laptop sizes (tests/browser/tutor-layout.spec.ts).
+// A tutor's own public page, /t/CODE (CEO, 24 Nov 2026; job P slice 1; reworked 25 Nov 2026, PM line 79; redesigned to the CEO's "Public tutor profile" specification, 10 Dec 2026). Public: no sign-in.
+// It is NEVER indexed by search engines: this page says noindex, nofollow itself, the static 404 page the host serves for this address says noindex, robots.txt disallows /t/ and the sitemap has no /t/
+// entry. The same plain page answers "no" for an unknown code, a tutor who has not made the page public and a tutor who switched it off (the database gives one empty answer for all three).
+// The Book button goes to booking THIS tutor (/t/CODE/book: sign-in there, then the booking page in the same place), never to the start page; "Create account" in the top bar goes to /t/CODE/signup,
+// which also ends on this tutor's booking page. Only what the database answers is shown: no biography, ratings, reviews, lesson counts or badges (the database does not give any for this page).
+// Layout: the navy top bar and the photo banner; white cards on cream overlapping the banner's foot. From 1024 px two columns, subjects and hours on the left, the price and Book card on the right
+// staying in view while the page scrolls; under 1024 px the card comes first, then subjects, then hours, and a bar with the price and Book button stays at the bottom once the card's own button has
+// scrolled away. The price and the whole Book button are on the first screen from 360x640 phones to a 1280x585 laptop (tests/browser/tutor-layout.spec.ts).
 export default function TutorPublicPage({ client = supabase as unknown as PublicPageClient }: { client?: PublicPageClient }) {
   const { code = '' } = useParams();
   const navigate = useNavigate();
+  const { session, loading } = useAuth();
   const page = usePublicTutor(client, code);
+  const bookRef = useRef<HTMLAnchorElement>(null);
+  const [copied, setCopied] = useState(false);
   useNoIndex();
 
   const shown = page?.code ?? null;
@@ -28,9 +37,12 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
     document.title = page ? `${page.firstName} | Tutor on Tutorlage` : 'Page not available | Tutorlage';
   }, [page]);
 
+  const canBook = !!page && page.takingRequests;
+  const barShown = useScrolledPast(bookRef, canBook);
+
   if (page === undefined) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-6" aria-busy="true">
+      <main className="min-h-screen flex items-center justify-center bg-[#F8F6F0] px-6" aria-busy="true">
         <Loader2 className="w-5 h-5 animate-spin text-slate-400" aria-label="Loading" />
       </main>
     );
@@ -40,80 +52,94 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
 
   // PM line 151, fault 4: say at the top, in words a parent understands, what is missing; the Book button is greyed and cannot be pressed while a lesson cannot be
   // booked; a card with nothing in it is not drawn (and with no card on the left the Book card stands alone, centred).
-  const canBook = page.takingRequests;
   const hasSubjects = page.subjects.length > 0;
   const hasLeft = hasSubjects || !!page.hours;
   const missing = [canBook ? null : COPY.notTaking(page.firstName, page.booksOnConfirm), hasSubjects ? null : COPY.subjectsPending(page.firstName)].filter(Boolean).join(' ');
+  const money = moneyFor(page);
+
+  // Count the tap, then go on (at most 0.7 seconds is spent waiting for the count).
+  const book = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const go = bookPath(page.code);
+    void Promise.race([countPageEvent(client, page.code, 'book_tap'), new Promise((r) => setTimeout(r, 700))]).then(() => navigate(go));
+  };
+
+  // The visitor can copy the address of this page to send it on (the page is already public to anyone with the link).
+  const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard;
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(profileLink(page.code, `${window.location.origin}${BASE_PATH}`));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      /* nothing to say: the button simply did not copy */
+    }
+  };
 
   return (
-    <div data-testid="tutor-public-page">
-      <LinkShell wide homeTo="/" hero={<TutorHero name={page.firstName} photo={page.photo} title={page.firstName} subtitle={tutorSubtitle(page.subjects)} />}>
+    <div data-testid="tutor-public-page" className="min-h-screen flex flex-col bg-[#F8F6F0] text-[#101828]">
+      <ProfileTopBar signInTo={bookPath(page.code)} signUpTo={signUpPath(page.code)} signedOut={!loading && !session} />
+      <ProfileHero name={page.firstName} photo={page.photo} subtitle={tutorSubtitle(page.subjects)} />
+
+      <main className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 -mt-5 sm:-mt-8 pb-[110px] lg:pb-12 flex-1">
         {missing && (
-          <p role="status" data-page-missing className="mb-4 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-[#0F172A]">{missing}</p>
+          <p role="status" data-page-missing className="mb-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm font-semibold text-[#101828] shadow-sm">{missing}</p>
         )}
-        {/* Phones: the price and Book card first, then subjects, then hours. From 1024 px: subjects and hours on the left, the card on the right, staying in view while the page scrolls. */}
-        <div className={`space-y-4 lg:space-y-0 lg:grid lg:gap-5 lg:items-start ${hasLeft ? 'lg:grid-cols-[minmax(0,1fr)_23rem]' : 'lg:grid-cols-[23rem] lg:justify-center'}`}>
-          <div className={`${hasLeft ? 'lg:col-start-2' : 'lg:col-start-1'} lg:row-start-1 lg:sticky lg:top-4`} data-book-column>
+        <div className={`grid gap-4 lg:gap-6 items-start ${hasLeft ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,30rem)] lg:justify-center'}`}>
+          <div className={`${hasLeft ? 'lg:col-start-2' : 'lg:col-start-1'} lg:row-start-1 lg:sticky lg:top-4 min-w-0`} data-book-column>
             <TutorLevelCard page={page}>
-              <div className="mt-4 space-y-2">
+              <div className="mt-5 space-y-3">
                 {canBook ? (
-                  <Link
-                    to={bookPath(page.code)}
-                    onClick={(e) => {
-                      // count the tap, then go on (at most 0.7 seconds is spent waiting for the count)
-                      e.preventDefault();
-                      const go = bookPath(page.code);
-                      void Promise.race([countPageEvent(client, page.code, 'book_tap'), new Promise((r) => setTimeout(r, 700))]).then(() => navigate(go));
-                    }}
-                    className={LINK_BUTTON}
-                    data-book
-                  >
-                    {COPY.book}
-                    {page.discount && (
-                      <>
-                        {' '}
-                        <span className="ml-1.5 inline-block align-middle rounded-full bg-[#0F172A] px-2.5 text-xs leading-5 font-extrabold text-white whitespace-nowrap" data-book-off>{COPY.bookOff(page.discount.percent)}</span>
-                      </>
-                    )}
+                  <Link ref={bookRef} to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON} data-book>
+                    <BookLabel label={COPY.book}>
+                      {page.discount && (
+                        <span className="rounded-full bg-[#0F172A] text-white px-2.5 text-xs leading-5 font-extrabold whitespace-nowrap" data-book-off>{COPY.bookOff(page.discount.percent)}</span>
+                      )}
+                    </BookLabel>
                   </Link>
                 ) : (
-                  <button type="button" disabled aria-disabled="true" data-book className="block w-full text-center bg-slate-200 text-slate-700 font-bold text-sm px-5 py-3.5 rounded-xl cursor-not-allowed">
-                    {COPY.book}
+                  <button type="button" disabled aria-disabled="true" data-book className="w-full min-h-[60px] flex items-center justify-center gap-3 bg-slate-200 text-slate-700 text-lg font-bold rounded-xl cursor-not-allowed">
+                    <BookLabel label={COPY.book} />
                   </button>
                 )}
-                {canBook && <p className="text-xs text-slate-600">{COPY.bookNote(page.firstName, page.booksOnConfirm)}</p>}
-                {page.discount && <p className="text-xs text-slate-600" data-discount>{COPY.discountNote(page.discount.percent, page.discount.lessons)}</p>}
-                {page.takingRequests && page.plans && <p className="text-xs font-semibold text-[#0F172A]" data-plans-offered>{COPY.plans(page.firstName)}</p>}
+                {canBook && <p className="text-[15px] text-[#475569] text-center leading-relaxed">{COPY.bookNote(page.firstName, page.booksOnConfirm)}</p>}
+                {page.discount && <p className="text-sm text-[#475569] text-center" data-discount>{COPY.discountNote(page.discount.percent, page.discount.lessons)}</p>}
+                {page.takingRequests && page.plans && <p className="text-sm font-semibold text-[#101828] text-center" data-plans-offered>{COPY.plans(page.firstName)}</p>}
+                {canCopy && (
+                  <div className="pt-1 text-center">
+                    <button type="button" onClick={copyLink} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#101828] py-1.5" data-copy-link>
+                      <Link2 className="w-4 h-4" aria-hidden="true" />
+                      <span aria-live="polite">{copied ? COPY.copied : 'Copy the link to this page'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </TutorLevelCard>
           </div>
 
-          {hasLeft && <div className="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">
-            {hasSubjects && <section className={LINK_CARD} data-subjects>
-              <h2 className={LINK_HEADING}><GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />{COPY.subjectsHeading(page.firstName)}</h2>
-              {page.subjects.length > 0 ? (
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
-                  {page.subjects.map((s) => (
-                    <li key={`${s.subject}/${s.minGrade}/${s.maxGrade}`} className="text-sm leading-snug">
-                      <span className="font-bold">{s.subject}</span>
-                      <span className="sm:hidden">, </span>
-                      <span className="sm:block sm:text-xs sm:text-slate-600">{gradesInWords(s.minGrade, s.maxGrade)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>}
-
-            {page.hours && (
-              <section className={LINK_CARD} data-hours>
-                <h2 className={LINK_HEADING}><Clock className="w-3.5 h-3.5" aria-hidden="true" />{COPY.hoursHeading(page.firstName)}</h2>
-                <p className="text-sm">{page.hours}</p>
-                <p className="text-xs text-slate-600 mt-1">{COPY.hoursNote(page.firstName, page.booksOnConfirm)}</p>
-              </section>
-            )}
-          </div>}
+          {hasLeft && (
+            <div className="space-y-4 lg:space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
+              {hasSubjects && <SubjectTiles heading={COPY.subjectsHeading(page.firstName)} subjects={page.subjects} />}
+              {page.hours && <HoursTiles heading={COPY.hoursHeading(page.firstName)} hours={page.hours} note={COPY.hoursNote(page.firstName, page.booksOnConfirm)} />}
+            </div>
+          )}
         </div>
-      </LinkShell>
+      </main>
+
+      {barShown && (
+        <MobileBookBar
+          price={
+            <>
+              <span className="block text-2xl font-extrabold text-[#101828]">{money(offerPrice(page))}</span>
+              <span className="block text-xs text-[#475569]">per hour</span>
+            </>
+          }
+        >
+          <Link to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON.replace('min-h-[60px]', 'min-h-[52px]').replace('text-lg', 'text-base').replace('gap-3', 'gap-2')} data-book-bar-button>
+            <BookLabel label={COPY.book} />
+          </Link>
+        </MobileBookBar>
+      )}
     </div>
   );
 }

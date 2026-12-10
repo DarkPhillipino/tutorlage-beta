@@ -184,6 +184,22 @@ export async function fetchPublicPage(client: PublicPageClient, code: string): P
   }
 }
 
+// The weekly hours in words, as the database writes them (tutor_hours_in_words: "Monday to Friday, 4pm to 8pm; Saturday and Sunday, 9am to 8pm"), split into one block per group of days for the
+// schedule tiles on the public page (CEO's profile redesign, 10 Dec 2026). The database already groups only days with the same hours. The days part may itself hold commas ("Monday, Wednesday and
+// Friday") and the times never do, so a block splits at its LAST comma. Anything that does not look like that stays whole, as days with no separate times.
+export interface HoursBlock { days: string; times: string }
+export function hoursBlocks(hours: string | null): HoursBlock[] {
+  if (!hours) return [];
+  return hours
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.lastIndexOf(', ');
+      return at > 0 ? { days: part.slice(0, at).trim(), times: part.slice(at + 2).trim() } : { days: part, times: '' };
+    });
+}
+
 // "R250 an hour"
 export function priceLine(page: Pick<PublicTutorPage, 'price' | 'currency'>): string {
   const sym = page.currency === 'ZAR' ? 'R' : `${page.currency} `;

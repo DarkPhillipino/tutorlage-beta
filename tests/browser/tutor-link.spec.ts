@@ -119,8 +119,9 @@ test('the public page: navy bar and hero, one level card with the tutor\'s own c
   await world(page);
   await page.goto('/t/TESSA');
   await expect(page.getByRole('heading', { level: 1, name: 'Tessa' })).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
-  await expect(page.locator('[data-hero]')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+  // The CEO's profile redesign (10 Dec 2026): navy #101828 top bar and banner.
+  await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(16, 24, 40)');
+  await expect(page.locator('[data-hero]')).toHaveCSS('background-color', 'rgb(16, 24, 40)');
   await expect(page.locator('[data-level-card]')).toHaveCount(1);
   await expect(page.locator('[data-level-card]')).toContainText('R280');
   // The usual price is crossed out and the price with the 10% beside it; the note under the button says who gets it.

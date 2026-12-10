@@ -4,7 +4,7 @@
 // the sitemap has no /t/ entry; the page shows only the approved photo, no "checked" section and reads no table; the level card shows only this tutor's own basis; none of the words say "vetted", "certified",
 // "background-checked", "free" or "instant"; the routes exist. The database half is proved by supabase/tests/public_tutor_profile.sql and tutor_page_booking.sql.
 import { readFileSync } from 'node:fs';
-import { PUBLIC_PAGE_COPY, bookPath, fetchMyPublicProfile, fetchPublicPage, gradesInWords, parsePublicPage, priceLine, profileLink, setMyPublicProfile, tutorSubtitle } from '../../src/lib/publicTutorPage';
+import { PUBLIC_PAGE_COPY, bookPath, hoursBlocks, fetchMyPublicProfile, fetchPublicPage, gradesInWords, parsePublicPage, priceLine, profileLink, setMyPublicProfile, tutorSubtitle } from '../../src/lib/publicTutorPage';
 import { PAGE_META } from '../../src/lib/pageMeta';
 import { robotsTxt, sitemapXml } from '../postbuild';
 
@@ -79,7 +79,11 @@ async function main() {
   check('the page shows only the approved photo (from the page answer), no intro, no "checked" section, and reads no table itself', (shell.match(/<img/g) ?? []).length === 1 && /photo=\{page\.photo\}/.test(page) && !/<img|avatar|intro|headline|checked/i.test(page) && !/\.from\(/.test(page) && !/\.insert\(|\.update\(|\.delete\(/.test(page));
   check('Book goes to this tutor\'s booking page, never to the start page or a code link', /to=\{bookPath\(page\.code\)\}/.test(page) && !/tutorCodeLink|\?code=/.test(page));
   check('the Book button and its notes are inside the one level card, which stays in view in two columns from 1024 px',
-    /<TutorLevelCard page=\{page\}>[\s\S]*data-book[\s\S]*data-discount[\s\S]*<\/TutorLevelCard>/.test(page) && /lg:sticky lg:top-4/.test(page) && /<LinkShell wide /.test(page) && /\{children\}\s*<\/section>/.test(code('src/components/TutorLevelCard.tsx')));
+    /<TutorLevelCard page=\{page\}>[\s\S]*data-book[\s\S]*data-discount[\s\S]*<\/TutorLevelCard>/.test(page) && /lg:sticky lg:top-4/.test(page) && /<ProfileHero /.test(page) && /\{children\}/.test(code('src/components/TutorLevelCard.tsx')));
+  // The CEO's profile redesign (10 Dec 2026): the banner is the one photograph plus the tutor's own approved photo, nothing else drawn as a picture.
+  const profileParts = code('src/components/TutorProfile.tsx');
+  check('the redesign shows only the approved photo as an image; the banner is the one local photograph under a gradient', (profileParts.match(/<img/g) ?? []).length === 1 && /images\/tutor-profile-hero\.webp/.test(profileParts)
+    && /linear-gradient\(90deg, #101828 0%/.test(read('src/index.css')));
   check('the colour rule is in the frame: a navy header and hero panel, cream page', /<header className="bg-\[#0F172A\]/.test(shell) && /bg-\[#0F172A\] text-white" data-hero/.test(shell) && /bg-\[#FAF7F2\]/.test(shell));
   check('robots.txt disallows /t/ and the sitemap has no /t/ entry', /^Disallow: \/t\/$/m.test(robotsTxt(PAGE_META)) && !/\/t\//.test(sitemapXml(PAGE_META)) && !PAGE_META.some((m) => m.path.startsWith('/t/')));
   const main = read('src/main.tsx');

@@ -106,7 +106,8 @@ async function screenFacts(page: Page) {
     const near = (i: number, r: number, gg: number, b: number) => Math.abs(px[i] - r) <= 6 && Math.abs(px[i + 1] - gg) <= 6 && Math.abs(px[i + 2] - b) <= 6;
     let light = 0, navy = 0, green = 0;
     for (let i = 0; i < px.length; i += 4) {
-      if (near(i, 255, 255, 255) || near(i, 250, 247, 242)) light += 1;
+      // white, the cream page and the light slate tiles of the public page (#F1F5F9)
+      if (near(i, 255, 255, 255) || near(i, 250, 247, 242) || near(i, 241, 245, 249)) light += 1;
       else if (near(i, 15, 23, 42)) navy += 1;
       else if (near(i, 21, 128, 61)) green += 1;
     }
@@ -145,11 +146,14 @@ async function picture(page: Page, name: string, size: string) {
 }
 
 // Soft checks, so one run reports every size that fails.
-function passMarks(where: string, facts: Awaited<ReturnType<typeof screenFacts>>) {
-  expect.soft(facts.percent, `${where}: the navy band ends at ${facts.percent}% of the screen`).toBeLessThanOrEqual(32);
+// The public page /t/CODE has the photo banner of the CEO's profile redesign (10 Dec 2026, a 290 px banner on large screens): there the top bar and banner may end at up to 47 percent of the
+// screen (they end at about 44 to 46 percent from 1280x585 to 360x640). The price and the whole Book button must still be on the first screen; that is checked separately.
+// On the public page's first screen the rest is the photograph, so cream and white must be at least 30 percent there (and still one and a half times the navy).
+function passMarks(where: string, facts: Awaited<ReturnType<typeof screenFacts>>, bandLimit = 32, lightFloor = 40) {
+  expect.soft(facts.percent, `${where}: the navy band ends at ${facts.percent}% of the screen`).toBeLessThanOrEqual(bandLimit);
   expect.soft(facts.sideways, `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
   // "Clearly the largest": at least one and a half times the navy and the green. The rest of a screen is grey typing boxes, text, a photo and (booking page) a warning box.
-  expect.soft(facts.light, `${where}: cream and white ${facts.light}% is clearly the largest area (navy ${facts.navy}%, green ${facts.green}%)`).toBeGreaterThan(Math.max(40, 1.5 * facts.navy, 1.5 * facts.green));
+  expect.soft(facts.light, `${where}: cream and white ${facts.light}% is clearly the largest area (navy ${facts.navy}%, green ${facts.green}%)`).toBeGreaterThan(Math.max(lightFloor, 1.5 * facts.navy, 1.5 * facts.green));
 }
 function onScreen(where: string, what: string, e: { top: number; bottom: number }, height: number) {
   expect.soft(e.top, `${where}: ${what} starts on the screen`).toBeGreaterThanOrEqual(0);
@@ -173,7 +177,7 @@ for (const withPhoto of [true, false]) {
       const button = await edges(page, '[data-book]');
       const subjects = await edges(page, '[data-subjects] li');
       note(info.project.name, `public-${withPhoto ? 'photo' : 'nophoto'}-${size}`, { ...facts, price, button, firstSubject: subjects });
-      passMarks(`public ${size} ${label}`, facts);
+      passMarks(`public ${size} ${label}`, facts, 47, 30);
       onScreen(`public ${size}`, 'the price', price, height);
       onScreen(`public ${size}`, 'the Book button', button, height);
       expect.soft(facts.green, `public ${size}: green shows on the first screen`).toBeGreaterThan(0.5);

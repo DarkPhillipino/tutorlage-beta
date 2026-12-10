@@ -593,3 +593,38 @@ input[type="password"]::-ms-clear {
   .ab-nav__logo { font-size: 20px; gap: 8px; } /* the slogan stays with the logo (PM line 155) */
   .ab-nav__inner { gap: 6px; }
 }
+
+/* THE PUBLIC TUTOR PAGE'S BANNER (CEO's "Public tutor profile redesign", 10 Dec 2026): one photograph, public/images/tutor-profile-hero.webp (1920x480, cap, books and globe on its right, navy on
+   its left), under a navy gradient that is solid behind the tutor's photo and name and clears towards the right. The picture is sized to the banner's height and laid from the right, so the cap,
+   books and globe are never cut off on a wide screen; its own left edge is the same navy, so no seam shows. The banner is lower on short screens so the price and Book button stay on the first
+   screen at 1280x585 and 360x640 (at 1280x585 the bar and banner end at about 46 percent of the height). The address of the picture comes in as --tutor-hero-photo (it depends on the site's base path). */
+.tutor-profile-hero {
+  position: relative;
+  min-height: clamp(172px, calc(44svh - 72px), 290px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-color: #101828;
+  background-image:
+    linear-gradient(90deg, #101828 0%, rgba(16, 24, 40, 0.98) 25%, rgba(16, 24, 40, 0.85) 40%, rgba(16, 24, 40, 0.35) 65%, rgba(16, 24, 40, 0.05) 100%),
+    var(--tutor-hero-photo);
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+  background-repeat: no-repeat;
+}
+.tutor-profile-hero > * { width: 100%; }
+@media (max-width: 767px) {
+  .tutor-profile-hero {
+    min-height: clamp(176px, calc(46svh - 64px), 260px);
+    background-image:
+      linear-gradient(90deg, #101828 0%, rgba(16, 24, 40, 0.94) 30%, rgba(16, 24, 40, 0.7) 55%, rgba(16, 24, 40, 0.3) 80%, rgba(16, 24, 40, 0.15) 100%),
+      var(--tutor-hero-photo);
+    background-position: 0 0, 75% center;
+  }
+}
+/* The tutor's photo (or initials) in the banner: 156 px on large screens, smaller on phones and on short laptop windows (1280x585), so the banner does not grow past its height there. */
+.tutor-profile-photo { width: 96px; height: 96px; }
+@media (min-width: 640px) { .tutor-profile-photo { width: 128px; height: 128px; } }
+@media (min-width: 1024px) { .tutor-profile-photo { width: 156px; height: 156px; } }
+@media (min-width: 1024px) and (max-height: 700px) { .tutor-profile-photo { width: 120px; height: 120px; } }
+@media (max-width: 639px) and (max-height: 680px) { .tutor-profile-photo { width: 88px; height: 88px; } }
