@@ -44,7 +44,14 @@ test('the banner, subject tiles, hours blocks and price panel come from the page
     await expect(hero).toContainText('Tutor for Grades 4 to 12');
     const bg = await hero.evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toContain('linear-gradient');
-    expect(bg).toContain('tutor-profile-hero.webp');
+    // Tablets and computers: the CEO's library photograph across the whole banner; phones: the approved navy-and-photo banner (CEO's fidelity correction, 10 Dec 2026).
+    if (width >= 768) {
+      expect(bg).toContain('tutor-profile-hero-desktop.webp');
+      expect(await hero.evaluate((el) => getComputedStyle(el).backgroundSize)).toMatch(/^cover(, cover)?$/);
+    } else {
+      expect(bg).toContain('tutor-profile-hero.webp');
+      expect(bg).not.toContain('tutor-profile-hero-desktop.webp');
+    }
     // No approved photo: the first letter, never a made-up face.
     await expect(page.locator('[data-initials]')).toHaveText('N');
     await expect(page.getByTestId('tutor-photo')).toHaveCount(0);
@@ -65,7 +72,7 @@ test('the banner, subject tiles, hours blocks and price panel come from the page
     await expect(blocks.nth(0)).toContainText('4pm to 8pm');
     await expect(blocks.nth(1)).toContainText('Saturday and Sunday');
     await expect(blocks.nth(1)).toContainText('9am to 8pm');
-    await expect(page.locator('[data-hours]')).toContainText('booked only when Nomathemba accepts');
+    await expect(page.locator('[data-hours-note]')).toHaveText('All times are SAST. Lessons are confirmed once Nomathemba accepts your request.');
 
     const panel = page.locator('[data-price-panel]');
     await expect(panel).toContainText('R280');
@@ -180,4 +187,36 @@ test('a tier line and a record sit behind See more under the Book button', async
   await expect(page.locator('[data-level-basis="record"]')).toContainText('Nomathemba reached this level with:');
   // the record has no "Credential on record" line in the panel
   await expect(page.locator('[data-price-panel]')).not.toContainText('Credential on record');
+});
+
+// CEO's fidelity correction (10 Dec 2026): on a computer the navy price panel is the top of the card itself (no white border around it); on phones it stays the approved inset panel.
+// A level name never breaks inside the word: on a 320 px phone the level moves under the price instead.
+test('computer: the price panel is the top of the card; phones: inset panel, and the level name never breaks mid-word', async ({ page }) => {
+  await world(page);
+  await page.setViewportSize({ width: 1731, height: 909 });
+  await page.goto('/t/NOMA');
+  await expect(page.locator('[data-price-panel]')).toBeVisible({ timeout: 15_000 });
+  const card = (await page.locator('[data-level-card]').boundingBox())!;
+  const panel = (await page.locator('[data-price-panel]').boundingBox())!;
+  expect(Math.abs(panel.x - card.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(panel.y - card.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(panel.width - card.width)).toBeLessThanOrEqual(2);
+  for (const width of [320, 360, 375, 390, 412, 430]) {
+    for (const tutor of [{}, { level_name: 'Associate', level_id: '1A', price: 180 }, { level_name: 'Expert', level_id: '4C', price: 2400, discount: { percent: 15, lessons: 3 } }]) {
+      await world(page, tutor);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/t/NOMA');
+      await expect(page.locator('[data-price-panel]')).toBeVisible({ timeout: 15_000 });
+      const facts = await page.evaluate(() => {
+        const name = document.querySelector('[data-level-name]')!;
+        const panelEl = document.querySelector('[data-price-panel]')!;
+        const cardEl = document.querySelector('[data-level-card]')!;
+        return { lines: name.getClientRects().length, overflow: panelEl.scrollWidth - panelEl.clientWidth, inset: panelEl.getBoundingClientRect().left - cardEl.getBoundingClientRect().left };
+      });
+      expect(facts.lines, `${width}px ${JSON.stringify(tutor)}`).toBe(1);
+      expect(facts.overflow).toBeLessThanOrEqual(0);
+      expect(facts.inset).toBeGreaterThan(10);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    }
+  }
 });

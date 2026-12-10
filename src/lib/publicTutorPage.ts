@@ -52,8 +52,8 @@ export const PUBLIC_PAGE_COPY = {
   notTaking: (name: string, onConfirm = false) => `${name} has not set working hours yet, so a lesson cannot be ${onConfirm ? 'booked' : 'requested'} at the moment.`,
   hoursNote: (name: string, onConfirm = false) =>
     onConfirm
-      ? 'South African time. Choose an open time inside these hours, at least 24 hours ahead. The lesson is booked when you confirm it.'
-      : `South African time. You ask for a time inside these hours, and the lesson is booked only when ${name} accepts.`,
+      ? 'All times are SAST. Choose an open time at least 24 hours ahead; the lesson is confirmed when you confirm it.'
+      : `All times are SAST. Lessons are confirmed once ${name} accepts your request.`,
   hoursHeading: (name: string) => `When ${name} teaches`,
   subjectsHeading: (name: string) => `What ${name} teaches`,
   subjectsPending: (name: string) => `${name}'s subjects are being approved.`,

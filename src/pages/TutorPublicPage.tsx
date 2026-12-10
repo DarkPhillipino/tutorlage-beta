@@ -7,7 +7,7 @@ import { PUBLIC_PAGE_COPY as COPY, bookPath, countPageEvent, profileLink, signUp
 import { useNoIndex, usePublicTutor } from '../lib/publicTutorHooks';
 import { BASE_PATH } from '../lib/siteUrl';
 import { TutorLevelCard, moneyFor, offerPrice } from '../components/TutorLevelCard';
-import { BOOK_BUTTON, BookLabel, HoursTiles, MobileBookBar, ProfileHero, ProfileTopBar, SubjectTiles, useScrolledPast } from '../components/TutorProfile';
+import { BOOK_BUTTON, BookLabel, HoursTiles, MobileBookBar, PROFILE_WIDTH, ProfileHero, ProfileTopBar, SubjectTiles, useScrolledPast } from '../components/TutorProfile';
 import { TutorPageMissing } from '../components/TutorPageMissing';
 
 // A tutor's own public page, /t/CODE (CEO, 24 Nov 2026; job P slice 1; reworked 25 Nov 2026, PM line 79; redesigned to the CEO's "Public tutor profile" specification, 10 Dec 2026). Public: no sign-in.
@@ -81,14 +81,14 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
       <ProfileTopBar signInTo={bookPath(page.code)} signUpTo={signUpPath(page.code)} signedOut={!loading && !session} />
       <ProfileHero name={page.firstName} photo={page.photo} subtitle={tutorSubtitle(page.subjects)} />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 -mt-5 sm:-mt-8 pb-[110px] lg:pb-12 flex-1">
+      <main className={`relative z-10 ${PROFILE_WIDTH} -mt-5 sm:-mt-8 pb-[110px] lg:pb-12 flex-1`}>
         {missing && (
           <p role="status" data-page-missing className="mb-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm font-semibold text-[#101828] shadow-sm">{missing}</p>
         )}
-        <div className={`grid gap-4 lg:gap-6 items-start ${hasLeft ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,30rem)] lg:justify-center'}`}>
+        <div className={`grid gap-4 lg:gap-6 xl:gap-7 items-start ${hasLeft ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,32rem)] lg:justify-center'}`}>
           <div className={`${hasLeft ? 'lg:col-start-2' : 'lg:col-start-1'} lg:row-start-1 lg:sticky lg:top-4 min-w-0`} data-book-column>
             <TutorLevelCard page={page}>
-              <div className="mt-5 space-y-3">
+              <div className="mt-5 xl:mt-6 space-y-3">
                 {canBook ? (
                   <Link ref={bookRef} to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON} data-book>
                     <BookLabel label={COPY.book}>
@@ -98,11 +98,11 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
                     </BookLabel>
                   </Link>
                 ) : (
-                  <button type="button" disabled aria-disabled="true" data-book className="w-full min-h-[60px] flex items-center justify-center gap-3 bg-slate-200 text-slate-700 text-lg font-bold rounded-xl cursor-not-allowed">
+                  <button type="button" disabled aria-disabled="true" data-book className="w-full min-h-[60px] lg:min-h-[62px] 2xl:min-h-[66px] flex items-center justify-center gap-3 bg-slate-200 text-slate-700 text-lg lg:text-xl 2xl:text-[26px] font-bold rounded-xl cursor-not-allowed">
                     <BookLabel label={COPY.book} />
                   </button>
                 )}
-                {canBook && <p className="text-[15px] text-[#475569] text-center leading-relaxed">{COPY.bookNote(page.firstName, page.booksOnConfirm)}</p>}
+                {canBook && <p className="text-[15px] 2xl:text-[17px] text-[#475569] text-center leading-relaxed">{COPY.bookNote(page.firstName, page.booksOnConfirm)}</p>}
                 {page.discount && <p className="text-sm text-[#475569] text-center" data-discount>{COPY.discountNote(page.discount.percent, page.discount.lessons)}</p>}
                 {page.takingRequests && page.plans && <p className="text-sm font-semibold text-[#101828] text-center" data-plans-offered>{COPY.plans(page.firstName)}</p>}
                 {canCopy && (

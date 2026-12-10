@@ -12,11 +12,19 @@ import { gradesInWords, hoursBlocks, type PublicPageSubject } from '../lib/publi
 // button and real credential ticks. No purple anywhere.
 
 export const PROFILE_CARD = 'bg-white border border-[#E2E8F0] rounded-2xl sm:rounded-[20px] p-4 sm:p-6 shadow-[0_4px_6px_rgba(16,24,40,0.04),0_12px_24px_rgba(16,24,40,0.04)]';
-export const PROFILE_HEADING = 'flex items-center gap-2.5 text-xl sm:text-[22px] font-bold text-[#101828] mb-4';
+export const PROFILE_HEADING = 'flex items-center gap-2.5 lg:gap-3 text-xl sm:text-[22px] lg:text-2xl 2xl:text-[26px] font-bold text-[#101828] mb-4';
+// Laptops and larger (CEO's fidelity correction, 10 Dec 2026): a taller button with a larger label and calendar, in the reference's proportions. Phones keep 60 px and 18 px.
 export const BOOK_BUTTON =
-  'w-full min-h-[60px] flex items-center justify-center gap-3 bg-[#15803D] hover:bg-[#166534] hover:shadow-[0_4px_12px_rgba(21,128,61,0.15)] text-white rounded-xl text-lg font-bold cursor-pointer transition-[background-color,box-shadow] duration-150 focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#15803D] focus-visible:outline-offset-4';
+  'w-full min-h-[60px] lg:min-h-[62px] 2xl:min-h-[66px] flex items-center justify-center gap-3 bg-[#15803D] hover:bg-[#166534] hover:shadow-[0_4px_12px_rgba(21,128,61,0.15)] text-white rounded-xl text-lg lg:text-xl 2xl:text-[26px] font-bold cursor-pointer transition-[background-color,box-shadow] duration-150 focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-[#15803D] focus-visible:outline-offset-4';
 
-const HERO_URL = `${import.meta.env?.BASE_URL ?? '/'}images/tutor-profile-hero.webp`;
+// The page's outer edges from 1280 px: about 6 percent of the width on each side (the CEO's reference), the top bar's logo and buttons at about 4 percent. Between 1024 and 1279 px, 4 percent,
+// so the two columns keep room for the price panel and the Book button stays on the first screen of a short laptop window.
+export const PROFILE_WIDTH = 'mx-auto w-full max-w-[1320px] lg:max-w-[2000px] px-4 sm:px-6 lg:px-[4vw] xl:px-[6vw]';
+
+const BASE = import.meta.env?.BASE_URL ?? '/';
+// Phones (under 768 px): the navy-and-photo banner the CEO approved on 10 Dec. Tablets and computers: the CEO's own library photograph across the whole banner (supplied 10 Dec, stored unchanged).
+const HERO_URL = `${BASE}images/tutor-profile-hero.webp`;
+const HERO_WIDE_URL = `${BASE}images/tutor-profile-hero-desktop.webp`;
 
 // The top bar of the public page. Signed out: About, Sign in and Create account, and both account buttons keep the visitor on THIS tutor's path (/t/CODE/book shows sign-in and then the booking
 // page; /t/CODE/signup makes the account and then opens the same booking page). Signed in: the logo and About only, never the app's own menu. Under 768 px the links fold into a menu.
@@ -25,7 +33,7 @@ export function ProfileTopBar({ signInTo, signUpTo, signedOut }: { signInTo: str
   const linkClass = 'text-[15px] font-medium text-slate-200 hover:text-white px-3 py-2 rounded-lg';
   return (
     <header className="bg-[#101828] text-white relative z-30" data-profile-bar>
-      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 h-16 md:h-[72px] flex items-center justify-between gap-3">
+      <div className="mx-auto max-w-[1320px] lg:max-w-[2000px] px-4 sm:px-6 lg:px-[4vw] h-16 md:h-[72px] flex items-center justify-between gap-3">
         <Link to="/" className="inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight text-white py-2">
           <BrandMark className="w-10 h-10" />
           <BrandWords sloganClassName="text-[11px] text-slate-300" />
@@ -65,12 +73,13 @@ export function ProfileTopBar({ signInTo, signUpTo, signedOut }: { signInTo: str
   );
 }
 
-// The banner: one photograph (public/images/tutor-profile-hero.webp, cap, books and globe on its right), solid navy behind the tutor fading into the picture. The photo, name and grade line are
-// ordinary page elements over it. Without an approved photo, a plain circle with the first letter of the name (nothing made up).
+// The banner: on phones one photograph (public/images/tutor-profile-hero.webp, cap, books and globe on its right) with solid navy behind the tutor; from 768 px the CEO's library photograph
+// (tutor-profile-hero-desktop.webp) across the whole width under a navy gradient that clears to the right. The photo, name and grade line are ordinary page elements over it. Without an
+// approved photo, a plain circle with the first letter of the name (nothing made up).
 export function ProfileHero({ name, photo, subtitle }: { name: string; photo: string | null; subtitle: string }) {
   return (
-    <div className="tutor-profile-hero text-white" style={{ '--tutor-hero-photo': `url('${HERO_URL}')` } as React.CSSProperties} data-hero>
-      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-12 pt-5 pb-10 sm:pb-12 flex items-center gap-4 sm:gap-6 min-h-[inherit]">
+    <div className="tutor-profile-hero text-white" style={{ '--tutor-hero-photo': `url('${HERO_URL}')`, '--tutor-hero-photo-wide': `url('${HERO_WIDE_URL}')` } as React.CSSProperties} data-hero>
+      <div className="mx-auto max-w-[1320px] lg:max-w-[2000px] px-4 sm:px-6 lg:px-[calc(4vw+16px)] xl:px-[calc(6vw+16px)] pt-5 pb-10 sm:pb-12 flex items-center gap-4 sm:gap-6 lg:gap-7 min-h-[inherit]">
         {photo ? (
           <img
             src={photo}
@@ -90,8 +99,8 @@ export function ProfileHero({ name, photo, subtitle }: { name: string; photo: st
           </span>
         )}
         <div className="min-w-0 [text-shadow:0_1px_12px_rgba(16,24,40,0.55)]">
-          <h1 className="font-serif text-[32px] sm:text-[40px] lg:text-[46px] leading-tight break-words">{name}</h1>
-          <p className="text-[17px] lg:text-[19px] text-slate-200 mt-1">{subtitle}</p>
+          <h1 className="font-serif text-[32px] sm:text-[40px] lg:text-[46px] 2xl:text-[54px] leading-tight break-words">{name}</h1>
+          <p className="text-[17px] lg:text-[19px] 2xl:text-[22px] text-slate-200 mt-1">{subtitle}</p>
         </div>
       </div>
     </div>
@@ -110,20 +119,27 @@ const ICONS: [RegExp, LucideIcon][] = [
 ];
 export const subjectIcon = (subject: string): LucideIcon => ICONS.find(([re]) => re.test(subject))?.[1] ?? GraduationCap;
 
-// The subjects as tiles: information, not buttons. Long names wrap; nothing is cut off.
+// The subjects as tiles: information, not buttons. Long names wrap; nothing is cut off. Phones keep the approved 76 px tiles; laptops and larger have the reference's compact tiles (about
+// 64 px, 8 px between rows) with bolder subject names.
+const HEADING_ICON = 'w-6 h-6 lg:w-7 lg:h-7 2xl:w-8 2xl:h-8 shrink-0';
+const TILE_GRID = 'grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-x-3 lg:gap-y-2';
+const TILE = 'flex items-center gap-3.5 lg:gap-4 min-h-[76px] lg:min-h-[64px] rounded-xl bg-[#F1F5F9] p-4 lg:py-2.5 lg:px-5 2xl:py-2';
+const TILE_ICON = 'w-7 h-7 2xl:w-8 2xl:h-8 shrink-0 text-[#101828]';
+const TILE_NAME = 'block text-base lg:text-[17px] 2xl:text-lg font-semibold lg:font-bold text-[#101828] leading-snug break-words';
+const TILE_LINE = 'block text-sm lg:text-[15px] 2xl:text-base text-[#475569] mt-0.5 lg:mt-0';
 export function SubjectTiles({ heading, subjects }: { heading: string; subjects: PublicPageSubject[] }) {
   return (
     <section className={PROFILE_CARD} data-subjects>
-      <h2 className={PROFILE_HEADING}><BookOpen className="w-6 h-6 shrink-0" aria-hidden="true" />{heading}</h2>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <h2 className={PROFILE_HEADING}><BookOpen className={HEADING_ICON} aria-hidden="true" />{heading}</h2>
+      <ul className={TILE_GRID}>
         {subjects.map((s) => {
           const Icon = subjectIcon(s.subject);
           return (
-            <li key={`${s.subject}/${s.minGrade}/${s.maxGrade}`} className="flex items-center gap-3.5 min-h-[76px] rounded-xl bg-[#F1F5F9] p-4" data-subject-tile>
-              <Icon className="w-7 h-7 shrink-0 text-[#101828]" aria-hidden="true" />
+            <li key={`${s.subject}/${s.minGrade}/${s.maxGrade}`} className={TILE} data-subject-tile>
+              <Icon className={TILE_ICON} aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-base font-semibold text-[#101828] leading-snug break-words">{s.subject}</span>
-                <span className="block text-sm text-[#475569] mt-0.5">{gradesInWords(s.minGrade, s.maxGrade)}</span>
+                <span className={TILE_NAME}>{s.subject}</span>
+                <span className={TILE_LINE}>{gradesInWords(s.minGrade, s.maxGrade)}</span>
               </span>
             </li>
           );
@@ -138,20 +154,21 @@ export function HoursTiles({ heading, hours, note }: { heading: string; hours: s
   const blocks = hoursBlocks(hours);
   return (
     <section className={PROFILE_CARD} data-hours>
-      <h2 className={PROFILE_HEADING}><Clock className="w-6 h-6 shrink-0" aria-hidden="true" />{heading}</h2>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <h2 className={PROFILE_HEADING}><Clock className={HEADING_ICON} aria-hidden="true" />{heading}</h2>
+      <ul className={TILE_GRID}>
         {blocks.map((b) => (
-          <li key={`${b.days}/${b.times}`} className="flex items-center gap-3.5 min-h-[76px] rounded-xl bg-[#F1F5F9] p-4" data-hours-block>
-            <CalendarDays className="w-7 h-7 shrink-0 text-[#101828]" aria-hidden="true" />
+          <li key={`${b.days}/${b.times}`} className={TILE} data-hours-block>
+            <CalendarDays className={TILE_ICON} aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block text-base font-semibold text-[#101828] leading-snug break-words">{b.days}</span>
-              {b.times && <span className="block text-sm text-[#475569] mt-0.5">{b.times}</span>}
+              <span className={TILE_NAME}>{b.days}</span>
+              {b.times && <span className={TILE_LINE}>{b.times}</span>}
             </span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] px-4 py-3 text-sm text-[#475569]">
-        <Info className="w-5 h-5 shrink-0 mt-px text-[#475569]" aria-hidden="true" />
+      {/* Laptops and larger: the reference's compact notice, a light grey strip like the tiles. Phones keep the approved outlined box. */}
+      <p className="mt-3 lg:mt-2 flex items-start lg:items-center gap-2.5 lg:gap-3 rounded-xl border border-[#E2E8F0] lg:border-transparent lg:bg-[#F1F5F9] px-4 py-3 lg:px-5 lg:py-2.5 text-sm lg:text-[15px] text-[#475569]" data-hours-note>
+        <Info className="w-5 h-5 shrink-0 mt-px lg:mt-0 text-[#475569]" aria-hidden="true" />
         <span>{note}</span>
       </p>
     </section>
@@ -162,7 +179,7 @@ export function HoursTiles({ heading, hours, note }: { heading: string; hours: s
 export function BookLabel({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
     <>
-      <CalendarCheck className="w-6 h-6 shrink-0" aria-hidden="true" />
+      <CalendarCheck className="w-6 h-6 lg:w-7 lg:h-7 2xl:w-8 2xl:h-8 shrink-0" aria-hidden="true" />
       <span>{label}</span>
       {children}
     </>

@@ -66,7 +66,7 @@ async function main() {
   check('where the tutor books on confirm the public page says so and never speaks of asking or accepting', /confirm your booking/.test(c.bookNote('A', true)) && /at least 24 hours ahead/.test(c.hoursNote('A', true)) && !/request|accept|ask/i.test(c.bookNote('A', true) + c.hoursNote('A', true)));
   const allWords = JSON.stringify(c) + [c.bookNote('A'), c.discountNote(10, 3), c.notTaking('A'), c.hoursNote('A'), c.recordHeading('A')].join(' ');
   check('the discount is said of a new parent or learner account only; the time is asked for and booked only on acceptance; no other tutor is offered',
-    c.discountNote(10, 3) === 'A new parent or learner account created from this page pays 10% less on its first 3 lessons.' && /booked only when A accepts/.test(c.hoursNote('A')) && !/another tutor|any tutor/i.test(allWords));
+    c.discountNote(10, 3) === 'A new parent or learner account created from this page pays 10% less on its first 3 lessons.' && /^All times are SAST\. Lessons are confirmed once A accepts your request\.$/.test(c.hoursNote('A')) && !/another tutor|any tutor/i.test(allWords));
   check('no "vetted", "certified", "background-checked", "free", "instant" or "wallet" in the page words', !/vetted|certified|background|\bfree\b|instant|wallet/i.test(allWords) && !/vetted|certified|background/i.test(read('src/pages/TutorPublicPage.tsx') + read('src/components/TutorLevelCard.tsx')));
   check('the consent line says what is shown (the photo only once approved), that there is no surname, and that it can be switched off at once', /first name, your subjects and grades, your level and price, the qualification, study or other basis your level rests on, your weekly hours/.test(PUBLIC_PAGE_COPY.consent)
     && /your photo once the company has approved it\. No surname and no contact details/.test(PUBLIC_PAGE_COPY.consent) && !/No photo/.test(PUBLIC_PAGE_COPY.consent) && /switch it off at any time and the page disappears at once/.test(PUBLIC_PAGE_COPY.consent));
@@ -83,7 +83,8 @@ async function main() {
   // The CEO's profile redesign (10 Dec 2026): the banner is the one photograph plus the tutor's own approved photo, nothing else drawn as a picture.
   const profileParts = code('src/components/TutorProfile.tsx');
   check('the redesign shows only the approved photo as an image; the banner is the one local photograph under a gradient', (profileParts.match(/<img/g) ?? []).length === 1 && /images\/tutor-profile-hero\.webp/.test(profileParts)
-    && /linear-gradient\(90deg, #101828 0%/.test(read('src/index.css')));
+    && /images\/tutor-profile-hero-desktop\.webp/.test(profileParts) && /linear-gradient\(90deg, #101828 0%/.test(read('src/index.css'))
+    && /linear-gradient\(90deg, rgba\(16, 24, 40, 0\.92\) 0%/.test(read('src/index.css')) && !/blur\(/.test(read('src/index.css').slice(read('src/index.css').indexOf('.tutor-profile-hero'))));
   check('the colour rule is in the frame: a navy header and hero panel, cream page', /<header className="bg-\[#0F172A\]/.test(shell) && /bg-\[#0F172A\] text-white" data-hero/.test(shell) && /bg-\[#FAF7F2\]/.test(shell));
   check('robots.txt disallows /t/ and the sitemap has no /t/ entry', /^Disallow: \/t\/$/m.test(robotsTxt(PAGE_META)) && !/\/t\//.test(sitemapXml(PAGE_META)) && !PAGE_META.some((m) => m.path.startsWith('/t/')));
   const main = read('src/main.tsx');

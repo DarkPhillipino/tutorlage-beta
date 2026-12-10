@@ -128,7 +128,7 @@ test('the public page: navy bar and hero, one level card with the tutor\'s own c
   await expect(page.locator('s[data-price-was]')).toContainText('R280');
   await expect(page.locator('[data-price-now]')).toContainText('R252');
   await expect(page.locator('[data-level-basis="credential"]')).toContainText('Student teacher enrolled in a B.Ed or PGCE (proof of enrolment)');
-  await expect(page.getByText('booked only when Tessa accepts')).toBeVisible();
+  await expect(page.getByText('Lessons are confirmed once Tessa accepts your request.')).toBeVisible();
   await expect(page.locator('[data-discount]')).toHaveText('A new parent or learner account created from this page pays 10% less on its first 3 lessons.');
   // The Book button carries the percentage in a navy pill with white words.
   const off = page.locator('[data-book] [data-book-off]');
