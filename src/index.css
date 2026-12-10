@@ -359,3 +359,237 @@ input[type="password"]::-ms-clear {
 @media (prefers-reduced-motion: reduce) {
   .teaching-workspace *, .teaching-workspace *::before, .teaching-workspace *::after, .teaching-fade, .teaching-rise, .teaching-button, .teaching-icon-button { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------
+   THE ABOUT PAGE (/about and the app's About view; redesign 10 Dec 2026, CEO's spec "About page redesign"; src/components/AboutPage.tsx and
+   src/pages/AboutPublic.tsx). The site's own colours: cream #FAF7F2 (60), navy #0F172A (30), green #15803D (10). The hero photograph is one picture;
+   the fade into the cream is a CSS gradient whose colour is the page cream, never baked into the file. Sizes step down at 1440, 1024 and 768 px.
+   --------------------------------------------------------------------------------------------------------------------------------------- */
+.about-page {
+  --about-cream: #FAF7F2;
+  --about-cream-rgb: 250, 247, 242;
+  --about-navy: #0F172A;
+  --about-green: #15803D;
+  --about-green-dark: #166534;
+  --about-pad: 64px;
+  --about-gap: 64px;
+  --about-h2: 32px;
+  --about-body: 17px;
+  --about-card-pad: 28px;
+  --about-card-icon: 26px;
+  background: var(--about-cream);
+  color: var(--about-navy);
+  overflow-x: clip;
+}
+.about-page *, .about-page *::before, .about-page *::after { box-sizing: border-box; }
+.about-icon { display: block; flex-shrink: 0; width: var(--icon-size, 24px); height: var(--icon-size, 24px); stroke-width: 1.8; color: var(--about-green); }
+.about-icon--btn, .about-icon--link { --icon-size: 18px; color: currentColor; }
+.about-icon--cap { --icon-size: 20px; color: currentColor; }
+.about-icon--card { --icon-size: var(--about-card-icon); }
+.about-icon--shield { --icon-size: 30px; }
+.about-icon--check { --icon-size: 18px; margin-top: 3px; }
+.about-icon--contact { --icon-size: 20px; margin-top: 2px; }
+
+.about-container { width: 100%; max-width: calc(1100px + 2 * var(--about-pad)); margin-inline: auto; padding-inline: var(--about-pad); }
+.about-eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 600; line-height: 1.4; letter-spacing: 0.12em; text-transform: uppercase; color: var(--about-green); }
+.about-eyebrow--light { color: #4ADE80; font-size: 12px; }
+.about-accent { color: var(--about-green); }
+
+/* Buttons: 48 px high, 8 px corners, 15 px words. */
+.about-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.about-btn--primary { background: var(--about-green); color: #fff; border: 1px solid var(--about-green); }
+.about-btn--primary:hover { background: var(--about-green-dark); border-color: var(--about-green-dark); }
+.about-btn--secondary { background: #fff; color: var(--about-navy); border: 1.5px solid var(--about-navy); }
+.about-btn--secondary:hover { background: #F1F5F9; }
+.about-page a:focus-visible, .about-page button:focus-visible { outline: 3px solid var(--about-green); outline-offset: 3px; }
+.about-founder a:focus-visible { outline-color: #4ADE80; }
+
+/* 1. HERO. The photograph sits on the right (62 %), the words on the cream on the left, and the gradient joins them. */
+.about-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 440px; background: var(--about-cream); display: flex; align-items: center; }
+.about-hero__image { position: absolute; inset: 0 0 0 auto; width: 62%; height: 100%; z-index: -2; }
+.about-hero__image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 65% center; }
+.about-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--about-cream) 0%,
+    var(--about-cream) 36%,
+    rgba(var(--about-cream-rgb), 0.98) 40%,
+    rgba(var(--about-cream-rgb), 0.80) 46%,
+    rgba(var(--about-cream-rgb), 0.35) 53%,
+    rgba(var(--about-cream-rgb), 0) 65%);
+}
+.about-hero__content { width: 100%; max-width: 1440px; margin-inline: auto; padding: 48px var(--about-pad); }
+.about-hero__text { max-width: 570px; }
+.about-hero__title { margin: 0; font-size: 48px; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; color: var(--about-navy); }
+.about-hero__description { margin: 20px 0 0; max-width: 510px; font-size: 17px; line-height: 1.6; color: #334155; }
+.about-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+
+/* 2. WHY TUTORLAGE EXISTS: full width, navy, centred. */
+.about-founder { background: var(--about-navy); color: #fff; padding: 48px 32px; text-align: center; }
+.about-founder__inner { max-width: 800px; margin: 0 auto; }
+.about-founder__title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.25; color: #fff; }
+.about-founder__text { margin: 18px auto 0; font-size: 17px; line-height: 1.7; color: #E2E8F0; }
+.about-founder__line { display: block; width: 40px; height: 3px; margin: 24px auto 14px; background: var(--about-green); border-radius: 2px; }
+.about-founder__name { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; color: #fff; }
+.about-founder__role { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #CBD5E1; }
+
+/* Ordinary sections. */
+.about-section { padding-block: var(--about-gap) 0; }
+.about-section__title { margin: 0 0 28px; font-size: var(--about-h2); font-weight: 700; line-height: 1.25; color: var(--about-navy); }
+
+/* 3. WHO WE SERVE: two white cards, equal height side by side. */
+.about-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.about-card { display: flex; flex-direction: column; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: var(--about-card-pad); }
+.about-card__icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 10px; background: #EDF5EE; }
+.about-card__title { margin: 18px 0 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--about-navy); }
+.about-card__body { margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: #334155; flex: 1; }
+.about-card__link { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; margin-top: 12px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 600; color: var(--about-green); text-decoration: none; cursor: pointer; }
+.about-card__link:hover { color: var(--about-green-dark); text-decoration: underline; text-underline-offset: 3px; }
+.about-roadmap { margin: 20px 0 0; max-width: 760px; font-size: 15px; line-height: 1.6; color: #475569; }
+
+/* 4. HOW IT WORKS: numbered circles joined by a line. */
+.about-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.about-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.about-step:not(:last-child)::after { content: ""; position: absolute; top: 23px; left: 60px; right: -12px; height: 2px; background: var(--about-green); opacity: 0.35; }
+.about-step__number { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--about-green); color: #fff; font-size: 20px; font-weight: 700; line-height: 1; }
+.about-step__text { margin-top: 14px; }
+.about-step__title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--about-navy); }
+.about-step__body { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #475569; }
+
+/* 5. SAFETY AND SUPPORT: a pale green panel. */
+.about-safety { background: #EDF5EE; border: 1px solid #D5E8D9; border-radius: 14px; padding: 32px; }
+.about-safety__title { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 28px; font-weight: 700; line-height: 1.25; color: var(--about-navy); }
+.about-safety__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; }
+.about-safety__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.about-safety__row { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.6; color: #1E293B; overflow-wrap: anywhere; }
+.about-safety__link { color: #14532D; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(21, 128, 61, 0.45); text-underline-offset: 3px; }
+.about-safety__link:hover { text-decoration-color: currentColor; }
+/* The links sit inside sentences; a taller invisible hit area makes them easier to tap without moving the words. */
+.about-safety__link { display: inline-block; padding-block: 12px; margin-block: -12px; }
+
+/* 6. THE CLOSING CALL TO ACTION. */
+.about-cta { padding-block: var(--about-gap); }
+.about-cta__inner { text-align: center; }
+.about-cta__title { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.25; color: var(--about-navy); }
+.about-cta__text { margin: 12px auto 0; max-width: 560px; font-size: 16px; line-height: 1.6; color: #475569; }
+.about-cta__button { margin-top: 24px; min-width: 160px; }
+
+/* Laptop, 1024 to 1439 px. */
+@media (max-width: 1439.98px) {
+  .about-page { --about-pad: 40px; --about-gap: 48px; --about-h2: 30px; --about-body: 16px; --about-card-pad: 24px; --about-card-icon: 24px; }
+  .about-hero { min-height: 400px; }
+  .about-hero__title { font-size: 42px; }
+  .about-hero__text { max-width: min(570px, 46vw); }
+  .about-hero__description { font-size: 16px; }
+}
+/* Tablet, 768 to 1023 px: the words get a little more room, so the photograph moves right and the fade with it. */
+@media (max-width: 1023.98px) {
+  .about-page { --about-pad: 32px; --about-gap: 40px; --about-h2: 28px; --about-card-pad: 22px; }
+  .about-hero { min-height: 390px; }
+  .about-hero__title { font-size: 36px; }
+  .about-hero__image { width: 56%; }
+  .about-hero__text { max-width: 50vw; }
+  .about-hero::after {
+    background: linear-gradient(90deg,
+      var(--about-cream) 0%,
+      var(--about-cream) 44%,
+      rgba(var(--about-cream-rgb), 0.97) 50%,
+      rgba(var(--about-cream-rgb), 0.70) 56%,
+      rgba(var(--about-cream-rgb), 0.25) 63%,
+      rgba(var(--about-cream-rgb), 0) 72%);
+  }
+  .about-hero__actions .about-btn { padding: 0 18px; }
+  .about-hero__image img { object-position: 40% center; } /* the narrower photograph would otherwise put the cap under the fade */
+  .about-steps { gap: 16px; }
+  .about-step:not(:last-child)::after { right: -8px; }
+  .about-safety__grid { grid-template-columns: 1fr; }
+}
+/* Phone, up to 767 px: the photograph above the words with a short fade down into the cream, buttons full width, one column, steps down the page. */
+@media (max-width: 767.98px) {
+  .about-page { --about-pad: 20px; --about-gap: 32px; --about-h2: 26px; --about-card-pad: 20px; --about-card-icon: 22px; }
+  .about-hero { display: block; min-height: auto; }
+  .about-hero__image { position: relative; inset: auto; width: 100%; height: clamp(190px, 56vw, 280px); z-index: auto; }
+  .about-hero__image img { object-position: 65% 75%; } /* the cap and books sit low in the picture: keep them above the fade */
+  .about-hero__image::after { content: ""; position: absolute; inset: auto 0 0; height: 48px; pointer-events: none; background: linear-gradient(to bottom, rgba(var(--about-cream-rgb), 0), var(--about-cream)); }
+  .about-hero::after { display: none; }
+  .about-hero__content { padding: 12px 20px 32px; }
+  .about-hero__text { max-width: 100%; }
+  .about-hero__title { font-size: clamp(28px, 8vw, 36px); line-height: 1.15; letter-spacing: -0.02em; }
+  .about-hero__description { font-size: 15px; line-height: 1.6; margin-top: 14px; }
+  .about-hero__actions { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+  .about-hero__actions > a, .about-hero__actions > button { width: 100%; min-height: 48px; justify-content: center; }
+  .about-hero__actions .about-icon--cap { --icon-size: 18px; }
+  .about-eyebrow { font-size: 12px; margin-bottom: 10px; }
+
+  .about-founder { padding: 36px 20px; }
+  .about-eyebrow--light { font-size: 11px; }
+  .about-founder__title { font-size: 26px; }
+  .about-founder__text { font-size: 15px; line-height: 1.65; margin-top: 14px; }
+  .about-founder__line { width: 32px; margin: 20px auto 12px; }
+  .about-founder__name { font-size: 14px; }
+  .about-founder__role { font-size: 12px; }
+
+  .about-section__title { margin-bottom: 20px; }
+  .about-cards { grid-template-columns: 1fr; gap: 12px; }
+  .about-card__icon { width: 40px; height: 40px; }
+  .about-card__title { font-size: 19px; margin-top: 14px; }
+  .about-card__body { font-size: 15px; }
+  .about-card__link { font-size: 14px; margin-top: 8px; }
+  .about-roadmap { font-size: 14px; }
+
+  .about-steps { grid-template-columns: 1fr; gap: 0; }
+  .about-step { flex-direction: row; align-items: flex-start; gap: 16px; padding-bottom: 24px; }
+  .about-step:last-child { padding-bottom: 0; }
+  .about-step:not(:last-child)::after { top: 40px; bottom: 0; left: 19px; right: auto; width: 2px; height: auto; }
+  .about-step__number { width: 40px; height: 40px; font-size: 16px; }
+  .about-step__text { margin-top: 0; padding-top: 7px; }
+  .about-step__title { font-size: 16px; }
+  .about-step__body { font-size: 14px; margin-top: 6px; }
+
+  .about-safety { padding: 20px; border-radius: 12px; }
+  .about-safety__title { font-size: 24px; gap: 8px; margin-bottom: 16px; }
+  .about-icon--shield { --icon-size: 26px; }
+  .about-icon--check { --icon-size: 16px; margin-top: 3px; }
+  .about-icon--contact { --icon-size: 18px; margin-top: 2px; }
+  .about-safety__row { gap: 8px; font-size: 14px; }
+
+  .about-cta { padding-block: 40px; }
+  .about-cta__title { font-size: 28px; }
+  .about-cta__text { font-size: 15px; }
+}
+
+/* THE PUBLIC /about TOP BAR: navy, 70 px (64 px under 1024 px), a green line under About; the links fold into a menu button under 1024 px. */
+.ab-nav { background: #0F172A; position: sticky; top: 0; z-index: 40; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.ab-nav__inner { position: relative; display: flex; align-items: center; gap: 12px; height: 70px; max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 64px); }
+.ab-nav__logo { display: inline-flex; align-items: center; min-height: 44px; gap: 10px; margin-right: auto; color: #fff; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; }
+.ab-nav__links { display: flex; align-self: stretch; align-items: stretch; gap: 32px; margin-right: 8px; }
+.ab-nav__links a { position: relative; display: flex; align-items: center; color: #fff; font-size: 15px; font-weight: 500; line-height: 1.2; text-decoration: none; }
+.ab-nav__links a:hover { color: #86EFAC; }
+.ab-nav__links a.is-current { font-weight: 700; }
+.ab-nav__links a.is-current::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 3px; background: #15803D; border-radius: 3px 3px 0 0; }
+.ab-nav__help { margin-right: 16px; }
+.ab-nav__buttons { display: flex; align-items: center; gap: 12px; }
+.ab-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 20px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 150ms, border-color 150ms; }
+.ab-btn--outline { border: 1px solid rgba(255, 255, 255, 0.85); color: #fff; }
+.ab-btn--outline:hover { background: rgba(255, 255, 255, 0.1); }
+.ab-btn--solid { background: #15803D; border: 1px solid #15803D; color: #fff; }
+.ab-btn--solid:hover { background: #166534; border-color: #166534; }
+.ab-nav a:focus-visible, .ab-nav button:focus-visible { outline: 3px solid #4ADE80; outline-offset: 2px; }
+.ab-nav__burger { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, 0.35); cursor: pointer; }
+.ab-nav__burger-icon { width: 24px; height: 24px; }
+.ab-nav__menu { display: none; flex-direction: column; padding: 8px 16px 18px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.ab-nav__menu a:not(.ab-btn) { display: flex; align-items: center; min-height: 48px; color: #fff; font-size: 16px; font-weight: 500; text-decoration: none; border-left: 3px solid transparent; padding-left: 10px; }
+.ab-nav__menu a.is-current { border-left-color: #15803D; font-weight: 700; }
+.ab-nav__menu-buttons { display: flex; gap: 12px; margin-top: 10px; }
+.ab-nav__menu-buttons .ab-btn { flex: 1; min-height: 44px; }
+@media (max-width: 1023.98px) {
+  .ab-nav__inner { height: 64px; }
+  .ab-nav__links, .ab-nav__buttons { display: none; }
+  .ab-nav__help { margin-right: 4px; }
+  .ab-nav__burger { display: inline-flex; }
+  .ab-nav__menu { display: flex; }
+}
+@media (max-width: 380px) {
+  .ab-nav__logo { font-size: 20px; gap: 8px; } /* the slogan stays with the logo (PM line 155) */
+  .ab-nav__inner { gap: 6px; }
+}

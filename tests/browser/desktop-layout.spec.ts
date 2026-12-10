@@ -322,6 +322,6 @@ test('phone: About is in the top bar and opens the About page', async ({ page })
   await walkWorld(page, 'student');
   await page.goto('/');
   await page.locator('header').getByRole('button', { name: /^about$/i }).click();
-  await expect(page.getByRole('heading', { name: 'About Tutorlage', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connecting learners with the right tutors', level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

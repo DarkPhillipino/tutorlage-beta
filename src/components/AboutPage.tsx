@@ -1,115 +1,251 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Calendar, Tag, Repeat, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, GraduationCap, Headphones, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { BUSINESS_INFO, SAFETY_EMAIL, SUPPORT_EMAIL, isBusinessInfoComplete } from '../lib/businessInfo';
+import { useAuth } from '../lib/AuthContext';
+import { useFoundingGateOn } from '../lib/foundingGatePublic';
 
-// Every line must be true today. The tutor-checking line is the CEO's approved wording (21 Oct 2026) and is true by construction:
-// approving a tutor is refused without both an ID document and a police clearance certificate on file. The payment line describes the
-// wallet and bank-transfer top-ups that went live on 3 Nov 2026. This page is also the public /about page (pages/AboutPublic.tsx).
-const PILLARS = [
-  {
-    icon: Send,
-    title: 'Matched to a tutor who fits',
-    body: "Send one request and a tutor who teaches your subject at your level accepts it.",
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Checked before they can accept',
-    body: 'Every Tutorlage tutor is 18 or older, has given us their ID and a police clearance certificate, and is approved by our team, subject by subject, before they can take a request.',
-  },
-  {
-    icon: Calendar,
-    title: 'Easy to book',
-    body: "Ask for a session straight away, pick a day and time that suits you, or book a time from a tutor's own page.",
-  },
-  {
-    icon: Tag,
-    title: 'One clear price',
-    body: 'Sessions start from R50 an hour. You choose a level and see the price before you send a request. You pay from lesson credit that you top up by bank transfer, and if no tutor accepts in time the price goes straight back to your credit. Card payments may be added later.',
-  },
-  {
-    icon: Repeat,
-    title: 'Learning pays',
-    body: "High-performing students, including recent matriculants and trainee teachers, earn part-time from what they're good at, and families get affordable help from people who know the work.",
-  },
+// THE ABOUT PAGE (redesign to the CEO's spec "About page redesign", 10 Dec 2026). Shown at the public /about (pages/AboutPublic.tsx, with its own navy top bar
+// and the site footer) and inside the signed-in app (App.tsx, view 'about'). Sections in order: hero photograph, navy founder statement, two audience cards,
+// four numbered steps, the safety and support panel, a closing call to action. Styles are in src/index.css under ".about-page".
+//
+// EVERY LINE MUST BE TRUE TODAY. The tutor-checking lines are the CEO's approved wording (21 Oct 2026), the same as the start page (pages/Landing.tsx), and are
+// true by construction: approving a tutor is refused without an ID document and a police clearance certificate on file, subject by subject. Left out on purpose:
+// any "qualified" or "certified" claim about tutors, and anything about card payments (not open yet). The old "Easy to book", "One clear price", "Learning pays"
+// and "Flexible learning" cards were folded into the audience cards and the steps (spec section 8).
+//
+// The photograph is ONE picture (public/images/about/, from the CEO's supplied image); the cap, books, globe and flag are in it, never drawn here. The fade into
+// the cream is a CSS gradient, never baked into the file.
+
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const HERO_DESKTOP = `${BASE}images/about/about-hero-desktop.webp`;
+const HERO_MOBILE = `${BASE}images/about/about-hero-mobile.webp`;
+
+const STEPS = [
+  { title: 'Find or request', body: 'Choose a subject, grade and budget.' },
+  { title: 'Get matched', body: 'Connect with a suitable tutor.' },
+  { title: 'Book a session', body: 'Choose a convenient day and time.' },
+  { title: 'Learn and grow', body: 'Attend your tutoring session.' },
 ];
 
-export const AboutPage: React.FC = () => {
+const SAFETY_POINTS = [
+  "Learners under 18 book through a parent or guardian's account.",
+  'Every tutor is 18 or older and has given us their ID and a police clearance certificate.',
+  'Our team approves each tutor, subject by subject, before they can take a request.',
+];
+
+interface Props {
+  // Inside the signed-in app the page is a view, not an address: these open the Learn or Teach screen and the Teaching page. Without them (the public /about)
+  // the buttons are plain links.
+  onOpenApp?: () => void;
+  onOpenTeaching?: () => void;
+}
+
+type Action = { label: string; to?: string; onClick?: () => void };
+
+const ActionLink: React.FC<{ action: Action; className: string; children: React.ReactNode }> = ({ action, className, children }) =>
+  action.onClick ? (
+    <button type="button" onClick={action.onClick} className={className}>{children}</button>
+  ) : (
+    <Link to={action.to ?? '/'} className={className}>{children}</Link>
+  );
+
+export const AboutPage: React.FC<Props> = ({ onOpenApp, onOpenTeaching }) => {
+  const { user, profile } = useAuth();
+  const gateOn = useFoundingGateOn();
+  const signedIn = !!user;
+  const isTutor = signedIn && profile?.role === 'tutor';
+
+  // Who sees which button. Signed out: find a tutor (the start page), become a tutor (the tutor sign-up, or the founding list while its gate is on), get started
+  // (sign in or join). Signed in: an account has one role, so a learner or parent is not offered the tutor sign-up (it would send them straight back, Footer.tsx
+  // master 7cr), and a tutor is offered their Teaching page instead of finding a tutor.
+  const openApp: Action = onOpenApp ? { label: '', onClick: onOpenApp } : { label: '', to: '/' };
+  const findTutor: Action | null = isTutor ? null : { ...openApp, label: 'Find a Tutor' };
+  const tutorAction: Action | null = !signedIn
+    ? { label: gateOn ? 'Join the founding tutors list' : 'Become a Tutor', to: gateOn ? '/teach' : '/signup/tutor' }
+    : isTutor
+      ? { label: 'Open your Teaching page', ...(onOpenTeaching ? { onClick: onOpenTeaching } : { to: '/teaching' }) }
+      : null;
+  const getStarted: Action = signedIn ? { ...openApp, label: 'Get Started' } : { label: 'Get Started', to: '/login' };
+  const phone = isBusinessInfoComplete() ? BUSINESS_INFO.phone : null;
+
   return (
-    <div className="max-w-3xl mx-auto w-full">
-      <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-slate-200/80">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight mb-4">
-          About Tutorlage
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-8">
-          Tutorlage connects learners with tutors who know their subject, and makes it easier for
-          high-performing students to earn money part-time as tutors. You send a request with your
-          subject, grade and budget, a tutor who fits accepts it, and your session takes place online.
-        </p>
-
-        <h2 className="text-lg font-extrabold text-[#0F172A] mb-2">Why Tutorlage exists</h2>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-3">
-          I started Tutorlage for one purpose: to make it easier for high-performing students to earn money
-          part-time as tutors. A strong student already has what other learners need, a real understanding of
-          the work. Tutorlage gives them a way to put that to use alongside their own studies, and gives
-          learners help from people who know the subject well.
-        </p>
-        <p className="text-sm text-slate-700 font-semibold mb-1">Pakiso Daniel Setunku</p>
-        <p className="text-sm text-slate-600 mb-8">
-          Director and founder. Born in Nelspruit, Mpumalanga, and a student at Emeris.
-        </p>
-
-        <h2 className="text-lg font-extrabold text-[#0F172A] mb-2">Who we serve</h2>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-8">
-          Today we serve South African learners from Grade R to Grade 12, in online sessions, and in person
-          with tutors we have approved for it, where the parent agrees. We plan to expand globally and to serve
-          anyone who is seeking an education, from personal learning and home schooling to tertiary education,
-          and to offer in-person lessons more widely.
-        </p>
-
-        <h2 className="text-lg font-extrabold text-[#0F172A] mb-3">How it works for you</h2>
-        {/* Five cards: where there are two columns the last one takes both, so no hole is left. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-          {PILLARS.map((p) => (
-            <div key={p.title} className="bg-[#FAF7F2] rounded-2xl p-5 border border-slate-200/60 sm:last:col-span-2" data-pillar>
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#15803D] flex items-center justify-center mb-3">
-                <p.icon className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold text-[#0F172A] mb-1">{p.title}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{p.body}</p>
-            </div>
-          ))}
+    <div className="about-page">
+      {/* 1. Hero: the photograph comes first in the markup, so on a phone it sits above the words. */}
+      <section className="about-hero" aria-labelledby="about-hero-title">
+        <div className="about-hero__image">
+          <img
+            src={HERO_DESKTOP}
+            srcSet={`${HERO_MOBILE} 800w, ${HERO_DESKTOP} 1600w`}
+            sizes="(max-width: 767px) 100vw, 62vw"
+            width={1600}
+            height={1066}
+            alt="A graduation cap on two hardcover books beside a globe in a library, with the South African flag behind"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
+        <div className="about-hero__content">
+          <div className="about-hero__text">
+            <p className="about-eyebrow">About Tutorlage</p>
+            <h1 id="about-hero-title" className="about-hero__title">
+              Connecting learners with the <span className="about-accent">right tutors</span>
+            </h1>
+            <p className="about-hero__description">
+              Tutorlage connects learners with knowledgeable, verified tutors while creating meaningful earning opportunities for high-performing
+              students and qualified educators.
+            </p>
+            <div className="about-hero__actions">
+              {findTutor && (
+                <ActionLink action={findTutor} className="about-btn about-btn--primary">
+                  <span>{findTutor.label}</span>
+                  <ArrowRight className="about-icon about-icon--btn" aria-hidden="true" />
+                </ActionLink>
+              )}
+              {tutorAction && (
+                <ActionLink action={tutorAction} className={`about-btn ${findTutor ? 'about-btn--secondary' : 'about-btn--primary'}`}>
+                  <GraduationCap className="about-icon about-icon--cap" aria-hidden="true" />
+                  <span>{tutorAction.label}</span>
+                </ActionLink>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
-        <h2 className="text-lg font-extrabold text-[#0F172A] mb-2">Safety and support</h2>
-        <ul className="text-sm sm:text-base text-slate-600 leading-relaxed space-y-1 mb-8 list-disc pl-5">
-          <li>Learners under 18 book through a parent or guardian's account.</li>
-          <li>
-            Safety concerns: <a href={`mailto:${SAFETY_EMAIL}`} className="text-[#15803D] font-semibold hover:underline">{SAFETY_EMAIL}</a>.
-          </li>
-          <li>
-            Questions and support:{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#15803D] font-semibold hover:underline">{SUPPORT_EMAIL}</a>
-            {isBusinessInfoComplete() && ` or ${BUSINESS_INFO.phone}`}, Monday to Friday, 9 am to 5 pm South African time (SAST).
-          </li>
-        </ul>
-
-        {isBusinessInfoComplete() && (
-          <p className="text-xs text-slate-500 leading-relaxed border-t border-slate-100 pt-4">
-            {BUSINESS_INFO.legalName} · Registration number {BUSINESS_INFO.registrationNumber} · {BUSINESS_INFO.physicalAddress}
-            <br />
-            <Link to="/terms" className="text-[#15803D] hover:underline">Terms of Service</Link>
-            {' · '}
-            <Link to="/privacy" className="text-[#15803D] hover:underline">Privacy Policy</Link>
-            {' · '}
-            <Link to="/refunds" className="text-[#15803D] hover:underline">Refund Policy</Link>
-            {' · '}
-            <Link to="/delivery" className="text-[#15803D] hover:underline">Delivery Policy</Link>
-            {' · '}
-            <Link to="/paia" className="text-[#15803D] hover:underline">PAIA Manual</Link>
+      {/* 2. Why Tutorlage exists: the founder's words on navy. */}
+      <section className="about-founder" aria-labelledby="about-founder-title">
+        <div className="about-founder__inner">
+          <p className="about-eyebrow about-eyebrow--light">Our purpose</p>
+          <h2 id="about-founder-title" className="about-founder__title">Why Tutorlage exists</h2>
+          <p className="about-founder__text">
+            I founded Tutorlage to turn academic achievement into opportunity. Talented students deserve a way to earn from their knowledge, and
+            learners deserve affordable access to people who genuinely understand their subjects.
           </p>
-        )}
-      </div>
+          <span className="about-founder__line" aria-hidden="true" />
+          <p className="about-founder__name">Pakiso Daniel Setunku</p>
+          <p className="about-founder__role">Director and founder</p>
+        </div>
+      </section>
+
+      {/* 3. Who we serve: two cards. */}
+      <section className="about-section about-serve" aria-labelledby="about-serve-title">
+        <div className="about-container">
+          <h2 id="about-serve-title" className="about-section__title">Who we serve</h2>
+          <div className="about-cards">
+            <article className="about-card" data-audience="learners">
+              <span className="about-card__icon"><BookOpen className="about-icon about-icon--card" aria-hidden="true" /></span>
+              <h3 className="about-card__title">For learners</h3>
+              <p className="about-card__body">
+                Affordable academic support for South African learners from Grade R to Grade 12, with flexible online and approved in-person
+                lessons. Sessions start from R50 an hour, and you see the price before you send a request.
+              </p>
+              {findTutor && (
+                <ActionLink action={findTutor} className="about-card__link">
+                  <span>{findTutor.label}</span>
+                  <ArrowRight className="about-icon about-icon--link" aria-hidden="true" />
+                </ActionLink>
+              )}
+            </article>
+            <article className="about-card" data-audience="tutors">
+              <span className="about-card__icon"><GraduationCap className="about-icon about-icon--card" aria-hidden="true" /></span>
+              <h3 className="about-card__title">For tutors</h3>
+              <p className="about-card__body">
+                An opportunity for high-performing students and qualified educators to earn from their knowledge through flexible tutoring. You
+                choose your working hours and teach the subjects you are approved for.
+              </p>
+              {tutorAction && (
+                <ActionLink action={tutorAction} className="about-card__link">
+                  <span>{tutorAction.label}</span>
+                  <ArrowRight className="about-icon about-icon--link" aria-hidden="true" />
+                </ActionLink>
+              )}
+            </article>
+          </div>
+          <p className="about-roadmap">
+            Today we serve South African learners. We plan to expand globally and to serve anyone who is seeking an education, from personal
+            learning and home schooling to tertiary education.
+          </p>
+        </div>
+      </section>
+
+      {/* 4. How it works: numbered circles joined by a line (HTML and CSS only). Across from 768 px, down the page below that. */}
+      <section className="about-section about-steps-section" aria-labelledby="about-steps-title">
+        <div className="about-container">
+          <h2 id="about-steps-title" className="about-section__title">How it works</h2>
+          <ol className="about-steps">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="about-step">
+                <span className="about-step__number" aria-hidden="true">{i + 1}</span>
+                <div className="about-step__text">
+                  <h3 className="about-step__title"><span className="sr-only">Step {i + 1}: </span>{s.title}</h3>
+                  <p className="about-step__body">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 5. Safety and support. */}
+      <section className="about-section about-safety-section" aria-labelledby="about-safety-title">
+        <div className="about-container">
+          <div className="about-safety">
+            <h2 id="about-safety-title" className="about-safety__title">
+              <ShieldCheck className="about-icon about-icon--shield" aria-hidden="true" />
+              <span>Safety and support</span>
+            </h2>
+            <div className="about-safety__grid">
+              <ul className="about-safety__list">
+                {SAFETY_POINTS.map((p) => (
+                  <li key={p} className="about-safety__row">
+                    <CircleCheck className="about-icon about-icon--check" aria-hidden="true" />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="about-safety__list about-safety__contacts">
+                <li className="about-safety__row">
+                  <Mail className="about-icon about-icon--contact" aria-hidden="true" />
+                  <span>
+                    Safety concerns:{' '}
+                    <a href={`mailto:${SAFETY_EMAIL}`} className="about-safety__link">{SAFETY_EMAIL}</a>
+                  </span>
+                </li>
+                <li className="about-safety__row">
+                  <Headphones className="about-icon about-icon--contact" aria-hidden="true" />
+                  <span>
+                    Questions and support:{' '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="about-safety__link">{SUPPORT_EMAIL}</a>
+                  </span>
+                </li>
+                {phone && (
+                  <li className="about-safety__row">
+                    <Phone className="about-icon about-icon--contact" aria-hidden="true" />
+                    <span>
+                      <a href={`tel:${phone.replace(/\s+/g, '')}`} className="about-safety__link">{phone}</a>, Monday to Friday, 9 am to 5 pm South African
+                      time (SAST)
+                    </span>
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. The closing call to action. */}
+      <section className="about-cta" aria-labelledby="about-cta-title">
+        <div className="about-container about-cta__inner">
+          <h2 id="about-cta-title" className="about-cta__title">Learning without limits</h2>
+          <p className="about-cta__text">Find the right academic support or turn your knowledge into opportunity.</p>
+          <ActionLink action={getStarted} className="about-btn about-btn--primary about-cta__button">
+            <span>{getStarted.label}</span>
+            <ArrowRight className="about-icon about-icon--btn" aria-hidden="true" />
+          </ActionLink>
+        </div>
+      </section>
     </div>
   );
 };

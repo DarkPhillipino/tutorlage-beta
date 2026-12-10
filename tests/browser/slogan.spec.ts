@@ -35,20 +35,7 @@ for (const path of ['/', '/login', '/about', '/teach', '/t/TESSA']) {
   });
 }
 
-test('the About page: five cards in order, and the fifth takes both columns', async ({ page, problems }) => {
-  await world(page);
-  for (const size of SIZES) {
-    await page.setViewportSize(size);
-    await page.goto('/about');
-    const cards = page.locator('[data-pillar]');
-    await expect(cards.locator('h3')).toHaveText(['Matched to a tutor who fits', 'Checked before they can accept', 'Easy to book', 'One clear price', 'Learning pays']);
-    const widths = await cards.evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().width)));
-    const grid = await cards.first().evaluate((c) => Math.round(c.parentElement!.getBoundingClientRect().width));
-    expect(widths[4], `the fifth card is as wide as the grid at ${size.width}`).toBe(grid);
-    if (size.width >= 640) expect(widths[0]).toBeLessThan(grid / 1.9);
-  }
-  expect([...problems.pageErrors, ...problems.cspViolations]).toEqual([]);
-});
+// The About page's own layout tests are in about-redesign.spec.ts (redesign of 10 Dec 2026 replaced the five cards).
 
 test('the public tutor page names the tutor, never "she" or "he"', async ({ page, problems }) => {
   await world(page);

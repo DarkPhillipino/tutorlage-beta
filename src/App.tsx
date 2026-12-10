@@ -546,7 +546,8 @@ export default function App() {
 
       {frame(<>
       {/* Main Container */}
-      <main className={`main-tight flex-1 ${inTutorShell ? 'max-w-none px-4 sm:px-6 lg:px-6 py-5 lg:py-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
+      {/* The About page (redesign 10 Dec 2026) runs its sections the full width of the window, so it gets no side padding or width limit here. */}
+      <main className={`main-tight flex-1 ${view === 'about' && !(onTeachingPage && role === 'tutor') ? 'max-w-none px-0! py-0!' : inTutorShell ? 'max-w-none px-4 sm:px-6 lg:px-6 py-5 lg:py-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
 
         {onTeachingPage && role === 'tutor' ? (
           // Behind the same founding gate as the Teach screen (inside the page).
@@ -567,7 +568,7 @@ export default function App() {
             onBack={() => handleSetActiveNav(role === 'tutor' ? 'teach' : 'learn')}
           />
         ) : view === 'about' ? (
-          <AboutPage />
+          <AboutPage onOpenApp={() => handleSetActiveNav(role === 'tutor' ? 'teach' : 'learn')} onOpenTeaching={() => openTeachingPage()} />
         ) : view === 'teach' ? (
           // Founding tutors list gate (CEO, 10 Nov 2026; off until he says on): the Teach screen only for a place that has opened or a verified tutor.
           <FoundingTeachGate>
@@ -697,7 +698,7 @@ export default function App() {
       </>)}
 
       {/* Footer */}
-      <Footer flush={inTutorShell} />
+      <Footer flush={inTutorShell || view === 'about'} />
 
       {/* Modals & Overlays */}
       <InstitutionModal
