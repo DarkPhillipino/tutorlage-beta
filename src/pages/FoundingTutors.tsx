@@ -12,6 +12,9 @@ import {
 } from '../lib/foundingList';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
 import { BrandMark, BrandWords } from '../components/BrandMark';
+import { ArrowRightIcon, TeachRefinedPage } from '../components/TeachRefinedPage';
+import { TEACH_COPY, TEACH_EXPERIMENT, resolveTeachDesign, usesRefinedLayout, type TeachDesign } from '../lib/teachExperiment';
+import { trackRecruitmentLater as trackRecruitment } from '../lib/recruitLater';
 
 // tutorlage.com/teach. While the founding list's gate is OFF (the database's switch) it is the "Get paid to tutor" page with a Sign up button (CEO, 28 Nov 2026);
 // while the gate is ON it is the list page below.
@@ -87,8 +90,9 @@ const MoreBlock: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
   </div>
 );
 
-// The page while anybody may sign up at once.
-const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ moreOpen, toggleMore }) => {
+// The page while anybody may sign up at once. With no experiment running (TEACH_EXPERIMENT.enabled false) `design` is the control and this draws the
+// page exactly as it was on 10 Dec 2026. A treatment with wording changes only keeps this layout; any other change uses TeachRefinedPage.
+const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void; design: TeachDesign }> = ({ moreOpen, toggleMore, design }) => {
   const [module7, setModule7] = useState(false);
   useEffect(() => {
     let live = true;
@@ -97,9 +101,53 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
   }, []);
   const open = FOUNDING_COPY.signUpNow;
   const more = FOUNDING_COPY.more;
+  const f = design.flags;
+  // The landing view (and, in a running experiment, the side actually shown) is counted once the page is on screen.
+  useEffect(() => {
+    trackRecruitment('teach_landing_view', 'teach', {}, { oncePerLoad: true });
+    if (design.inExperiment) trackRecruitment('teach_variant_exposed', 'teach', {}, { oncePerLoad: true });
+  }, [design.inExperiment]);
+  const onSignUp = () => trackRecruitment('teach_signup_click', 'teach');
+  const intro = f.improvedDescription ? TEACH_COPY.description : open.intro;
+  const signUpLabel = f.improvedPrimaryCTA ? TEACH_COPY.primaryCta : open.button;
+  const moreLabel = f.improvedSecondaryCTA ? TEACH_COPY.secondaryCta : (moreOpen ? FOUNDING_COPY.seeLess : FOUNDING_COPY.seeMore);
   const signUp = (extra: string) => (
-    <a href={`${BASE_PATH}/signup/tutor`} data-sign-up className={`${buttonBase} bg-[#15803D] hover:bg-[#166534] text-white ${extra}`}>{open.button}</a>
+    <a href={`${BASE_PATH}/signup/tutor`} data-sign-up onClick={onSignUp} className={`${buttonBase} bg-[#15803D] hover:bg-[#166534] text-white ${extra}${f.improvedPrimaryCTA ? ' gap-2' : ''}`}>
+      {signUpLabel}
+      {f.improvedPrimaryCTA && <ArrowRightIcon className="w-4 h-4" />}
+    </a>
   );
+  const moreSection = (
+    <section id="founding-more" aria-label="More about tutoring" className="text-left bg-white rounded-2xl border border-slate-200 p-5 mb-8 space-y-5 text-sm leading-relaxed text-slate-700">
+      <MoreBlock title={more.whatTitle}><p>{more.what}</p></MoreBlock>
+      <MoreBlock title={more.earnTitle}>
+        <p>{more.earn}</p>
+        <p className="mt-2">{open.priorHours}</p>
+      </MoreBlock>
+      <MoreBlock title={open.startTitle}><p>{module7 ? open.start : open.startNoModule}</p></MoreBlock>
+      <MoreBlock title={open.afterTitle}><p>{open.after}</p></MoreBlock>
+      <MoreBlock title={more.docsTitle}>
+        <p className="mb-1">{open.docsIntro}</p>
+        <ul className="list-disc pl-5 space-y-0.5">
+          {[...more.docs, open.studyingDocs].map((d) => <li key={d}>{d}</li>)}
+        </ul>
+        <p className="mt-2">{open.clearanceCost}</p>
+        <p className="mt-2 font-semibold text-[#0F172A]">{more.docsWarning}</p>
+      </MoreBlock>
+      <MoreBlock title={open.linkTitle}><p>{open.link}</p></MoreBlock>
+      <MoreBlock title={more.whoTitle}><p>{more.who}</p></MoreBlock>
+      {signUp('w-full sm:w-auto')}
+    </section>
+  );
+  if (usesRefinedLayout(f)) {
+    return (
+      <TeachRefinedPage
+        flags={f} title={open.pageTitle} intro={intro} signUpLabel={signUpLabel} moreLabel={moreLabel} signUpHref={`${BASE_PATH}/signup/tutor`}
+        privacyHref={`${BASE_PATH}/privacy`} countingNote={open.countingNote} privacyLink={FOUNDING_COPY.privacyLink}
+        moreOpen={moreOpen} onToggleMore={toggleMore} onSignUp={onSignUp} more={moreSection}
+      />
+    );
+  }
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">
       <header className="max-w-3xl mx-auto px-4 pt-5 lg:text-center">
@@ -108,38 +156,17 @@ const SignUpNow: React.FC<{ moreOpen: boolean; toggleMore: () => void }> = ({ mo
       <main className="max-w-3xl mx-auto px-4 pb-16">
         <section className="pt-8 pb-6 lg:pt-16 lg:text-center" aria-labelledby="founding-heading">
           <h1 id="founding-heading" className="font-serif text-3xl sm:text-4xl leading-tight mb-3">{open.pageTitle}</h1>
-          <p className="text-base text-slate-700 leading-relaxed mb-5">{open.intro}</p>
+          <p className="text-base text-slate-700 leading-relaxed mb-5" data-teach-description>{intro}</p>
           <div className="flex flex-col sm:flex-row lg:justify-center gap-3">
             {signUp('')}
             <button type="button" onClick={toggleMore} aria-expanded={moreOpen} aria-controls="founding-more" className={`${buttonBase} gap-2 border border-slate-300 bg-white hover:border-[#15803D] text-[#0F172A]`}>
-              {moreOpen ? FOUNDING_COPY.seeLess : FOUNDING_COPY.seeMore}
+              {moreLabel}
               <ChevronDown className={`w-4 h-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
           </div>
         </section>
 
-        {moreOpen && (
-          <section id="founding-more" aria-label="More about tutoring" className="text-left bg-white rounded-2xl border border-slate-200 p-5 mb-8 space-y-5 text-sm leading-relaxed text-slate-700">
-            <MoreBlock title={more.whatTitle}><p>{more.what}</p></MoreBlock>
-            <MoreBlock title={more.earnTitle}>
-              <p>{more.earn}</p>
-              <p className="mt-2">{open.priorHours}</p>
-            </MoreBlock>
-            <MoreBlock title={open.startTitle}><p>{module7 ? open.start : open.startNoModule}</p></MoreBlock>
-            <MoreBlock title={open.afterTitle}><p>{open.after}</p></MoreBlock>
-            <MoreBlock title={more.docsTitle}>
-              <p className="mb-1">{open.docsIntro}</p>
-              <ul className="list-disc pl-5 space-y-0.5">
-                {[...more.docs, open.studyingDocs].map((d) => <li key={d}>{d}</li>)}
-              </ul>
-              <p className="mt-2">{open.clearanceCost}</p>
-              <p className="mt-2 font-semibold text-[#0F172A]">{more.docsWarning}</p>
-            </MoreBlock>
-            <MoreBlock title={open.linkTitle}><p>{open.link}</p></MoreBlock>
-            <MoreBlock title={more.whoTitle}><p>{more.who}</p></MoreBlock>
-            {signUp('w-full sm:w-auto')}
-          </section>
-        )}
+        {moreOpen && moreSection}
 
         <p className="text-xs text-slate-600 leading-relaxed">
           {open.countingNote}{' '}
@@ -157,6 +184,8 @@ export default function FoundingTutors() {
   const src = useMemo(() => srcFromSearch(window.location.search), []);
   const firstTag = useMemo(() => getFirstTag(safeStorage(), src), [src]);
   const visitor = useMemo(() => getVisitorId(safeStorage()), []);
+  // Which side of the /teach experiment this browser sees (the control while no experiment runs). Worked out before the first draw, so no side flashes.
+  const design = useMemo(() => resolveTeachDesign(TEACH_EXPERIMENT, visitor, safeStorage()), [visitor]);
   // Nothing is counted in a browser that was switched off with ?nocount=1 (the CEO's and PM's), or in a scripted browser. The page only counts after it has run here, so a
   // link-preview fetch (which never runs this script) is never counted.
   const skipCount = useMemo(() => countingSwitchedOff(window.location.search, safeStorage()) || looksLikeBot(typeof navigator === 'undefined' ? null : navigator), []);
@@ -259,6 +288,7 @@ export default function FoundingTutors() {
     const next = !moreOpen;
     setMoreOpen(next);
     if (next) count('see_more');
+    if (!gateOn) trackRecruitment(next ? 'teach_details_open' : 'teach_details_close', 'teach');
   };
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -283,7 +313,7 @@ export default function FoundingTutors() {
     }
   };
 
-  if (!gateOn) return <SignUpNow moreOpen={moreOpen} toggleMore={toggleMore} />;
+  if (!gateOn) return <SignUpNow moreOpen={moreOpen} toggleMore={toggleMore} design={design} />;
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#0F172A]">

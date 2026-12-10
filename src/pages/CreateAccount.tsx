@@ -21,6 +21,7 @@ import { apiUrl } from '../lib/api';
 import { LinkSignupForm } from '../components/LinkSignupForm';
 import { useShownError } from '../lib/useShownError';
 import { TutorSignupLayout } from '../components/TutorSignupLayout';
+import { signUpFaultCode, trackRecruitment, type RecruitmentDetail, type RecruitmentEvent } from '../lib/recruitmentAnalytics';
 
 
 const BUTTON_LABELS = { student: 'Student', tutor: 'Tutor', parent: 'Parent' } as const;
@@ -102,6 +103,19 @@ export default function CreateAccount() {
       .catch((e) => console.error('fetchCurrentPolicyVersions failed:', e));
   }, []);
 
+  // RECRUITMENT COUNTS (tutor sign-up only; src/lib/recruitmentAnalytics.ts): fixed words only, never what was typed. A finished registration is NOT
+  // counted here: the database's own account rows are the count, so a click, a refused sign-up or a refresh can never be one.
+  const recruit = (name: RecruitmentEvent, detail: RecruitmentDetail = {}, once = false) => {
+    if (role === 'tutor') trackRecruitment(name, 'signup', detail, { oncePerLoad: once });
+  };
+  useEffect(() => {
+    if (role !== 'tutor') return;
+    trackRecruitment('tutor_registration_view', 'signup', {}, { oncePerLoad: true });
+    trackRecruitment('tutor_registration_step_view', 'signup', { step_id: 'account_details' }, { oncePerLoad: true });
+  }, [role]);
+  // The first box typed in or picked: a real start (opening the page is only a view).
+  const markStarted = () => recruit('tutor_registration_start', { step_id: 'account_details' }, true);
+
   const age = isPlausibleDateOfBirth(dateOfBirth) ? ageFromIsoDate(dateOfBirth) : null;
   // Legal spec §3: a learner under 18 can't finish on their own.
   const isUnder18Learner = role === 'student' && age !== null && age < ADULT_AGE;
@@ -112,11 +126,13 @@ export default function CreateAccount() {
 
     if (age === null) {
       setError('Enter your real date of birth.');
+      recruit('tutor_registration_validation_error', { step_id: 'account_details', field_category: 'date_of_birth', error_code: 'invalid_date' });
       return;
     }
     if (isUnder18Learner) return;
     if (age < ADULT_AGE && role === 'tutor') {
       setError(COPY.tutorUnder18);
+      recruit('tutor_registration_validation_error', { step_id: 'account_details', field_category: 'date_of_birth', error_code: 'under_18' });
       return;
     }
     if (age < ADULT_AGE && role === 'parent') {
@@ -127,14 +143,17 @@ export default function CreateAccount() {
     const passwordProblem = validateNewPassword(password, confirmPassword);
     if (passwordProblem) {
       setError(passwordProblem);
+      recruit('tutor_registration_validation_error', { step_id: 'account_details', field_category: 'password', error_code: password !== confirmPassword ? 'password_mismatch' : 'password_rule' });
       return;
     }
     if (!accepted) {
       setError('Please accept the Terms of Service and the Privacy Policy to create an account.');
+      recruit('tutor_registration_validation_error', { step_id: 'account_details', field_category: 'consent', error_code: 'terms_not_accepted' });
       return;
     }
 
     setIsSubmitting(true);
+    recruit('tutor_registration_submit', { step_id: 'account_details' });
 
     // The on_auth_user_created DB trigger reads this metadata and creates
     // the matching profiles + tutor/student/parent rows, and records the
@@ -176,6 +195,7 @@ export default function CreateAccount() {
       // written to the error log, so the admin app's alerts tell the CEO (burst-readiness, 4 Nov 2026).
       const fault = describeSignUpFault(signUpError);
       if (fault?.log) logClientError(signUpError, 'logged');
+      recruit('tutor_registration_validation_error', { step_id: 'account_details', field_category: 'account', error_code: signUpFaultCode(signUpError.message, (signUpError as { status?: number }).status) });
       setError(
         /database error/i.test(signUpError.message)
           ? (role === 'tutor'
@@ -190,6 +210,9 @@ export default function CreateAccount() {
 
     // The account has the code now (or the typed text): the link's remembered code has done its job.
     forgetPromoCode();
+    // The server accepted the form. (The REGISTRATION count itself is the account row in the database: an address that already has an account also gets
+    // this same answer from the server, so this line alone is never used as "registered".)
+    recruit('tutor_registration_step_complete', { step_id: 'account_details' });
 
     if (data.session) {
       navigate('/', { replace: true });
@@ -300,7 +323,7 @@ export default function CreateAccount() {
       )}
 
       {!showOneStep && (
-        <form onSubmit={handleSubmit} className="registration-form">
+        <form onSubmit={handleSubmit} onChangeCapture={markStarted} className="registration-form">
           <div className="name-fields">
             <div>
               <label className="reg-label" htmlFor="firstName">First name</label>

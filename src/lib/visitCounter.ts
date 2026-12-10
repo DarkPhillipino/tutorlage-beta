@@ -64,6 +64,9 @@ export async function fileAccountSource(userId: string, createdAt: string | null
     if (!visitor) return;
     const { supabase } = await import('./supabaseClient');
     const { error } = await supabase.rpc('record_my_source', { p_visitor: visitor });
+    // A new TUTOR account made with Google carries no browser number in its sign-up details; this links it, once, so the recruitment report can
+    // count it on the side of the /teach experiment it saw. The database ignores every other account. A failure here is not retried on purpose.
+    if (!error) await supabase.rpc('record_my_recruitment', { p_visitor: visitor }).then(() => undefined, () => undefined);
     if (!error) s.setItem(SOURCE_ACCOUNT_KEY, userId);
   } catch {
     // Not recorded this time; tried again at the next start.

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, FileWarning, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
@@ -10,6 +10,7 @@ import { chooseTrack } from '../lib/tutorOnboardingData';
 import { type TutorOnboardingState, onboardingStage, useTutorOnboarding } from '../lib/useTutorOnboarding';
 import { useFoundingGate } from '../lib/foundingGateHooks';
 import { gateBlocksTutorSide } from '../lib/foundingList';
+import { trackRecruitment } from '../lib/recruitmentAnalytics';
 
 // The two pages are loaded only when a tutor actually reaches them, so everyone else (learners, parents, tutors who are
 // finished or were never asked) does not download them; that keeps the first load small for people on prepaid data.
@@ -122,6 +123,19 @@ const GateForTutor: React.FC<{ tutorId: string; children: React.ReactNode }> = (
       setShowFlow(!gateBlocksTutorSide(gate.state) && stage !== 'not-needed' && stage !== 'complete' && !wasSkipped(tutorId));
     }
   }, [state, showFlow, tutorId, gate.state, gateLoading]);
+
+  // RECRUITMENT COUNTS (src/lib/recruitmentAnalytics.ts): which registration page the tutor reached, and leaving the tutor-type page for the documents page.
+  // Whether documents were sent, checked and verified is read from the database itself, not from here.
+  const lastStage = useRef<string | null>(null);
+  useEffect(() => {
+    if (!showFlow || !state) return;
+    const stage = onboardingStage(state);
+    if (stage === lastStage.current) return;
+    if (lastStage.current === 'choose-type' && stage !== 'choose-type') trackRecruitment('tutor_registration_step_complete', 'onboarding', { step_id: 'tutor_type' }, { oncePerLoad: true });
+    if (stage === 'choose-type') trackRecruitment('tutor_registration_step_view', 'onboarding', { step_id: 'tutor_type' }, { oncePerLoad: true });
+    if (stage === 'documents') trackRecruitment('tutor_registration_step_view', 'onboarding', { step_id: 'documents' }, { oncePerLoad: true });
+    lastStage.current = stage;
+  }, [showFlow, state]);
 
   if (error && !state) {
     return (
