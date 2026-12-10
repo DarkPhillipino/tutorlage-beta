@@ -3,8 +3,9 @@ import type { Page, Route } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 // THE /teach EXPERIMENT AND THE RECRUITMENT COUNTS (CEO's recruitment conversion specification, 10 Dec 2026), in a real browser on a finished build,
-// with every database call answered here. The experiment ships OFF: the control must be the page as it was, the counts must carry no personal
-// data, a failing count must never stop a sign-up, and the refined design (seen only through a tester's preview) must work by keyboard and fit a 320 px phone.
+// with every database call answered here. E01 runs since 11 Dec 2026: the control side must be the page as it was, the treatment side must change the
+// supporting line only, the counts must carry no personal data and the side, a failing count must never stop a sign-up, and the refined design
+// (seen only through a tester's preview) must work by keyboard and fit a 320 px phone.
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 type Sent = Record<string, unknown>;
 
@@ -23,11 +24,16 @@ async function watch(page: Page, answer: 'ok' | 'error' | 'abort' = 'ok', previe
   });
   return sent;
 }
+// Places this browser on one side of the running experiment, the way a kept placement is stored (teachExperiment.ts readAssignment).
+async function placeOn(page: Page, side: 'control' | 'treatment') {
+  await page.addInitScript((v) => localStorage.setItem('tutorlage.teach.assignment', JSON.stringify({ e: 'teach_copy_v1', v })), side);
+}
 const names = (sent: Sent[]) => sent.map((e) => String(e.event_name) + (e.step_id ? `:${String(e.step_id)}` : '') + (e.error_code ? `:${String(e.error_code)}` : ''));
 
-test.describe('control (experiment off)', () => {
+test.describe('control side of E01', () => {
   test('the page is the original: same words, same link, same See more / See less', async ({ page, problems }) => {
     await watch(page);
+    await placeOn(page, 'control');
     await page.goto('/teach?src=f1');
     await expect(page.getByRole('heading', { level: 1, name: 'Get paid to tutor' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Paid, freelance tutoring on your own hours. Sign up now.')).toBeVisible();
@@ -42,25 +48,57 @@ test.describe('control (experiment off)', () => {
     expect(problems.pageErrors).toEqual([]);
   });
 
-  test('counts: landing once, details, sign-up click, with the f1 tag and no experiment; no personal data', async ({ page }) => {
+  test('counts: landing and exposure once, details, sign-up click, with the f1 tag and the control side; no personal data', async ({ page }) => {
     const sent = await watch(page);
+    await placeOn(page, 'control');
     await page.goto('/teach?src=f1');
-    await expect.poll(() => names(sent), { timeout: 15_000 }).toEqual(['teach_landing_view']);
+    await expect.poll(() => names(sent), { timeout: 15_000 }).toEqual(['teach_landing_view', 'teach_variant_exposed']);
     await page.getByRole('button', { name: 'See more' }).click();
     await page.getByRole('button', { name: 'See less' }).click();
-    await expect.poll(() => names(sent)).toEqual(['teach_landing_view', 'teach_details_open', 'teach_details_close']);
+    await expect.poll(() => names(sent)).toEqual(['teach_landing_view', 'teach_variant_exposed', 'teach_details_open', 'teach_details_close']);
     await page.getByRole('link', { name: 'Sign up', exact: true }).click();
     await expect(page).toHaveURL(/\/signup\/tutor$/);
     await expect.poll(() => names(sent), { timeout: 15_000 }).toEqual(expect.arrayContaining(['teach_signup_click', 'tutor_registration_view', 'tutor_registration_step_view:account_details']));
     for (const e of sent) {
       expect(e.campaign_tag).toBe('f1');
       expect(e.source_kind).toBe('tag');
-      expect(e.experiment_id).toBeNull();
-      expect(e.variant_id).toBeNull();
+      expect(e.experiment_id).toBe('teach_copy_v1');
+      expect(e.variant_id).toBe('control');
       expect(String(e.visitor_id)).toMatch(/^[0-9a-f-]{36}$/);
     }
     expect(new Set(sent.map((e) => e.visitor_id)).size).toBe(1);
-    expect(sent.filter((e) => e.event_name === 'teach_variant_exposed')).toEqual([]);
+    expect(sent.filter((e) => e.event_name === 'teach_variant_exposed')).toHaveLength(1);
+  });
+
+  test('treatment side: only the supporting line changes, and the counts carry the treatment side', async ({ page, problems }) => {
+    const sent = await watch(page);
+    await placeOn(page, 'treatment');
+    await page.goto('/teach?src=f1');
+    await expect(page.getByText('Teach what you know, set your own hours and earn money on your terms.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Paid, freelance tutoring on your own hours. Sign up now.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Get paid to tutor' })).toBeVisible();
+    await expect(page.locator('.teach-page')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Sign up', exact: true })).toHaveAttribute('href', '/signup/tutor');
+    await expect.poll(() => names(sent), { timeout: 15_000 }).toEqual(['teach_landing_view', 'teach_variant_exposed']);
+    for (const e of sent) {
+      expect(e.experiment_id).toBe('teach_copy_v1');
+      expect(e.variant_id).toBe('treatment');
+    }
+    expect(problems.pageErrors).toEqual([]);
+  });
+
+  test('a new visitor is placed on a side, the exposure names that side, and the side is kept on reload', async ({ page }) => {
+    const sent = await watch(page);
+    await page.goto('/teach?src=f1');
+    await expect.poll(() => names(sent), { timeout: 15_000 }).toEqual(['teach_landing_view', 'teach_variant_exposed']);
+    const kept = await page.evaluate(() => localStorage.getItem('tutorlage.teach.assignment'));
+    expect(JSON.parse(kept ?? 'null')).toMatchObject({ e: 'teach_copy_v1' });
+    const side = (JSON.parse(kept ?? '{}') as { v: string }).v;
+    expect(['control', 'treatment']).toContain(side);
+    expect(sent[1].variant_id).toBe(side);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Get paid to tutor' })).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => localStorage.getItem('tutorlage.teach.assignment'))).toBe(kept);
   });
 
   for (const answer of ['error', 'abort'] as const) {

@@ -54,10 +54,11 @@ export const COMBINED_TREATMENT: TeachTreatment = {
 };
 
 // THE SWITCH. Off: everybody sees the control. The first experiment (spec §22, E01) changes the supporting line only.
+// ON since 11 Dec 2026 (the CEO: "Yes, start it"): E01 runs 50/50. Do not change its weights or treatment while it runs; end it by setting enabled: false.
 // To test the full design instead: experimentId 'teach_refined_v1' and treatment: COMBINED_TREATMENT. Use a NEW experimentId for every new test, so
 // people are placed afresh and the report never mixes two tests.
 export const TEACH_EXPERIMENT: TeachExperimentConfig = {
-  enabled: false,
+  enabled: true,
   experimentId: 'teach_copy_v1',
   controlWeight: 0.5,
   treatmentWeight: 0.5,

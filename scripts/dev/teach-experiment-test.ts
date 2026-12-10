@@ -17,15 +17,18 @@ const uuid = (i: number) => `${i.toString(16).padStart(8, '0')}-aaaa-4bbb-8ccc-$
 const on = (over: Partial<TeachExperimentConfig> = {}): TeachExperimentConfig => ({ ...TEACH_EXPERIMENT, enabled: true, ...over });
 
 // The switch as it ships
-check('the experiment ships switched OFF', TEACH_EXPERIMENT.enabled === false);
+// Switched ON 11 Dec 2026 (the CEO). What runs must be E01 exactly: 50/50, and only the supporting line differs from the control.
+check('the running experiment is E01: teach_copy_v1, 50/50, description only', TEACH_EXPERIMENT.enabled === true && TEACH_EXPERIMENT.experimentId === 'teach_copy_v1'
+  && TEACH_EXPERIMENT.controlWeight === 0.5 && TEACH_EXPERIMENT.treatmentWeight === 0.5
+  && JSON.stringify(TEACH_EXPERIMENT.treatment) === JSON.stringify({ ...CONTROL_TREATMENT, improvedDescription: true }));
 check('the first experiment changes the supporting line only (spec E01)', JSON.stringify(TEACH_EXPERIMENT.treatment) === JSON.stringify({ ...CONTROL_TREATMENT, improvedDescription: true }), TEACH_EXPERIMENT.treatment);
 check('the combined treatment has every change on, the control none', Object.values(COMBINED_TREATMENT).every(Boolean) && Object.values(CONTROL_TREATMENT).every((v) => !v));
 check('the flags can be set one by one (seven separate switches)', Object.keys(CONTROL_TREATMENT).length === 7);
 check('off: everybody sees the control and nothing is recorded as an exposure', (() => {
-  const d = resolveTeachDesign(TEACH_EXPERIMENT, uuid(1), memory());
+  const d = resolveTeachDesign({ ...TEACH_EXPERIMENT, enabled: false }, uuid(1), memory());
   return d.variantId === 'control' && !d.inExperiment && d.experimentId === null && Object.values(d.flags).every((v) => !v);
 })());
-check('off: no placement is written to the browser', (() => { const s = memory(); resolveTeachDesign(TEACH_EXPERIMENT, uuid(1), s); return s.map.size === 0; })());
+check('off: no placement is written to the browser', (() => { const s = memory(); resolveTeachDesign({ ...TEACH_EXPERIMENT, enabled: false }, uuid(1), s); return s.map.size === 0; })());
 
 // Placement
 check('the bucket is a number from 0 up to 1', Array.from({ length: 500 }, (_, i) => bucketOf('teach_copy_v1', uuid(i))).every((b) => b >= 0 && b < 1));
