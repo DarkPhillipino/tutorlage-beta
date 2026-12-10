@@ -172,11 +172,72 @@ test('the mobile menu opens with the same links and closes again', async ({ page
   await expect(menu).toBeHidden();
 });
 
-test('student and parent sign-up pages are unchanged: single card, a promo code box, no picture panel', async ({ page }) => {
-  for (const role of ['student', 'parent']) {
-    await page.goto(`/signup/${role}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Join Tutorlage' })).toBeVisible();
-    await expect(page.locator('.tutor-signup')).toHaveCount(0);
-    await expect(page.locator('[data-promo-code]')).toBeVisible();
+// STUDENT AND PARENT (brought into the same design, 10 Dec 2026, CEO): same bar and photograph, their own words, no steps, the code box kept, the same sign-up call.
+for (const role of ['student', 'parent'] as const) {
+  for (const width of WIDTHS) {
+    test(`${role} sign-up, ${width} px wide: new design, nothing sideways, no steps, code box there`, async ({ page, problems }) => {
+      await world(page);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/signup/${role}`);
+      await expect(page.locator(`.tutor-signup[data-signup-role="${role}"]`)).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Join Tutorlage' })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Tutor sign-up steps' })).toHaveCount(0);
+      await expect(page.locator('[data-tutor-documents]')).toHaveCount(0);
+      await expect(page.locator('[data-promo-code]')).toBeVisible();
+      await expect(page.getByRole('button', { name: `Create ${role === 'parent' ? 'Parent' : 'Student'} Account` })).toBeVisible();
+      const recruit = page.locator('.ts-recruit');
+      if (width >= 1024) {
+        await expect(recruit).toBeVisible();
+        await expect(recruit).toContainText('Learn. Grow.');
+        await expect(recruit).toContainText('Send one request');
+        await expect(recruit).not.toContainText('Teach. Earn.');
+      } else {
+        await expect(recruit).toBeHidden();
+      }
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+      expect(problems.pageErrors).toEqual([]);
+    });
   }
+
+  test(`${role} sign-up: Find a Tutor is the green section, Sign In and Back go to the ${role} sign-in`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/signup/${role}`);
+    const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+    await expect(nav.getByRole('link', { name: 'Find a Tutor' })).toHaveAttribute('aria-current', 'true');
+    await expect(nav.getByRole('link', { name: 'Become a Tutor' })).not.toHaveAttribute('aria-current', /.+/);
+    await expect(page.getByRole('link', { name: 'Sign In', exact: true }).first()).toHaveAttribute('href', `/signin/${role}`);
+    await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/signin/${role}`);
+    await expect(page.getByText(role === 'parent' ? 'Creating a parent or guardian account' : 'Creating a student account')).toBeVisible();
+  });
+
+  test(`${role} sign-up: a good form sends the same sign-up as before (role ${role}, date of birth, phone) and asks to confirm the e-mail`, async ({ page, problems }) => {
+    const { signups } = await world(page);
+    await page.goto(`/signup/${role}`);
+    await fillAll(page);
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: /Create (Student|Parent) Account/ }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    expect(signups).toHaveLength(1);
+    expect(signups[0].data).toMatchObject({ role, date_of_birth: isoYearsAgo(30), phone_number: '081 234 5678' });
+    expect(problems.pageErrors).toEqual([]);
+  });
+
+  test(`${role} sign-up: Terms not ticked is refused and nothing is sent`, async ({ page }) => {
+    const { signups } = await world(page);
+    await page.goto(`/signup/${role}`);
+    await fillAll(page);
+    await page.getByRole('button', { name: /Create (Student|Parent) Account/ }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(signups).toHaveLength(0);
+  });
+}
+
+test('a student under 18 is sent to a parent account instead of the password boxes', async ({ page }) => {
+  await page.goto('/signup/student');
+  await page.getByLabel('Date of birth').fill(isoYearsAgo(14));
+  await expect(page.locator('[data-under18-learner]')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Create a parent or guardian account/ })).toHaveAttribute('href', '/signup/parent');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Student Account' })).toHaveCount(0);
 });

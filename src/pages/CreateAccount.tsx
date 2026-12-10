@@ -1,13 +1,13 @@
 import { sourceSignupMetadata } from '../lib/visitCounter';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Loader2, GraduationCap, BookOpen, AlertCircle, LockKeyhole, Mail, MailCheck, Phone, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Loader2, AlertCircle, LockKeyhole, Mail, MailCheck, Phone, Ticket } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/AuthContext';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { PasswordInput } from '../components/PasswordInput';
 import { fetchCurrentPolicyVersions, PolicyVersions } from '../lib/queries';
-import { ADULT_AGE, COPY, ROLE_LABELS, ageFromIsoDate, isPlausibleDateOfBirth, parseSignupRole } from '../lib/accountRules';
+import { ADULT_AGE, COPY, ageFromIsoDate, isPlausibleDateOfBirth, parseSignupRole } from '../lib/accountRules';
 import { FEATURES } from '../lib/features';
 import { signupConfirmationRedirect } from '../lib/authRedirects';
 import { MIN_PASSWORD_LENGTH, describeSignUpFault, noteSendStarted, signupResendKey, validateNewPassword } from '../lib/authHelpers';
@@ -22,15 +22,12 @@ import { LinkSignupForm } from '../components/LinkSignupForm';
 import { useShownError } from '../lib/useShownError';
 import { TutorSignupLayout } from '../components/TutorSignupLayout';
 
-const inputClass = 'w-full bg-slate-100 text-[#0F172A] placeholder-slate-400 text-sm font-semibold px-4 py-3.5 rounded-xl border border-transparent focus:outline-none focus:border-[#15803D] focus:bg-white focus:ring-2 focus:ring-[#15803D]/20 transition-all';
-const labelClass = 'block text-xs font-bold text-slate-500 mb-1.5';
 
 const BUTTON_LABELS = { student: 'Student', tutor: 'Tutor', parent: 'Parent' } as const;
 
 export default function CreateAccount() {
   const { role: rawRole } = useParams<{ role: string }>();
   const role = parseSignupRole(rawRole);
-  const roleLabel = ROLE_LABELS[role];
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuth();
 
@@ -205,7 +202,6 @@ export default function CreateAccount() {
     }
   };
 
-  const RoleIcon = role === 'tutor' ? GraduationCap : role === 'parent' ? Users : BookOpen;
   const showOneStep = role === 'tutor' && !!prefillToken && !!oneStep && !useFullForm;
 
   if (needsEmailConfirmation) {
@@ -252,275 +248,129 @@ export default function CreateAccount() {
     );
   }
 
-  // THE TUTOR'S PAGE (redesign 9 Dec 2026, CEO's reference and spec): the same state, checks and sign-up call as the form below, shown in the new two-column layout
-  // (src/components/TutorSignupLayout.tsx). Student and parent keep the form below exactly as it was. Same ids, same wording of every error, same Terms box.
-  if (role === 'tutor') {
-    return (
-      <TutorSignupLayout backTo="/signin/tutor">
-        <h1 className="ts-title">Join Tutorlage</h1>
-        <p className="ts-lead">
-          {FEATURES.tutorOnboarding
-            ? "Start by creating your account. Next, you'll tell us what kind of tutor you are and upload your documents."
-            : 'Start by creating your account. Your subjects, rate tier, and availability are set up next, from your Teaching dashboard.'}
-        </p>
-
-        {showOneStep && oneStep && prefillToken && (
-          <LinkSignupForm
-            details={oneStep}
-            token={prefillToken}
-            versions={versions}
-            onUseFullForm={(message) => {
-              // Hand over to the form below with the details filled in (a box already typed in is kept).
-              setFirstName((v) => v || oneStep.firstName);
-              setSurname((v) => v || oneStep.surname);
-              setEmail((v) => v || oneStep.email);
-              setPhoneNumber((v) => v || oneStep.phone);
-              setDateOfBirth((v) => v || oneStep.dateOfBirth);
-              setSwitchNote(message ?? null);
-              setUseFullForm(true);
-            }}
-          />
-        )}
-
-        {!showOneStep && switchNote && (
-          <p data-switch-note="true" role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs font-semibold text-amber-900 leading-relaxed">{switchNote}</p>
-        )}
-
-        {!showOneStep && prefilled && (
-          <p data-prefilled="true" role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs font-semibold text-emerald-900 leading-relaxed">{PREFILL_NOTICE}</p>
-        )}
-
-        {!showOneStep && error && (
-          <div ref={errorRef} role="alert" tabIndex={-1} className="reg-alert">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {!showOneStep && (
-          <form onSubmit={handleSubmit} className="registration-form">
-            <div className="name-fields">
-              <div>
-                <label className="reg-label" htmlFor="firstName">First name</label>
-                <input id="firstName" type="text" required autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Thandiwe" className="registration-input" />
-              </div>
-              <div>
-                <label className="reg-label" htmlFor="surname">Surname</label>
-                <input id="surname" type="text" required autoComplete="family-name" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="Nkosi" className="registration-input" />
-              </div>
-            </div>
-
-            <div>
-              <label className="reg-label" htmlFor="email">Email</label>
-              <div className="reg-field">
-                <span className="reg-icon"><Mail aria-hidden="true" /></span>
-                <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="registration-input has-icon" />
-              </div>
-              {prefilledEmail && email.trim().toLowerCase() === prefilledEmail.toLowerCase() && (
-                <p className="reg-help">{PREFILL_EMAIL_HINT}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="reg-label" htmlFor="phoneNumber">Phone number</label>
-              <div className="reg-field">
-                <span className="reg-icon"><Phone aria-hidden="true" /></span>
-                <input id="phoneNumber" type="tel" autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="081 234 5678" className="registration-input has-icon" />
-              </div>
-            </div>
-
-            <div>
-              <label className="reg-label" htmlFor="dateOfBirth">Date of birth</label>
-              <div className="reg-field">
-                <span className="reg-icon"><CalendarDays aria-hidden="true" /></span>
-                <input id="dateOfBirth" type="date" required autoComplete="bday" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="registration-input has-icon" />
-              </div>
-              <p className="reg-help">You must be {ADULT_AGE} or older to register as a tutor. {COPY.dateOfBirthWhy}</p>
-            </div>
-
-            <div>
-              <label className="reg-label" htmlFor="password">Password</label>
-              <div className="reg-field">
-                <span className="reg-icon"><LockKeyhole aria-hidden="true" /></span>
-                <PasswordInput id="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} className="registration-input has-icon" toggleClassName="text-slate-600 hover:text-slate-900" />
-              </div>
-            </div>
-
-            <div>
-              <label className="reg-label" htmlFor="confirmPassword">Confirm password</label>
-              <div className="reg-field">
-                <span className="reg-icon"><LockKeyhole aria-hidden="true" /></span>
-                <PasswordInput id="confirmPassword" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" className="registration-input has-icon" toggleClassName="text-slate-600 hover:text-slate-900" />
-              </div>
-            </div>
-
-            {/* Legal spec §1: never pre-ticked; the account can't be created without it. */}
-            <label className="reg-check">
-              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-              <span>
-                {COPY.acceptTermsLead}{' '}
-                <Link to="/terms" target="_blank" className="reg-link">Terms of Service</Link>
-                {' '}and the{' '}
-                <Link to="/privacy" target="_blank" className="reg-link">Privacy Policy</Link>.
-              </span>
-            </label>
-            <p className="reg-legal">{COPY.termsSummary}</p>
-
-            <button type="submit" disabled={isSubmitting} className="create-account-button">
-              {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              <span>Create Tutor Account</span>
-              {!isSubmitting && <ArrowRight className="w-5 h-5" aria-hidden="true" />}
-            </button>
-
-            {/* The documents the next pages ask for (src/lib/tutorOnboarding.ts), kept in view here and on a phone, where the picture panel is not shown. */}
-            {FEATURES.tutorOnboarding && (
-              <section aria-labelledby="ts-needs-heading" className="reg-needs" data-tutor-documents>
-                <h2 id="ts-needs-heading">What you'll need</h2>
-                <ul>
-                  <li><Check aria-hidden="true" /> Valid ID or passport</li>
-                  <li><Check aria-hidden="true" /> Police clearance certificate (issued in the last 10 months)</li>
-                  <li><Check aria-hidden="true" /> Academic results or proof of experience</li>
-                </ul>
-                <p>These documents will be requested during your tutor application, after you create your account.</p>
-              </section>
-            )}
-          </form>
-        )}
-
-        {/* FEATURES.googleSignIn (src/lib/features.ts) hides Google, the "or" line and the note included. */}
-        {!showOneStep && FEATURES.googleSignIn && (
-          <>
-            <div className="reg-or" aria-hidden="true">OR</div>
-            <GoogleSignInButton role={role} label="Sign up with Google" onError={setError} className="google-signup-button" />
-            <p className="reg-help" style={{ textAlign: 'center' }}>
-              With Google, we'll ask for your date of birth and your acceptance of our terms right after.
-            </p>
-          </>
-        )}
-
-        <p className="reg-foot">
-          Already have an account?{' '}
-          <Link to="/signin/tutor" className="reg-link">Sign in</Link>
-        </p>
-      </TutorSignupLayout>
-    );
-  }
-
+  // THE SIGN-UP PAGE (redesign: tutor 9 Dec 2026 to the CEO's reference and spec; student and parent brought into the same design 10 Dec 2026, CEO).
+  // One form for the three roles, in the two-column layout (src/components/TutorSignupLayout.tsx). Same state, checks and sign-up call as before the redesign,
+  // same ids, same wording of every error, same Terms box. Tutor only: the three steps, the documents list, the one-step link form. Student and parent only: the
+  // optional code box; a learner under 18 is sent to a parent account instead of the password boxes.
+  const isTutor = role === 'tutor';
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-6 py-12">
-      <div className="w-full max-w-md">
-        <Link
-          to={`/signin/${role}`}
-          className="inline-flex items-center space-x-1.5 text-sm font-bold text-slate-600 hover:text-[#0F172A] mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </Link>
+    <TutorSignupLayout role={role} backTo={`/signin/${role}`}>
+      <h1 className="ts-title">Join Tutorlage</h1>
+      <p className="ts-lead">
+        {isTutor
+          ? FEATURES.tutorOnboarding
+            ? "Start by creating your account. Next, you'll tell us what kind of tutor you are and upload your documents."
+            : 'Start by creating your account. Your subjects, rate tier, and availability are set up next, from your Teaching dashboard.'
+          : role === 'parent'
+            ? 'Create your account, add your child as a learner, then send your first request: the subject, grade and time you need.'
+            : 'Create your account, then send your first request: the subject, grade and time you need.'}
+      </p>
 
-        <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-200/80">
+      {showOneStep && oneStep && prefillToken && (
+        <LinkSignupForm
+          details={oneStep}
+          token={prefillToken}
+          versions={versions}
+          onUseFullForm={(message) => {
+            // Hand over to the form below with the details filled in (a box already typed in is kept).
+            setFirstName((v) => v || oneStep.firstName);
+            setSurname((v) => v || oneStep.surname);
+            setEmail((v) => v || oneStep.email);
+            setPhoneNumber((v) => v || oneStep.phone);
+            setDateOfBirth((v) => v || oneStep.dateOfBirth);
+            setSwitchNote(message ?? null);
+            setUseFullForm(true);
+          }}
+        />
+      )}
 
-          <div className="flex items-center space-x-2 mb-1">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#15803D] flex items-center justify-center shrink-0">
-              <RoleIcon className="w-5 h-5" />
+      {!showOneStep && switchNote && (
+        <p data-switch-note="true" role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs font-semibold text-amber-900 leading-relaxed">{switchNote}</p>
+      )}
+
+      {!showOneStep && prefilled && (
+        <p data-prefilled="true" role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs font-semibold text-emerald-900 leading-relaxed">{PREFILL_NOTICE}</p>
+      )}
+
+      {!showOneStep && error && (
+        <div ref={errorRef} role="alert" tabIndex={-1} className="reg-alert">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!showOneStep && (
+        <form onSubmit={handleSubmit} className="registration-form">
+          <div className="name-fields">
+            <div>
+              <label className="reg-label" htmlFor="firstName">First name</label>
+              <input id="firstName" type="text" required autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Thandiwe" className="registration-input" />
             </div>
-            <span className="text-xs font-bold text-[#15803D] uppercase tracking-wider">
-              Creating a {roleLabel} account
-            </span>
+            <div>
+              <label className="reg-label" htmlFor="surname">Surname</label>
+              <input id="surname" type="text" required autoComplete="family-name" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="Nkosi" className="registration-input" />
+            </div>
           </div>
 
-          <h1 className="font-serif text-3xl text-[#0F172A] mb-6">
-            Join Tutorlage
-          </h1>
-
-          {showOneStep && oneStep && prefillToken && (
-            <LinkSignupForm
-              details={oneStep}
-              token={prefillToken}
-              versions={versions}
-              onUseFullForm={(message) => {
-                // Hand over to the form below with the details filled in (a box already typed in is kept).
-                setFirstName((v) => v || oneStep.firstName);
-                setSurname((v) => v || oneStep.surname);
-                setEmail((v) => v || oneStep.email);
-                setPhoneNumber((v) => v || oneStep.phone);
-                setDateOfBirth((v) => v || oneStep.dateOfBirth);
-                setSwitchNote(message ?? null);
-                setUseFullForm(true);
-              }}
-            />
-          )}
-
-          {!showOneStep && switchNote && (
-            <p data-switch-note="true" role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs font-semibold text-amber-900 leading-relaxed">{switchNote}</p>
-          )}
-
-          {!showOneStep && prefilled && (
-            <p data-prefilled="true" role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs font-semibold text-emerald-900 leading-relaxed">{PREFILL_NOTICE}</p>
-          )}
-
-          {!showOneStep && error && (
-            <div ref={errorRef} role="alert" tabIndex={-1} className="mb-4 flex items-start space-x-2 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs font-semibold text-rose-700">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+          <div>
+            <label className="reg-label" htmlFor="email">Email</label>
+            <div className="reg-field">
+              <span className="reg-icon"><Mail aria-hidden="true" /></span>
+              <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="registration-input has-icon" />
             </div>
-          )}
+            {prefilledEmail && email.trim().toLowerCase() === prefilledEmail.toLowerCase() && (
+              <p className="reg-help">{PREFILL_EMAIL_HINT}</p>
+            )}
+          </div>
 
-          {!showOneStep && (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="reg-label" htmlFor="phoneNumber">Phone number</label>
+            <div className="reg-field">
+              <span className="reg-icon"><Phone aria-hidden="true" /></span>
+              <input id="phoneNumber" type="tel" autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="081 234 5678" className="registration-input has-icon" />
+            </div>
+          </div>
+
+          <div>
+            <label className="reg-label" htmlFor="dateOfBirth">Date of birth</label>
+            <div className="reg-field">
+              <span className="reg-icon"><CalendarDays aria-hidden="true" /></span>
+              <input id="dateOfBirth" type="date" required autoComplete="bday" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="registration-input has-icon" />
+            </div>
+            <p className="reg-help">{isTutor ? `You must be ${ADULT_AGE} or older to register as a tutor. ` : ''}{COPY.dateOfBirthWhy}</p>
+          </div>
+
+          {isUnder18Learner ? (
+            <div className="reg-needs" data-under18-learner>
+              <h2>{COPY.learnerUnder18Title}</h2>
+              <p style={{ marginBottom: 8 }}>{COPY.learnerUnder18Body}</p>
+              <Link to="/signup/parent" className="reg-link" style={{ fontSize: 14 }}>
+                Create a parent or guardian account →
+              </Link>
+            </div>
+          ) : (
+            <>
               <div>
-                <label className={labelClass} htmlFor="firstName">First name</label>
-                <input id="firstName" type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Thandiwe" className={inputClass} />
+                <label className="reg-label" htmlFor="password">Password</label>
+                <div className="reg-field">
+                  <span className="reg-icon"><LockKeyhole aria-hidden="true" /></span>
+                  <PasswordInput id="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} className="registration-input has-icon" toggleClassName="text-slate-600 hover:text-slate-900" />
+                </div>
               </div>
+
               <div>
-                <label className={labelClass} htmlFor="surname">Surname</label>
-                <input id="surname" type="text" required value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="Nkosi" className={inputClass} />
-              </div>
-            </div>
-
-            <div>
-              <label className={labelClass} htmlFor="email">Email</label>
-              <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={inputClass} />
-              {prefilledEmail && email.trim().toLowerCase() === prefilledEmail.toLowerCase() && (
-                <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">{PREFILL_EMAIL_HINT}</p>
-              )}
-            </div>
-
-            <div>
-              <label className={labelClass} htmlFor="phoneNumber">Phone number</label>
-              <input id="phoneNumber" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="081 234 5678" className={inputClass} />
-            </div>
-
-            <div>
-              <label className={labelClass} htmlFor="dateOfBirth">Date of birth</label>
-              <input id="dateOfBirth" type="date" required value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className={inputClass} />
-              <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">{COPY.dateOfBirthWhy}</p>
-            </div>
-
-            {isUnder18Learner ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-4">
-                <p className="text-sm font-bold text-[#0F172A] mb-1">{COPY.learnerUnder18Title}</p>
-                <p className="text-xs text-slate-600 leading-relaxed mb-3">{COPY.learnerUnder18Body}</p>
-                <Link to="/signup/parent" className="text-xs font-bold text-[#15803D] hover:underline">
-                  Create a parent or guardian account →
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div>
-                  <label className={labelClass} htmlFor="password">Password</label>
-                  <PasswordInput id="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} className={inputClass} />
+                <label className="reg-label" htmlFor="confirmPassword">Confirm password</label>
+                <div className="reg-field">
+                  <span className="reg-icon"><LockKeyhole aria-hidden="true" /></span>
+                  <PasswordInput id="confirmPassword" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" className="registration-input has-icon" toggleClassName="text-slate-600 hover:text-slate-900" />
                 </div>
+              </div>
 
-                <div>
-                  <label className={labelClass} htmlFor="confirmPassword">Confirm password</label>
-                  <PasswordInput id="confirmPassword" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className={inputClass} />
-                </div>
-
-                {/* Student and parent only: the tutor's page is the branch above, which has no code box. */}
-                {(
-                  <div data-promo-code>
-                    <label className={labelClass} htmlFor="promoCode">Code (optional)</label>
+              {!isTutor && (
+                <div data-promo-code>
+                  <label className="reg-label" htmlFor="promoCode">Code (optional)</label>
+                  <div className="reg-field">
+                    <span className="reg-icon"><Ticket aria-hidden="true" /></span>
                     <input
                       id="promoCode"
                       type="text"
@@ -530,70 +380,67 @@ export default function CreateAccount() {
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value)}
                       placeholder="If someone gave you a code"
-                      className={inputClass}
+                      className="registration-input has-icon"
                     />
-                    {promoMessage && (
-                      <p role="status" data-promo-message={promoMessage.tone} className={`text-[11px] mt-1.5 leading-relaxed font-semibold ${promoMessage.tone === 'good' ? 'text-[#15803D]' : 'text-slate-600'}`}>
-                        {promoMessage.text}
-                      </p>
-                    )}
                   </div>
-                )}
+                  {promoMessage && (
+                    <p role="status" data-promo-message={promoMessage.tone} className="reg-help" style={{ fontWeight: 600, color: promoMessage.tone === 'good' ? '#087b32' : '#475569' }}>
+                      {promoMessage.text}
+                    </p>
+                  )}
+                </div>
+              )}
 
-                {/* Legal spec §1: never pre-ticked; the account can't be created without it. */}
-                <label className="flex items-start space-x-2.5 text-sm text-slate-600 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={accepted}
-                    onChange={(e) => setAccepted(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0"
-                  />
-                  <span>
-                    {COPY.acceptTermsLead}{' '}
-                    <Link to="/terms" target="_blank" className="font-bold text-[#15803D] hover:underline">Terms of Service</Link>
-                    {' '}and the{' '}
-                    <Link to="/privacy" target="_blank" className="font-bold text-[#15803D] hover:underline">Privacy Policy</Link>.
-                  </span>
-                </label>
-                <p className="text-[11px] text-slate-600 leading-relaxed">{COPY.termsSummary}</p>
+              {/* Legal spec §1: never pre-ticked; the account can't be created without it. */}
+              <label className="reg-check">
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <span>
+                  {COPY.acceptTermsLead}{' '}
+                  <Link to="/terms" target="_blank" className="reg-link">Terms of Service</Link>
+                  {' '}and the{' '}
+                  <Link to="/privacy" target="_blank" className="reg-link">Privacy Policy</Link>.
+                </span>
+              </label>
+              <p className="reg-legal">{COPY.termsSummary}</p>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center space-x-2 text-sm cursor-pointer mt-2"
-                >
-                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Create {BUTTON_LABELS[role]} Account</span>
-                </button>
-              </>
-            )}
-          </form>
-          )}
+              <button type="submit" disabled={isSubmitting} className="create-account-button">
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>Create {BUTTON_LABELS[role]} Account</span>
+                {!isSubmitting && <ArrowRight className="w-5 h-5" aria-hidden="true" />}
+              </button>
 
-          {/* FEATURES.googleSignIn (src/lib/features.ts) hides Google, the "or" line and the note included. */}
-          {!showOneStep && FEATURES.googleSignIn && (
-            <>
-              <div className="flex items-center gap-3 my-5">
-                <div className="flex-1 h-px bg-slate-200" />
-                <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">or</span>
-                <div className="flex-1 h-px bg-slate-200" />
-              </div>
-
-              <GoogleSignInButton role={role} label={`Sign up with Google`} onError={setError} />
-              <p className="text-[11px] text-slate-600 mt-2 text-center">
-                With Google, we'll ask for your date of birth and your acceptance of our terms right after.
-              </p>
+              {/* The documents the next pages ask for (src/lib/tutorOnboarding.ts), kept in view here and on a phone, where the picture panel is not shown. */}
+              {isTutor && FEATURES.tutorOnboarding && (
+                <section aria-labelledby="ts-needs-heading" className="reg-needs" data-tutor-documents>
+                  <h2 id="ts-needs-heading">What you'll need</h2>
+                  <ul>
+                    <li><Check aria-hidden="true" /> Valid ID or passport</li>
+                    <li><Check aria-hidden="true" /> Police clearance certificate (issued in the last 10 months)</li>
+                    <li><Check aria-hidden="true" /> Academic results or proof of experience</li>
+                  </ul>
+                  <p>These documents will be requested during your tutor application, after you create your account.</p>
+                </section>
+              )}
             </>
           )}
+        </form>
+      )}
 
-          <p className="text-center text-xs text-slate-500 mt-6">
-            Already have an account?{' '}
-            <Link to={`/signin/${role}`} className="font-bold text-[#15803D] hover:underline">
-              Sign in
-            </Link>
+      {/* FEATURES.googleSignIn (src/lib/features.ts) hides Google, the "or" line and the note included. */}
+      {!showOneStep && FEATURES.googleSignIn && (
+        <>
+          <div className="reg-or" aria-hidden="true">OR</div>
+          <GoogleSignInButton role={role} label="Sign up with Google" onError={setError} className="google-signup-button" />
+          <p className="reg-help" style={{ textAlign: 'center' }}>
+            With Google, we'll ask for your date of birth and your acceptance of our terms right after.
           </p>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+
+      <p className="reg-foot">
+        Already have an account?{' '}
+        <Link to={`/signin/${role}`} className="reg-link">Sign in</Link>
+      </p>
+    </TutorSignupLayout>
   );
 }

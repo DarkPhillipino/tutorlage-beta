@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Coins, GraduationCap, Menu, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Coins, GraduationCap, LockKeyhole, Menu, Send, ShieldCheck, Users, UsersRound, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { ROLE_LABELS, type SignupRole } from '../lib/accountRules';
 
-// THE TUTOR SIGN-UP PAGE (redesign to the CEO's reference and spec "Tutor registration page redesign", 9 Dec 2026). Layout only: the form, its checks and the
+// THE SIGN-UP PAGES (tutor redesigned to the CEO's reference and spec "Tutor registration page redesign", 9 Dec 2026; student and parent brought into the same
+// design on the CEO's word, 10 Dec 2026: same bar, photograph and panel, their own words on the left, no steps because theirs is one page). Layout only: the form, its checks and the
 // sign-up call stay in src/pages/CreateAccount.tsx. Desktop (1024 px and up): a dark top bar, the library photograph with the recruitment words on the left (49 %),
 // the off-white registration panel on the right (51 %). Below 1024 px the photograph goes and the registration panel is the whole page; the eligibility and the
 // documents list stay in the form itself (CreateAccount), so they are on a phone too. The photograph is the one picture (public/images/auth/tutor-signup-library.webp);
@@ -14,14 +16,17 @@ const PHOTO_URL = `${import.meta.env?.BASE_URL ?? '/'}images/auth/tutor-signup-l
 // The three real pages of the tutor's sign-up (src/components/TutorTypePage.tsx says "Step 2 of 3", TutorDocumentsPage.tsx "Step 3 of 3").
 export const TUTOR_SIGNUP_STEPS = ['Your details', 'Tutor type', 'Documents'] as const;
 
-const NAV_LINKS: { to: string; label: string; current?: boolean }[] = [
-  { to: '/', label: 'Find a Tutor' },
-  { to: '/signup/tutor', label: 'Become a Tutor', current: true },
+// The section the page belongs to is green: Become a Tutor on the tutor's page (that very address, so aria-current="page"), Find a Tutor for a student or
+// parent (the start page, where finding a tutor begins, so aria-current="true": the right section, not this address).
+const navLinks = (role: SignupRole): { to: string; label: string; current?: 'page' | 'true' }[] => [
+  { to: '/', label: 'Find a Tutor', current: role === 'tutor' ? undefined : 'true' },
+  { to: '/signup/tutor', label: 'Become a Tutor', current: role === 'tutor' ? 'page' : undefined },
   { to: '/about', label: 'How it Works' },
 ];
 
-const TopBar: React.FC = () => {
+const TopBar: React.FC<{ role: SignupRole }> = ({ role }) => {
   const [open, setOpen] = useState(false);
+  const NAV_LINKS = navLinks(role);
   return (
     <header className="ts-nav">
       <div className="ts-nav-inner">
@@ -32,7 +37,7 @@ const TopBar: React.FC = () => {
 
         <nav aria-label="Main" className="ts-nav-links">
           {NAV_LINKS.map((l) => (
-            <Link key={l.label} to={l.to} aria-current={l.current ? 'page' : undefined} className={l.current ? 'is-current' : undefined}>
+            <Link key={l.label} to={l.to} aria-current={l.current} className={l.current ? 'is-current' : undefined}>
               {l.label}
             </Link>
           ))}
@@ -41,7 +46,7 @@ const TopBar: React.FC = () => {
         <span className="ts-nav-divider" aria-hidden="true" />
 
         <div className="ts-nav-buttons">
-          <Link to="/signin/tutor" className="ts-btn-outline">Sign In</Link>
+          <Link to={`/signin/${role}`} className="ts-btn-outline">Sign In</Link>
           <Link to="/login" className="ts-btn-solid">Sign Up</Link>
         </div>
 
@@ -60,12 +65,12 @@ const TopBar: React.FC = () => {
       {open && (
         <nav id="ts-mobile-menu" aria-label="Main (menu)" className="ts-mobile-menu">
           {NAV_LINKS.map((l) => (
-            <Link key={l.label} to={l.to} aria-current={l.current ? 'page' : undefined} className={l.current ? 'is-current' : undefined} onClick={() => setOpen(false)}>
+            <Link key={l.label} to={l.to} aria-current={l.current} className={l.current ? 'is-current' : undefined} onClick={() => setOpen(false)}>
               {l.label}
             </Link>
           ))}
           <div className="ts-mobile-buttons">
-            <Link to="/signin/tutor" className="ts-btn-outline">Sign In</Link>
+            <Link to={`/signin/${role}`} className="ts-btn-outline">Sign In</Link>
             <Link to="/login" className="ts-btn-solid">Sign Up</Link>
           </div>
         </nav>
@@ -74,22 +79,53 @@ const TopBar: React.FC = () => {
   );
 };
 
-const BENEFITS = [
-  { Icon: CalendarDays, title: 'Flexible schedule', text: 'Teach when it suits you' },
-  { Icon: Coins, title: 'Get paid securely', text: 'Earn for every completed session' },
-  { Icon: UsersRound, title: 'Reach more learners', text: 'Connect with students across South Africa' },
-];
+// The words on the photograph. The student and parent benefits only say what the site already stands behind (the same claims as the Learn dashboard's trust strip
+// and the start page's "Send one request. A tutor who fits accepts it.").
+const PANEL = {
+  tutor: {
+    label: 'Why teach on Tutorlage',
+    lines: ['Teach. Earn.', 'Make an Impact.'],
+    intro: 'Join Tutorlage as a tutor, share your knowledge, set your own schedule, and earn by helping students succeed.',
+    benefits: [
+      { Icon: CalendarDays, title: 'Flexible schedule', text: 'Teach when it suits you' },
+      { Icon: Coins, title: 'Get paid securely', text: 'Earn for every completed session' },
+      { Icon: UsersRound, title: 'Reach more learners', text: 'Connect with students across South Africa' },
+    ],
+  },
+  student: {
+    label: 'Why learn on Tutorlage',
+    lines: ['Learn. Grow.', 'Reach Your Potential.'],
+    intro: 'Join Tutorlage as a learner and get online lessons with a tutor who fits your subject, your grade and your time.',
+    benefits: [
+      { Icon: Send, title: 'Send one request', text: 'A tutor who fits accepts it' },
+      { Icon: ShieldCheck, title: 'Checked tutors', text: 'Checked before they can accept' },
+      { Icon: LockKeyhole, title: 'Secure & private', text: 'Your details are kept private' },
+    ],
+  },
+  parent: {
+    label: 'Why families use Tutorlage',
+    lines: ['Learn. Grow.', 'Reach Their Potential.'],
+    intro: 'Join Tutorlage as a parent or guardian and book online lessons for your child with a tutor who fits their subject, grade and time.',
+    benefits: [
+      { Icon: Send, title: 'Send one request', text: 'A tutor who fits accepts it' },
+      { Icon: ShieldCheck, title: 'Checked tutors', text: 'Checked before they can accept' },
+      { Icon: LockKeyhole, title: 'Secure & private', text: 'Your details are kept private' },
+    ],
+  },
+} as const;
 
-const RecruitmentPanel: React.FC = () => (
-  <aside className="ts-recruit" style={{ ['--ts-photo' as string]: `url("${PHOTO_URL}")` }} aria-label="Why teach on Tutorlage">
+const RecruitmentPanel: React.FC<{ role: SignupRole }> = ({ role }) => {
+  const panel = PANEL[role];
+  return (
+  <aside className="ts-recruit" style={{ ['--ts-photo' as string]: `url("${PHOTO_URL}")` }} aria-label={panel.label}>
     <div className="ts-recruit-content">
       <div className="ts-headline">
-        <span>Teach. Earn.</span>
-        <span className="ts-headline-accent">Make an Impact.</span>
+        <span>{panel.lines[0]}</span>
+        <span className="ts-headline-accent">{panel.lines[1]}</span>
       </div>
-      <div className="ts-intro">Join Tutorlage as a tutor, share your knowledge, set your own schedule, and earn by helping students succeed.</div>
+      <div className="ts-intro">{panel.intro}</div>
       <ul className="ts-benefits">
-        {BENEFITS.map(({ Icon, title, text }) => (
+        {panel.benefits.map(({ Icon, title, text }) => (
           <li key={title} className="ts-benefit">
             <span className="ts-benefit-icon"><Icon aria-hidden="true" /></span>
             <span>
@@ -101,7 +137,8 @@ const RecruitmentPanel: React.FC = () => (
       </ul>
     </div>
   </aside>
-);
+  );
+};
 
 // Three circles joined by lines. Only the first is "current" on this page; the others are what comes next after the account is made.
 const Progress: React.FC<{ step: number }> = ({ step }) => (
@@ -119,30 +156,38 @@ const Progress: React.FC<{ step: number }> = ({ step }) => (
 );
 
 interface Props {
+  role?: SignupRole;
   backTo: string;
   step?: number;
   children: React.ReactNode;
 }
 
-export const TutorSignupLayout: React.FC<Props> = ({ backTo, step = 1, children }) => (
-  <div className="tutor-signup">
-    <TopBar />
+const ROLE_ICON = { tutor: GraduationCap, student: BookOpen, parent: Users } as const;
+
+// (The name stays TutorSignupLayout: it was the tutor's first, and the class names in src/index.css keep the "ts-" prefix.)
+export const TutorSignupLayout: React.FC<Props> = ({ role = 'tutor', backTo, step = 1, children }) => {
+  const RoleIcon = ROLE_ICON[role];
+  return (
+  <div className="tutor-signup" data-signup-role={role}>
+    <TopBar role={role} />
     <div className="ts-layout">
-      <RecruitmentPanel />
+      <RecruitmentPanel role={role} />
       <main className="ts-register">
         <div className="ts-register-content">
           <Link to={backTo} className="ts-back">
             <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
             <span>Back</span>
           </Link>
-          <Progress step={step} />
+          {/* Only the tutor's sign-up has later pages (type, then documents); a student or parent account is made on this one page, so no steps are shown. */}
+          {role === 'tutor' && <Progress step={step} />}
           <div className="ts-kicker">
-            <span className="ts-kicker-icon"><GraduationCap aria-hidden="true" /></span>
-            <span>Creating a Tutor account</span>
+            <span className="ts-kicker-icon"><RoleIcon aria-hidden="true" /></span>
+            <span>Creating a {role === 'tutor' ? 'Tutor' : ROLE_LABELS[role]} account</span>
           </div>
           {children}
         </div>
       </main>
     </div>
   </div>
-);
+  );
+};
