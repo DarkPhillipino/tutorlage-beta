@@ -61,16 +61,20 @@ async function main() {
   check('a change can be saved', !/<button type="submit" disabled=""/.test(full) && !/Not saved yet/.test(full));
 
   const migration = read('supabase/migrations/20261215100000_lesson_receipts.sql');
-  check('the switch starts off; the screens hold it; the reads may be retried', /'lesson_receipts_enabled', 'false'/.test(migration) && /price=\{<PriceSliderCard \/>\}/.test(read('src/components/TeachingPage.tsx'))
+  check('the switch starts off; the screens hold it; the reads may be retried', /'lesson_receipts_enabled', 'false'/.test(migration) && /price=\{<PriceSliderCard /.test(read('src/components/TeachingPage.tsx'))
     && /<ReceiptDetailsCard \/>/.test(read('src/components/TeachingPage.tsx'))
     && ['my_receipt_details', 'my_lesson_receipt_lines', 'lesson_receipt'].every((f) => read('src/lib/readTimeout.ts').includes(`'${f}'`)));
-  check('nothing about receipts or the address is on a confirm or payment screen', ['BookingModal', 'BookingCheckoutSummary', 'PublicTutorPage', 'WalletPage', 'ConfirmBooking', 'PlanBooking'].every((name) => {
+  // The wallet page is a payment screen for families; since 11 Dec 2026 (Teaching page specification, section 16.2) a tutor's receipt details sit on its tutor side, the Earnings page,
+  // and only there: the family side of the page shows nothing about receipts or an address.
+  const wallet = read('src/components/WalletPage.tsx');
+  const walletWithoutTutorSide = wallet.replace(/\{isTutor && !isViewOnlyLearner && \([\s\S]*?<ReceiptDetailsCard \/>[\s\S]*?\)\}/, '');
+  check('nothing about receipts or the address is on a confirm or payment screen', ['BookingModal', 'BookingCheckoutSummary', 'PublicTutorPage', 'ConfirmBooking', 'PlanBooking'].every((name) => {
     try { return !/LessonReceipt|ReceiptDetails|lessonReceipts/.test(read(`src/components/${name}.tsx`)); } catch { return true; }
-  }) && !/\baddress\b/i.test(migration.slice(migration.indexOf('function public.lesson_receipt_data'), migration.indexOf('function public.close_account_receipts')).replace(/--[^\n]*/g, '')));
-  const users = ['TeachingPage.tsx', 'UpcomingSessionsPanel.tsx', 'TutorSessionsPanel.tsx'];
+  }) && walletWithoutTutorSide !== wallet && !/<LessonReceipt|<ReceiptDetails/.test(walletWithoutTutorSide) && !/\baddress\b/i.test(migration.slice(migration.indexOf('function public.lesson_receipt_data'), migration.indexOf('function public.close_account_receipts')).replace(/--[^\n]*/g, '')));
+  const users = ['TeachingPage.tsx', 'UpcomingSessionsPanel.tsx', 'TutorSessionsPanel.tsx', 'WalletPage.tsx'];
   const { readdirSync } = await import('node:fs');
   const importers = readdirSync('src/components').filter((f) => f.endsWith('.tsx') && /from '\.\/(LessonReceipts|ReceiptDetailsCard)'/.test(read(`src/components/${f}`)));
-  check('only the Teaching page and the two lesson lists use it', importers.sort().join(',') === users.sort().join(','), importers.join(','));
+  check('only the Teaching page, the tutor\'s Earnings page and the two lesson lists use it', importers.sort().join(',') === users.sort().join(','), importers.join(','));
   console.log(failed ? `${failed} FAIL` : 'lesson receipts: all ok');
   process.exit(failed ? 1 : 0);
 }

@@ -16,13 +16,15 @@ export async function openTeachingPanels(page: Page): Promise<void> {
   }
 }
 
-export async function gotoTeaching(page: Page, options: { panels?: boolean } = {}): Promise<void> {
-  await page.goto('/teaching');
+// Since 11 Dec 2026 the page is in four tabs, each with its own address; a test opens the tab that holds what it looks at (the Overview when none is named).
+export type TeachingTabId = 'overview' | 'subjects-pricing' | 'availability' | 'profile-verification';
+export async function gotoTeaching(page: Page, options: { panels?: boolean; tab?: TeachingTabId } = {}): Promise<void> {
+  await page.goto(!options.tab || options.tab === 'overview' ? '/teaching' : `/teaching?tab=${options.tab}`);
   if (options.panels !== false) await openTeachingPanels(page);
 }
 
-// "Set Hours" opens the weekly hours in a panel of their own.
+// The weekly hours: "Edit hours" on the Overview opens the Availability tab, where the editor is (it was a "Set Hours" panel until 11 Dec 2026).
 export async function openSetHours(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Set Hours' }).click();
-  await expect(page.getByRole('dialog', { name: /hours/i })).toBeVisible();
+  await page.locator('[data-edit-hours]').click({ timeout: 15_000 });
+  await expect(page.locator('#tutor-availability-editor')).toBeVisible();
 }

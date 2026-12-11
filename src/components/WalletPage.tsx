@@ -9,6 +9,7 @@ import { AddMoneyModal } from './AddMoneyModal';
 import { OnlineTopupActions } from './OnlineTopupActions';
 import { PilotNotice } from './PilotNotice';
 import { TutorWalletPanel } from './TutorWalletPanel';
+import { ReceiptDetailsCard } from './ReceiptDetailsCard';
 import { WalletHistory } from './WalletHistory';
 
 interface WalletPageProps {
@@ -179,6 +180,13 @@ export const WalletPage: React.FC<WalletPageProps> = ({ userId, role, isViewOnly
             <LearnerWallet userId={userId} />
           )}
         </div>
+        {/* A tutor's receipt details (the name and address on the receipts families get) sit with their earnings since 11 Dec 2026 (Teaching page specification, section 14). The
+            Teaching page shows them instead only while a tutor has no Earnings page to reach. */}
+        {isTutor && !isViewOnlyLearner && (
+          <div className="mt-4" data-wallet-receipt-details>
+            <ReceiptDetailsCard />
+          </div>
+        )}
       </div>
     </div>
   );

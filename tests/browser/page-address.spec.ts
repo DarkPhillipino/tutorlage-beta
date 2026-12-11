@@ -28,7 +28,7 @@ for (const approved of [true, false]) {
       if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'qualified', grandfathered: true, consented_at: null, consent_version: null }));
       return route.fulfill(json(rpc ? null : []));
     });
-    await gotoTeaching(page);
+    await gotoTeaching(page, { tab: 'profile-verification' });
     const card = page.getByTestId('public-page-card');
     await expect(card).toBeVisible({ timeout: 20_000 });
     if (!approved) {

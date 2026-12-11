@@ -1,6 +1,7 @@
 // THE TEACHING PAGE's facts (PM, 9 Dec 2026, from the CEO's "Teaching Page Redesign" specification). The pure half: no browser, no Supabase, so a script can run it.
 // Every figure and tick is read from the account; nothing here makes a number up or ticks a box that has not happened.
 import { DAY_SHORT, WEEK_ORDER, fromMinutes, rangesForDay, type AvailabilityRow } from './availabilityPlan';
+import type { PayoutAccount } from '../types';
 
 // ---- Grow on Tutorlage (the sidebar card) ----
 
@@ -109,4 +110,53 @@ export function ratingFigure(rating: number, reviews: number): string {
 export function fillPercent(value: number, min: number, max: number): number {
   if (!(max > min)) return 100;
   return Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+}
+
+// ---- The weekly total (implementation specification, 11 Dec 2026, section 7.5) ----
+
+// Hours a week from the SAVED weekly times: each day's times are joined where they overlap, so two overlapping times are not counted twice. Rounded to the quarter hour.
+export function weeklyHours(rows: AvailabilityRow[]): number {
+  let minutes = 0;
+  for (const day of WEEK_ORDER) {
+    const ranges = [...rangesForDay(rows, day)].sort((a, b) => a.start - b.start);
+    let runStart = -1;
+    let runEnd = -1;
+    for (const r of ranges) {
+      if (r.end <= r.start) continue;
+      if (r.start > runEnd) {
+        if (runEnd > runStart) minutes += runEnd - runStart;
+        runStart = r.start;
+        runEnd = r.end;
+      } else if (r.end > runEnd) runEnd = r.end;
+    }
+    if (runEnd > runStart) minutes += runEnd - runStart;
+  }
+  return Math.round(minutes / 15) / 4;
+}
+
+// "40 hours", "1 hour", "7.5 hours".
+export function hoursLabel(hours: number): string {
+  const n = Number.isInteger(hours) ? String(hours) : String(hours).replace(/0+$/, '');
+  return `${n} hour${hours === 1 ? '' : 's'}`;
+}
+
+// Days a week with at least one weekly time.
+export function openDayCount(rows: AvailabilityRow[]): number {
+  return WEEK_ORDER.filter((day) => rangesForDay(rows, day).length > 0).length;
+}
+
+// ---- Teaching status rows (section 7.4) ----
+
+export type StatusTone = 'good' | 'neutral' | 'warn' | 'bad';
+
+// The bank row says only what the payout account record says. Saved in test mode is never "verified" (section 7.4).
+export function bankStatus(account: PayoutAccount | null): { text: string; tone: StatusTone } {
+  if (!account) return { text: 'Not added', tone: 'warn' };
+  switch (account.validationStatus) {
+    case 'validated': return { text: 'Verified with your bank', tone: 'good' };
+    case 'recorded_test_mode': return { text: 'Not bank-verified (test mode)', tone: 'warn' };
+    case 'bank_not_supported': return { text: 'Bank not supported', tone: 'warn' };
+    case 'refuted': return { text: 'Bank did not confirm it', tone: 'bad' };
+    default: return { text: 'Saved, not checked', tone: 'neutral' };
+  }
 }

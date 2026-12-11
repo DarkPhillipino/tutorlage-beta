@@ -110,9 +110,8 @@ test('the buttons lead to places that exist', async ({ page }) => {
   await expect(page.locator('[data-tutor-sidebar]')).toBeVisible();
   await page.locator('[data-tutor-sidebar]').getByRole('button', { name: 'Dashboard' }).click();
   await page.locator('[data-get-started]').getByRole('button', { name: 'Add Availability' }).click();
-  await expect(page).toHaveURL(/\/teaching#availability$/);
-  await expect(page.getByRole('dialog', { name: 'Set Hours' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/teaching\?tab=availability$/);
+  await expect(page.locator('#tutor-availability-editor')).toBeVisible();
   await page.locator('[data-tutor-sidebar]').getByRole('button', { name: 'Sessions' }).click();
   await expect(page.locator('[data-tutor-sidebar]')).toBeVisible();
   await page.locator('[data-tutor-sidebar]').getByRole('button', { name: 'Dashboard' }).click();

@@ -695,7 +695,7 @@ async function teach(page: Page, opts: Partial<TutorWorld> = {}): Promise<TutorW
     await page.goto('/');
     await expect(page.locator('[data-tutor-requests]')).toBeVisible({ timeout: 20_000 });
   } else {
-    await gotoTeaching(page);
+    await gotoTeaching(page, { tab: 'profile-verification' });
     await expect(page.getByTestId('public-page-card')).toBeVisible({ timeout: 20_000 });
   }
   return w;
@@ -707,7 +707,7 @@ test.describe('monthly plans: the tutor', () => {
   test('travel: the tutor reads what accepting agrees and sets how far they teach in person', async ({ page, problems }) => {
     const w = await teach(page, { on: true, approved: true, travel: TRAVEL, requests: [{ ...REQUEST(), distance_km: 14, travel_per_visit: 40, travel_rand: 240 }] });
     await expect(page.locator('[data-request-travel]')).toHaveText('14 km each way. Travel: R240 (R40 a visit), added to your earnings in full, visit by visit. Accepting agrees it.');
-    await gotoTeaching(page);
+    await gotoTeaching(page, { tab: 'profile-verification' });
     const limit = page.locator('[data-travel-limit]');
     await expect(limit.getByRole('spinbutton')).toHaveValue('25');
     await expect(limit.getByRole('button', { name: 'Save distance' })).toBeDisabled();
@@ -805,7 +805,7 @@ test.describe('monthly plans: the tutor', () => {
       await page.screenshot({ path: `${dir}/${name}.png`, animations: 'disabled' });
     };
     const again = async () => {
-      await gotoTeaching(page);
+      await gotoTeaching(page, { tab: 'profile-verification' });
       await expect(page.getByTestId('monthly-plan-switch')).toBeVisible({ timeout: 20_000 });
     };
     await shot('19-tutor-switch-off', '[data-plans-state]');
@@ -993,7 +993,7 @@ test.describe('monthly plans: booked lessons and the agreement', () => {
     w.plans = [{ id: 'p1', learner: LONG_LEARNER, subject: 'Geography', upcoming: 4, next_start: at(saDate(3), '16:00'), mode: 'in_person', place: LONG_PLACE, contact: 'direct', contact_detail: 'WhatsApp 082 000 0000' }];
     w.sessions = [tutorLesson('s-there', LONG_LEARNER, hoursAhead(0.1)), tutorLesson('s-online', 'Sipho', hoursAhead(30))];
     w.inPerson = [{ session_id: 's-there', place: LONG_PLACE }];
-    await gotoTeaching(page);
+    await gotoTeaching(page, { tab: 'profile-verification' });
     await expect(page.getByTestId('monthly-plan-switch')).toBeVisible({ timeout: 20_000 });
     await shot('T03-agreement-changed', '[data-tutor-agreement]');
     await shot('T04-travel-limit', '[data-travel-limit]');

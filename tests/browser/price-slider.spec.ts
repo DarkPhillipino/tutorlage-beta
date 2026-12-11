@@ -3,8 +3,8 @@ import { test, expect, signInFake } from './fixtures';
 import { audit, blocking, PHONE } from './mobile';
 
 // A TUTOR'S OWN PRICE (PM line 128 F2), on a finished build with a database answered here (made-up people; the money is proved by
-// supabase/tests/tutor_price_slider.sql, rolled back): nothing while the switch is off; with it on, the slider shows what families pay, our commission and
-// the tutor's share to the cent as it moves, saves one price, says a refusal, and can go back to the level price.
+// supabase/tests/tutor_price_slider.sql, rolled back): nothing while the switch is off; with it on, the hourly rate card (Subjects & pricing tab since 11 Dec 2026) shows what the
+// learner pays, our commission and the tutor's share to the cent as the typed price or the slider moves, saves one price, says a refusal, and can go back to the level price.
 test.use({ viewport: PHONE });
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
@@ -51,7 +51,7 @@ async function tutorWorld(page: Page, open: boolean, refuse = false, limit: { ch
 test('switched off: the Teaching page shows no price slider', async ({ page, problems }) => {
   await tutorWorld(page, false);
   const asked = page.waitForResponse(/rpc\/my_price_options/);
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   await asked;
   await expect(page.getByRole('heading', { name: 'Teaching', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('[data-price-slider]')).toHaveCount(0);
@@ -60,26 +60,31 @@ test('switched off: the Teaching page shows no price slider', async ({ page, pro
 
 test('switched on: the figures to the cent as the slider moves, one price saved, and back to the level price', async ({ page, problems }) => {
   const w = await tutorWorld(page, true);
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   const card = page.locator('[data-price-slider]');
-  await expect(card).toContainText('Families pay R280 an hour', { timeout: 15_000 });
-  await expect(card.locator('[data-price-split]')).toHaveText('Our commission R53.20 (19%). You receive R226.80.');
-  await expect(card.getByRole('button', { name: 'Save this price' })).toBeDisabled();
-  await expect(card.getByRole('button', { name: 'R1 more' })).toBeDisabled();
+  const box = card.locator('[data-price-input]');
+  const split = card.locator('[data-price-split]');
+  await expect(box).toHaveValue('280', { timeout: 15_000 });
+  await expect(split).toContainText('Learner paysR280');
+  await expect(split).toContainText('Tutorlage commission (19%)R53.20');
+  await expect(split).toContainText('R226.80');
+  await expect(card.getByRole('button', { name: 'Save hourly rate' })).toBeDisabled();
   await card.getByRole('slider').fill('255');
-  await expect(card.locator('[data-price-split]')).toHaveText('Our commission R50.46 (19.79%). You receive R204.54.');
-  await card.getByRole('button', { name: 'R1 less' }).click();
-  await expect(card).toContainText('Families pay R254 an hour');
-  await card.getByRole('button', { name: 'R1 more' }).click();
+  await expect(box).toHaveValue('255');
+  await expect(split).toContainText('Tutorlage commission (19.79%)R50.46');
+  await expect(split).toContainText('R204.54');
+  await box.fill('254');
+  await expect(card.getByRole('slider')).toHaveValue('254');
+  await box.fill('255');
   await card.scrollIntoViewIfNeeded();
   expect(blocking(await audit(page, 'price-slider')), 'no overflow, no small target, no axe violation').toEqual([]);
   await card.screenshot({ path: 'test-results/line-128/price-slider.png' });
-  await card.getByRole('button', { name: 'Save this price' }).click();
+  await card.getByRole('button', { name: 'Save hourly rate' }).click();
   await expect(card.getByRole('status')).toHaveText('Saved.');
-  await expect(card.getByRole('button', { name: 'Save this price' })).toBeDisabled();
+  await expect(card.getByRole('button', { name: 'Save hourly rate' })).toBeDisabled();
   await card.screenshot({ path: 'test-results/line-128/price-slider-saved.png' });
   await card.getByRole('button', { name: 'Use my level price' }).click();
-  await expect(card).toContainText('Families pay R280 an hour');
+  await expect(box).toHaveValue('280');
   await expect(card.getByRole('button', { name: 'Use my level price' })).toHaveCount(0);
   expect(w.saves).toEqual([{ p_price: 255 }, { p_price: null }]);
   expect(problems.pageErrors).toEqual([]);
@@ -87,23 +92,25 @@ test('switched on: the figures to the cent as the slider moves, one price saved,
 
 test('a refusal is said in the database\'s words and the chosen figure stays', async ({ page }) => {
   await tutorWorld(page, true, true);
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   const card = page.locator('[data-price-slider]');
   await card.getByRole('slider').fill('60', { timeout: 15_000 });
-  await card.getByRole('button', { name: 'Save this price' }).click();
+  await card.getByRole('button', { name: 'Save hourly rate' }).click();
   await expect(card.getByRole('status')).toHaveText('Choose a price from R50 to R280');
-  await expect(card).toContainText('Families pay R60 an hour');
+  await expect(card.locator('[data-price-input]')).toHaveValue('60');
 });
 
 test('after a change within 30 days: the date is said and nothing can be moved', async ({ page, problems }) => {
   const w = await tutorWorld(page, true, false, { change_days: 30, change_from: '2027-01-14' });
   w.chosen = 255;
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   const card = page.locator('[data-price-slider]');
-  await expect(card.locator('[data-price-limit]')).toHaveText('You changed your price recently. You can change it again from Thu 14 Jan 2027.', { timeout: 15_000 });
+  await expect(card.locator('[data-price-limit]')).toHaveText('You changed your hourly rate recently. You can change it again from Thu 14 Jan 2027.', { timeout: 15_000 });
   await expect(card.getByRole('slider')).toBeDisabled();
-  for (const name of ['R1 less', 'R1 more', 'Save this price', 'Use my level price']) await expect(card.getByRole('button', { name })).toBeDisabled();
-  await expect(card.locator('[data-price-split]')).toHaveText('Our commission R50.46 (19.79%). You receive R204.54.');
+  await expect(card.locator('[data-price-input]')).toBeDisabled();
+  for (const name of ['Save hourly rate', 'Use my level price']) await expect(card.getByRole('button', { name })).toBeDisabled();
+  await expect(card.locator('[data-price-split]')).toContainText('Tutorlage commission (19.79%)R50.46');
+  await expect(card.locator('[data-price-split]')).toContainText('R204.54');
   expect(blocking(await audit(page, 'price-slider-held')), 'no overflow, no small target, no axe violation').toEqual([]);
   await card.screenshot({ path: 'test-results/line-128/price-slider-held.png' });
   expect(w.saves).toEqual([]);
@@ -112,7 +119,7 @@ test('after a change within 30 days: the date is said and nothing can be moved',
 
 test('Terms not yet accepted: one accept line where the slider would be, then the slider (F3)', async ({ page, problems }) => {
   const w = await tutorWorld(page, true, false, {}, true);
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   const line = page.locator('[data-price-terms]');
   await expect(line).toContainText('Set your own price', { timeout: 15_000 });
   await expect(line).toContainText('accept our updated Terms of Service and Privacy Policy');
@@ -123,7 +130,7 @@ test('Terms not yet accepted: one accept line where the slider would be, then th
   expect(blocking(await audit(page, 'price-terms')), 'no overflow, no small target, no axe violation').toEqual([]);
   await line.screenshot({ path: 'test-results/line-128/price-terms.png' });
   await line.getByRole('button', { name: 'I accept the new Terms and Privacy Policy' }).click();
-  await expect(page.locator('[data-price-slider]')).toContainText('Families pay R280 an hour', { timeout: 15_000 });
+  await expect(page.locator('[data-price-slider] [data-price-input]')).toHaveValue('280', { timeout: 15_000 });
   await expect(page.locator('[data-price-terms]')).toHaveCount(0);
   expect(w.accepts).toBe(1);
   expect(w.saves).toEqual([]);
@@ -133,7 +140,7 @@ test('Terms not yet accepted: one accept line where the slider would be, then th
 test('Terms not yet accepted and the acceptance fails: the line stays and says so', async ({ page }) => {
   await tutorWorld(page, true, false, {}, true);
   await page.route(/rpc\/accept_current_policies/, (route) => route.fulfill({ status: 500, contentType: 'application/json', headers: CORS, body: JSON.stringify({ message: 'down' }) }));
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   const line = page.locator('[data-price-terms]');
   await line.getByRole('button', { name: 'I accept the new Terms and Privacy Policy' }).click({ timeout: 15_000 });
   await expect(line.getByRole('alert')).toHaveText('We could not save that. Check your connection and try again.');

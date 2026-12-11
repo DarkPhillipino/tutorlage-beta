@@ -75,7 +75,7 @@ check('the Sessions list puts sessions that are coming up or under way FIRST, so
 check('on a session that has not ended, the video call button comes BEFORE the optional meeting link box', panel.indexOf('SessionRoomControl sessionId={s.id} scheduledStart={s.scheduledStart} durationHours={s.durationHours} isTutor />') < panel.indexOf('aria-label="Meeting link"') && /Or use your own meeting link \(optional\)/.test(panel));
 check('the "add a link or they cannot reach you" warning only shows when there is no video call to use', /!hasEnded && !s\.meetingUrl && !FEATURES\.videoRooms/.test(panel));
 check('"Mark session complete" is only on a session that has ended', /hasEnded \? \(\s*<>\s*<button\s+onClick=\{\(\) => run\(s\.id, \(\) => completeSession\(s\.id\)\)\}/.test(panel));
-check('the tutor tips (now on the Teaching page) no longer tell the tutor to add a link as the first step', !/Add your meeting link as soon as you accept/.test(read('src/components/TeachingPage.tsx')) && /Start the video call from "Your upcoming sessions"/.test(read('src/components/TeachingPage.tsx')));
+check('the tutor tips (now on the Teaching page) no longer tell the tutor to add a link as the first step', !/Add your meeting link as soon as you accept/.test(read('src/components/TeachingPage.tsx')) && /Start the video call from Sessions/.test(read('src/components/TeachingPage.tsx')));
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

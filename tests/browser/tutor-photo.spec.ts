@@ -41,7 +41,7 @@ async function open(page: import('@playwright/test').Page, role: 'tutor' | 'stud
     if (/\/rest\/v1\/tutor_onboarding/.test(url)) return route.fulfill(json({ track: 'qualified', grandfathered: true, consented_at: null, consent_version: null }));
     return route.fulfill(json(/\/rpc\//.test(url) ? null : []));
   });
-  await gotoTeaching(page, { panels: role === 'tutor' });
+  await gotoTeaching(page, { panels: role === 'tutor', tab: 'profile-verification' });
 }
 
 test.describe('the tutor\'s own photo', () => {

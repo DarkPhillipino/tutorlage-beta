@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Star, ShieldCheck, Loader2, MessageCircle, MessageSquare, Clock, UserX, Pencil, Check, X, AlertCircle, MapPin, Calendar, CalendarCheck, CalendarDays } from 'lucide-react';
-import { TutorDashboardData, TutorReview, TutorAvailabilitySlot, TutorSession, Institution } from '../types';
-import { fetchTutorDashboard, fetchTutorReviews, fetchTutorAvailability, fetchUpcomingTutorSessions, updateTutorProfile } from '../lib/queries';
+import { Star, ShieldCheck, Loader2, MessageCircle, MessageSquare, Clock, UserX, Pencil, Check, X, AlertCircle, MapPin, Calendar, CalendarDays, BookOpen, Monitor, Landmark, BadgeCheck, TrendingUp, UserRound } from 'lucide-react';
+import { TutorDashboardData, TutorReview, TutorAvailabilitySlot, TutorSession, Institution, PayoutAccount } from '../types';
+import { fetchTutorDashboard, fetchTutorReviews, fetchTutorAvailability, fetchUpcomingTutorSessions, updateTutorProfile, fetchMyPayoutAccount } from '../lib/queries';
+import { supabase } from '../lib/supabaseClient';
 import { getErrorMessage } from '../lib/errors';
 import { formatSaDate } from '../lib/saTime';
 import { TutorCalendar } from './TutorCalendar';
-import { TutorSessionsPanel } from './TutorSessionsPanel';
 import { PayoutAccountPanel } from './PayoutAccountPanel';
 import { VerificationDocumentsPanel } from './VerificationDocumentsPanel';
 import { Tier1Panel } from './Tier1Panel';
@@ -14,37 +14,57 @@ import { AvailabilityEditor } from './AvailabilityEditor';
 import { SubjectCompetencyEditor } from './SubjectCompetencyEditor';
 import { InstitutionModal } from './InstitutionModal';
 import { TeachingDialog } from './TeachingDialog';
-import { TeachingAccordion } from './TeachingAccordion';
-import { AvailabilityCard, CARD, DocumentsSummaryCard, PRIMARY_BUTTON, PayoutSummaryCard, SECONDARY_BUTTON, UpcomingSessionsCard } from './TeachingSummaryCards';
-import { ratingFigure } from '../lib/teachingPageFacts';
+import { LevelProgressCard } from './LevelProgressCard';
+import { AvailabilityCard, CARD, DocumentsSummaryCard, HeadingRow, PRIMARY_BUTTON, SECONDARY_BUTTON, TeachingStatusCard, UpcomingSessionsCard, type StatusRowView } from './TeachingSummaryCards';
+import { bankStatus, docRows, docSummary, hoursLabel, openDayCount, ratingFigure, weeklyHours, type DocFact } from '../lib/teachingPageFacts';
+import { competencyStatus } from '../lib/subjectApproval';
+import type { TeachingTab } from '../lib/teachingPage';
 
-// THE TEACHING PAGE's workspace (the CEO's "Teaching Page Redesign", PM 9 Dec 2026). Two independent columns from 1024px (about 54:46); one column below that, in the order the
-// specification gives for a phone. Left: heading, profile, figures, status, subjects, price and the tools. Right: availability, upcoming sessions, tips, documents and where
-// the tutor is paid. This file owns the tutor's data; the page (TeachingPage) hands in the cards that read their own (price, codes, public page, photo, receipts) so each
-// keeps its own switch. Every working editor is still here, opened from a button or an expandable panel; nothing was removed.
+const RECENT_REVIEWS = 3;
+
+// THE TEACHING PAGE's workspace, in four tabs (CEO's "Teaching page redesign: implementation specification", 11 Dec 2026). This file owns the tutor's data and reads it ONCE for all four
+// tabs, so the Overview's figures and the tabs that edit them always agree (section 22.1). The page (TeachingPage) hands in the cards that read their own data (price, discount codes,
+// public page and photo, receipt details) so each keeps its own switch. Every working editor of the 9 Dec page is still here: what moved, and where, is listed in the PM log
+// "2026-12-11 Teaching page tabs - PM decisions and build log".
 interface TeachingProfilePanelProps {
   tutorId: string;
-  // The heading, "Back to Teach", and the Preview button.
-  heading: React.ReactNode;
+  tab: TeachingTab;
+  // Opens another tab (with a part of it to scroll to, such as #public-page).
+  onTab: (tab: TeachingTab, hash?: string) => void;
+  // Opens the Sessions page ("View all").
+  onSessions: () => void;
   // The price card (draws nothing while the price is not the tutor's to set).
   price: React.ReactNode;
-  // Expandable panels that hold the page's other working cards.
-  toolsLeft: React.ReactNode;
-  toolsRight: React.ReactNode;
-  // The tips card.
-  tips: React.ReactNode;
-  // Opens the Sessions page ("View All").
-  onSessions: () => void;
+  // The discount codes panel (draws nothing while the feature is off).
+  discountCodes: React.ReactNode;
+  // The public page switch, its Terms box and the photo (the old "Public page and photo" panel).
+  publicPage: React.ReactNode;
+  // "View public page" (draws nothing until the page can be public).
+  viewPublicPage: React.ReactNode;
+  // Receipt details, when they are not on the Earnings page (null when they are).
+  receipts: React.ReactNode;
+  // The compact help under Upcoming sessions.
+  help: React.ReactNode;
+  // Tells the page which parts hold unsaved changes.
+  onDirty: (key: string, dirty: boolean) => void;
 }
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tutorId, heading, price, toolsLeft, toolsRight, tips, onSessions }) => {
+export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tutorId, tab, onTab, onSessions, price, discountCodes, publicPage, viewPublicPage, receipts, help, onDirty }) => {
   const [tutor, setTutor] = useState<TutorDashboardData | null>(null);
   const [reviews, setReviews] = useState<TutorReview[]>([]);
+  // "Recent reviews": the three newest; the rest one tap away, so none is hidden for good.
+  const [allReviews, setAllReviews] = useState(false);
   const [availability, setAvailability] = useState<TutorAvailabilitySlot[]>([]);
   const [sessions, setSessions] = useState<TutorSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The documents the tutor has sent (null while reading; one read for the Overview's status row and the Verification card).
+  const [docFacts, setDocFacts] = useState<DocFact[] | null>(null);
+  const [docsFailed, setDocsFailed] = useState(false);
+  // The account the tutor's share is paid into (undefined while reading; null when there is none).
+  const [payout, setPayout] = useState<PayoutAccount | null | undefined>(undefined);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [headlineDraft, setHeadlineDraft] = useState('');
@@ -53,8 +73,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // The four panels that open on a button, and the counters that make the summary cards read again after one closes.
-  const [hoursOpen, setHoursOpen] = useState(false);
+  // The panels that open on a button, and the counters that make the cards read again after one closes.
   const [docsOpen, setDocsOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
   const [docsKey, setDocsKey] = useState(0);
@@ -79,10 +98,31 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
       .finally(() => setIsLoading(false));
   }, [tutorId]);
 
-  // /teaching#availability (the dashboard's "Add Availability") goes straight to the hours editor.
   useEffect(() => {
-    if (!isLoading && tutor && window.location.hash === '#availability') setHoursOpen(true);
-  }, [isLoading, tutor]);
+    if (!FEATURES.verificationDocuments) return;
+    let live = true;
+    supabase
+      .from('tutor_verification_documents')
+      .select('document_type, status')
+      .eq('tutor_id', tutorId)
+      .order('uploaded_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) { setDocsFailed(true); return; }
+        setDocsFailed(false);
+        setDocFacts((data ?? []).map((d) => ({ documentType: String(d.document_type), status: (d.status as string | null) ?? null })));
+      });
+    return () => { live = false; };
+  }, [tutorId, docsKey]);
+
+  useEffect(() => {
+    if (PAYMENTS_NOT_OPEN) return;
+    let live = true;
+    fetchMyPayoutAccount(tutorId)
+      .then((a) => { if (live) setPayout(a); })
+      .catch(() => { if (live) setPayout(null); });
+    return () => { live = false; };
+  }, [tutorId, bankKey]);
 
   const handleStartEditProfile = () => {
     if (!tutor) return;
@@ -116,18 +156,17 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
     }
   };
 
-  // "Photo and public page" in the Edit Profile panel: close it and open that expandable panel.
+  // "Photo and public page" in the Edit profile panel: close it and open the Profile & verification tab at the public page.
   const goToPublicPage = () => {
     setIsEditingProfile(false);
-    window.location.hash = '#public-page';
-    window.setTimeout(() => document.getElementById('tutor-public-page')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    onTab('profile-verification', '#public-page');
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-16 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" />
-        <span className="text-sm font-semibold">Loading teaching profile…</span>
+      <div className="flex items-center justify-center py-16 text-slate-500" role="status">
+        <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+        <span className="text-sm font-semibold">Loading your teaching page…</span>
       </div>
     );
   }
@@ -135,8 +174,8 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
   if (!tutor) {
     return (
       <div className="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2">
-        <UserX className="w-8 h-8 text-slate-400 mx-auto" />
-        <h4 className="text-sm font-bold text-[#0F172A]">No tutor profile found</h4>
+        <UserX className="w-8 h-8 text-slate-400 mx-auto" aria-hidden="true" />
+        <h2 className="text-sm font-bold text-[#0F172A]">No tutor profile found</h2>
         <p className="text-xs text-slate-500 max-w-xs mx-auto">
           There isn't a tutor profile to show yet.
         </p>
@@ -144,171 +183,243 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
     );
   }
 
-  const onboarding = tutor.onboardingStatus?.replace(/_/g, ' ') || 'Unknown';
+  const levelLine = `${tutor.tier ? `${tutor.tier.publicName} · ` : ''}Level ${tutor.currentSubTierId}`;
+  const avatar = (size: 'lg' | 'md') => tutor.avatarUrl ? (
+    <img src={tutor.avatarUrl} alt="" className={`${size === 'lg' ? 'w-14 h-14 md:w-[60px] md:h-[60px]' : 'w-16 h-16 md:w-20 md:h-20'} rounded-2xl object-cover border border-[#E0E6ED] shrink-0`} />
+  ) : (
+    <div className={`${size === 'lg' ? 'w-14 h-14 md:w-[60px] md:h-[60px] text-[26px]' : 'w-16 h-16 md:w-20 md:h-20 text-[30px]'} rounded-2xl bg-[#00852E] text-white font-extrabold flex items-center justify-center shrink-0`} aria-hidden="true">
+      {tutor.name.charAt(0)}
+    </div>
+  );
+  const editProfileButton = (
+    <button type="button" onClick={handleStartEditProfile} className={`${SECONDARY_BUTTON} !border-[#D5DBE3] !text-[#0D1728] hover:!bg-slate-50 shrink-0`} data-edit-profile>
+      <Pencil className="w-[18px] h-[18px]" aria-hidden="true" /> Edit profile
+    </button>
+  );
+
+  // ---- The Teaching status rows (section 7.4): each read from its own record; nothing is called verified that has not been. ----
+  const subjectStates = tutor.subjects.map((s) => competencyStatus(s.verificationStatus));
+  const approvedSubjects = subjectStates.filter((st) => st === 'verified').length;
+  const waitingSubjects = subjectStates.filter((st) => st === 'pending' || st === 'under_review').length;
+  const docRowsNow = docFacts ? docRows(docFacts) : [];
+  const docSum = docSummary(docRowsNow);
+  const statusRows: StatusRowView[] = [];
+  if (FEATURES.verificationDocuments) {
+    const toProfile = { label: 'Review', onClick: () => onTab('profile-verification') };
+    if (docsFailed) statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: 'Could not be read', tone: 'neutral', action: toProfile });
+    else if (!docFacts) statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: 'Checking…', tone: 'neutral' });
+    else if (docSum.total === 0) statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: 'Not submitted', tone: 'warn', action: { label: 'Add documents', onClick: () => onTab('profile-verification') } });
+    else if (docRowsNow.some((r) => r.state === 'rejected')) statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: 'Action needed', tone: 'bad', action: toProfile });
+    else if (docSum.approved < docSum.total) statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: `${docSum.approved} of ${docSum.total} approved`, tone: 'warn', action: toProfile });
+    else statusRows.push({ key: 'documents', label: 'Identity and documents', icon: ShieldCheck, text: `${docSum.approved}/${docSum.total} approved`, tone: 'good' });
+  }
+  const onboardingText = cap(tutor.onboardingStatus?.replace(/_/g, ' ') || 'Unknown');
   const onboardingGood = tutor.onboardingStatus === 'verified' || tutor.onboardingStatus === 'approved';
-  const metric = 'min-w-0 min-h-[86px] md:min-h-[92px] flex flex-col items-center justify-center gap-1 bg-white rounded-xl md:rounded-[14px] border border-[#E0E6ED] px-1 py-2 text-center';
+  statusRows.push({ key: 'onboarding', label: 'Onboarding status', icon: BadgeCheck, text: onboardingText, tone: onboardingGood ? 'good' : 'neutral' });
+  statusRows.push({
+    key: 'subjects',
+    label: 'Approved subjects',
+    icon: BookOpen,
+    text: approvedSubjects === 0 && waitingSubjects === 0 ? 'None yet' : `${plural(approvedSubjects, 'subject', 'subjects')}${waitingSubjects ? ` · ${waitingSubjects} waiting` : ''}`,
+    tone: approvedSubjects > 0 ? 'good' : 'warn',
+    action: approvedSubjects === 0 ? { label: waitingSubjects ? 'View' : 'Add a subject', onClick: () => onTab('subjects-pricing') } : undefined,
+  });
+  statusRows.push({ key: 'mode', label: 'Teaching mode', icon: Monitor, text: cap(tutor.teachingMode) || 'Not set', tone: 'neutral' });
+  if (!PAYMENTS_NOT_OPEN) {
+    const bank = payout === undefined ? { text: 'Checking…', tone: 'neutral' as const } : bankStatus(payout);
+    statusRows.push({ key: 'bank', label: 'Bank account', icon: Landmark, text: bank.text, tone: bank.tone, action: payout === undefined ? undefined : { label: payout ? 'Manage' : 'Add', onClick: () => setBankOpen(true) } });
+  }
 
-  return (
-    <div className="teaching-grid" data-teaching-grid>
-      <div className="teaching-column" data-teaching-left>
-        <div className="order-1 lg:order-none min-w-0">{heading}</div>
+  const metric = 'min-w-0 min-h-[96px] md:min-h-[108px] flex flex-col items-center justify-center gap-1 bg-white rounded-xl md:rounded-2xl border border-[#E0E6ED] px-2 py-3 text-center shadow-[0_2px_8px_rgba(15,23,42,0.04)]';
+  const rating = ratingFigure(tutor.rating, tutor.reviewsCount);
 
-        {/* Profile summary */}
-        <section className={`${CARD} order-2 lg:order-none`} aria-label="Your profile" data-profile-card>
-          <div className="flex items-center gap-3 md:gap-3.5 min-h-[72px]">
-            {tutor.avatarUrl ? (
-              <img src={tutor.avatarUrl} alt={tutor.name} className="w-[52px] h-[52px] md:w-16 md:h-16 rounded-[14px] md:rounded-2xl object-cover border border-[#E0E6ED] shrink-0" />
-            ) : (
-              <div className="w-[52px] h-[52px] md:w-16 md:h-16 rounded-[14px] md:rounded-2xl bg-[#00852E] text-white font-extrabold flex items-center justify-center text-[22px] md:text-[28px] shrink-0" aria-hidden="true">
-                {tutor.name.charAt(0)}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
+  // ================= OVERVIEW (section 7) =================
+  const overview = (
+    <div className="teaching-grid" data-tab-panel="overview">
+      <div className="teaching-column">
+        <section className={`${CARD} order-1 teaching-grid-reset`} aria-label="Your profile" data-profile-card>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 min-h-[76px]">
+            {avatar('lg')}
+            <div className="min-w-0 flex-1 basis-[12rem]">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-base md:text-lg font-bold text-[#0D1728] break-words">{tutor.name}</span>
+                <span className="text-lg md:text-xl font-bold text-[#0D1728] break-words [overflow-wrap:anywhere]">{tutor.name}</span>
                 {tutor.verified && (
-                  <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-[#D1FAE5] text-[#08752F] text-xs font-semibold border border-[#A7F3D0] shrink-0">
-                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" /> Verified
+                  <span className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#D1FAE5] text-[#08752F] text-[13px] font-semibold border border-[#A7F3D0] shrink-0">
+                    <ShieldCheck className="w-4 h-4" strokeWidth={2} aria-hidden="true" /> Verified
                   </span>
                 )}
               </div>
-              <div className="text-sm text-slate-600 truncate">{tutor.headline || 'Tutorlage Tutor'}</div>
-              {/* The price comes from the level (Model 3, 12a); the old self-set hourly rate is no longer used anywhere, so it isn't shown or editable (backlog 7aw). */}
-              <div className="text-sm text-[#006F29] font-semibold">
-                {tutor.tier ? `${tutor.tier.publicName} · ` : ''}Level {tutor.currentSubTierId}
-              </div>
+              {tutor.headline && <div className="text-sm text-slate-600 break-words">{tutor.headline}</div>}
+              <div className="text-[15px] text-[#006F29] font-semibold">{levelLine}</div>
             </div>
-            <button type="button" onClick={handleStartEditProfile} className="teaching-button shrink-0 inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3 rounded-lg border border-[#D5DBE3] bg-white hover:bg-slate-50 text-sm font-semibold text-[#0D1728] cursor-pointer" aria-label="Edit teaching profile">
-              <Pencil className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span className="hidden sm:inline">Edit Profile</span>
-            </button>
+            {editProfileButton}
           </div>
         </section>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 order-3 lg:order-none" data-teaching-metrics>
+        <div className="grid grid-cols-2 min-[700px]:grid-cols-4 gap-2.5 md:gap-3 order-5 teaching-grid-reset" data-teaching-metrics>
           <div className={metric}>
-            <Calendar className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
-            <div className="text-xl md:text-[22px] font-extrabold text-[#0D1728] leading-none">{tutor.totalSessionsCompleted}</div>
-            <div className="text-xs md:text-[13px] text-slate-600">Sessions</div>
+            <Calendar className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} aria-hidden="true" />
+            <div className="text-2xl md:text-[26px] font-bold text-[#0D1728] leading-none">{tutor.totalSessionsCompleted}</div>
+            <div className="text-[13px] md:text-sm text-slate-600">Sessions</div>
           </div>
           <div className={metric}>
-            <Clock className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
-            <div className="text-xl md:text-[22px] font-extrabold text-[#0D1728] leading-none">{tutor.totalCompletedHours}</div>
-            <div className="text-xs md:text-[13px] text-slate-600">{tutor.priorHours > 0 ? 'Tutorlage hours' : 'Hours'}</div>
+            <Clock className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} aria-hidden="true" />
+            <div className="text-2xl md:text-[26px] font-bold text-[#0D1728] leading-none">{tutor.totalCompletedHours}</div>
+            <div className="text-[13px] md:text-sm text-slate-600">{tutor.priorHours > 0 ? 'Tutorlage hours' : 'Hours taught'}</div>
             {tutor.priorHours > 0 && <div className="text-[11px] text-slate-600 font-semibold leading-tight">+ {tutor.priorHours} outside Tutorlage</div>}
           </div>
           <div className={metric}>
-            <Star className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
-            <div className="text-xl md:text-[22px] font-extrabold text-[#0D1728] leading-none">
-              {ratingFigure(tutor.rating, tutor.reviewsCount) === 'Not yet rated' ? <><span aria-hidden="true">—</span><span className="sr-only">Not yet rated</span></> : ratingFigure(tutor.rating, tutor.reviewsCount)}
+            <Star className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} aria-hidden="true" />
+            <div className="text-2xl md:text-[26px] font-bold text-[#0D1728] leading-none">
+              {rating === 'Not yet rated' ? <><span aria-hidden="true">—</span><span className="sr-only">Not yet rated</span></> : rating}
             </div>
-            <div className="text-xs md:text-[13px] text-slate-600">Rating</div>
+            <div className="text-[13px] md:text-sm text-slate-600">Rating</div>
           </div>
           <div className={metric}>
-            <MessageCircle className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
-            <div className="text-xl md:text-[22px] font-extrabold text-[#0D1728] leading-none">{tutor.reviewsCount}</div>
-            <div className="text-xs md:text-[13px] text-slate-600">Reviews</div>
+            <MessageCircle className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} aria-hidden="true" />
+            <div className="text-2xl md:text-[26px] font-bold text-[#0D1728] leading-none">{tutor.reviewsCount}</div>
+            <div className="text-[13px] md:text-sm text-slate-600">Reviews</div>
           </div>
         </div>
 
-        {/* Teaching mode and onboarding status, in one card. The mode is shown, not edited: the app has no switch for it here. */}
-        <section className={`${CARD} order-6 lg:order-none`} aria-label="Teaching status" data-status-card>
-          <div className="flex flex-col md:flex-row lg:flex-col min-[1400px]:flex-row md:items-center lg:items-stretch min-[1400px]:items-center gap-3 md:gap-4 md:min-h-[34px]">
-            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-              <span className="w-3 h-3 rounded-full bg-[#00852E] shrink-0" aria-hidden="true" />
-              <span className="text-sm font-bold text-[#0D1728]">Teaching mode</span>
-              <span className="ml-auto md:ml-3 text-sm font-semibold text-slate-700">{cap(tutor.teachingMode)}</span>
-            </div>
-            <div className="h-px md:h-7 md:w-px lg:h-px lg:w-auto min-[1400px]:h-7 min-[1400px]:w-px bg-[#E0E6ED]" aria-hidden="true" />
-            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-              <ShieldCheck className="w-5 h-5 md:w-[22px] md:h-[22px] text-[#008C32] shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className="text-sm font-bold text-[#0D1728]">Onboarding status</span>
-              <span className={`ml-auto inline-flex items-center h-6 px-3 rounded-full text-xs font-semibold ${onboardingGood ? 'bg-[#D1FAE5] text-[#08752F]' : 'bg-slate-100 text-slate-700'}`}>{cap(onboarding)}</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Subjects */}
-        <div className="order-7 lg:order-none">
-          <SubjectCompetencyEditor
-            tutorId={tutor.id}
-            subjects={tutor.subjects}
-            onChange={(subjects) => setTutor({ ...tutor, subjects })}
-          />
-        </div>
-
-        <div className="order-8 lg:order-none empty:hidden">{price}</div>
-        <div className="order-9 lg:order-none space-y-3 empty:hidden">{toolsLeft}</div>
+        <div className="order-2 teaching-grid-reset"><TeachingStatusCard rows={statusRows} /></div>
       </div>
 
-      <div className="teaching-column" data-teaching-right>
-        {/* Set working hours */}
-        <div className="order-5 lg:order-none">
-          <AvailabilityCard availability={availability} onSetHours={() => setHoursOpen(true)} />
+      <div className="teaching-column">
+        <div className="order-4 teaching-grid-reset">
+          <AvailabilityCard availability={availability} onEditHours={() => onTab('availability')} />
         </div>
-
-        <div className="order-4 lg:order-none">
+        <div className="order-3 teaching-grid-reset">
           <UpcomingSessionsCard sessions={sessions} onViewAll={onSessions} />
         </div>
-
-        <div className="order-12 lg:order-none">{tips}</div>
-
-        {/* Documents Tutorlage checks before verifying the tutor (7h); off in test phase 1 (7bq) */}
-        <div className="order-10 lg:order-none empty:hidden">
-          <DocumentsSummaryCard tutorId={tutor.id} reloadKey={docsKey} onManage={() => setDocsOpen(true)} />
-        </div>
-
-        {/* Where the tutor's share is paid (7a). Hidden while payments are not open (CEO, 1 Nov 2026): nobody can be paid, and the
-            box asks for an ID or passport number that only feeds Paystack's bank check. It returns with payments. */}
-        <div className="order-11 lg:order-none empty:hidden">
-          {!PAYMENTS_NOT_OPEN && <PayoutSummaryCard tutorId={tutor.id} reloadKey={bankKey} onChange={() => setBankOpen(true)} />}
-        </div>
-
-        <div className="order-11 lg:order-none space-y-3 empty:hidden">
-          {toolsRight}
-          {/* Accepted sessions: add the meeting link, mark complete */}
-          <TeachingAccordion title="Accepted sessions" icon={CalendarCheck} testId="accepted-sessions">
-            <TutorSessionsPanel tutorId={tutor.id} />
-          </TeachingAccordion>
-          <TeachingAccordion title="Recent reviews" icon={MessageSquare} testId="recent-reviews">
-            <div>
-              {reviews.length === 0 ? (
-                <p className="text-[13px] text-slate-600">No reviews yet.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {reviews.map((r) => (
-                    <div key={r.id} className="bg-[#F5F7F9] rounded-lg p-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center text-[#006F29] font-bold text-sm">
-                          <Star className="w-3.5 h-3.5 fill-current mr-1" aria-hidden="true" />
-                          {r.rating ?? '—'}
-                        </div>
-                        <span className="text-xs text-slate-500">{formatSaDate(r.createdAt)}</span>
-                      </div>
-                      {r.comment && <p className="text-[13px] text-slate-600 mt-1.5">"{r.comment}"</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </TeachingAccordion>
-        </div>
+        <div className="order-6 teaching-grid-reset empty:hidden">{help}</div>
       </div>
+    </div>
+  );
 
-      {/* The hours editor: the page's existing one, in a panel. South African time; weekly; the next seven days beneath. */}
-      <TeachingDialog open={hoursOpen} onClose={() => setHoursOpen(false)} title="Set Hours" lead="Choose the days and times families can book you.">
-        <div id="tutor-availability-editor">
-          <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} />
-        </div>
-        <div>
+  // ================= SUBJECTS & PRICING (sections 8 to 10) =================
+  const subjectsPricing = (
+    <div className="teaching-grid" data-tab-panel="subjects-pricing">
+      <div className="teaching-column">
+        <SubjectCompetencyEditor
+          tutorId={tutor.id}
+          subjects={tutor.subjects}
+          onChange={(subjects) => setTutor({ ...tutor, subjects })}
+          onDirty={(d) => onDirty('subject', d)}
+        />
+      </div>
+      <div className="teaching-column">
+        <div className="empty:hidden">{price}</div>
+        <div className="empty:hidden">{discountCodes}</div>
+      </div>
+    </div>
+  );
+
+  // ================= AVAILABILITY (section 11) =================
+  const total = weeklyHours(availability);
+  const days = openDayCount(availability);
+  const availabilityTab = (
+    <div className="teaching-availability" data-tab-panel="availability">
+      <section className={CARD} aria-label="Weekly availability" id="tutor-availability-editor">
+        <HeadingRow icon={CalendarDays} title="Weekly availability" />
+        <p className="text-sm text-slate-600 -mt-1.5">Choose the days and hours during which you are available to teach.</p>
+        <p className="text-[13px] font-semibold text-slate-700 mt-1 mb-4">South African Standard Time (UTC+2)</p>
+        <AvailabilityEditor tutorId={tutor.id} availability={availability} onChange={setAvailability} onDirtyChange={(d) => onDirty('availability', d)} />
+        <div className="border-t border-[#E0E6ED] mt-5 pt-4">
           <h3 className="text-base font-bold text-[#0D1728] mb-2 flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[#008C32]" aria-hidden="true" /> Next seven days</h3>
           {/* Calendar: availability (open vs booked) + upcoming sessions */}
           <TutorCalendar availability={availability} sessions={sessions} />
         </div>
-      </TeachingDialog>
+      </section>
+      <aside className={CARD} aria-label="Schedule summary" data-schedule-summary>
+        <HeadingRow icon={Calendar} title="Schedule summary" />
+        <div className="text-[30px] md:text-[32px] font-bold text-[#006F29] leading-tight" data-summary-hours>{hoursLabel(total)}</div>
+        <p className="text-sm text-slate-600">a week</p>
+        <div className="border-t border-[#E0E6ED] mt-4 pt-4">
+          <div className="text-sm font-semibold text-[#0D1728]">Weekly availability</div>
+          <div className="text-[20px] font-bold text-[#0D1728] leading-tight mt-0.5">{plural(days, 'day', 'days')}</div>
+          <p className="text-[13px] text-slate-600">available each week</p>
+        </div>
+        <p className="text-[13px] text-slate-600 border-t border-[#E0E6ED] mt-4 pt-4">Your hours repeat each week until you change them. Changing them never cancels or moves a lesson that is already booked.</p>
+      </aside>
+    </div>
+  );
 
-      <TeachingDialog open={docsOpen} onClose={() => { setDocsOpen(false); setDocsKey((k) => k + 1); }} title="Manage Documents" lead="Upload and check the documents Tutorlage verifies you with. They stay private.">
+  // ================= PROFILE & VERIFICATION (sections 12 to 15) =================
+  const subjectLine = tutor.subjects.filter((s) => competencyStatus(s.verificationStatus) === 'verified').map((s) => s.subjectName).join(' · ');
+  const profileTab = (
+    <div className="teaching-grid" data-tab-panel="profile-verification">
+      <div className="teaching-column">
+        <DocumentsSummaryCard facts={docFacts} failed={docsFailed} onManage={() => setDocsOpen(true)} />
+        {receipts && <div className="empty:hidden">{receipts}</div>}
+      </div>
+      <div className="teaching-column">
+        <section id="tutor-public-profile" className={`${CARD} scroll-mt-24`} aria-label="Public teaching profile" data-public-profile-card>
+          <HeadingRow icon={UserRound} title="Public teaching profile" />
+          <p className="text-[13px] text-slate-600 -mt-1.5 mb-3">Manage how your teaching profile appears to learners.</p>
+          <div className="flex flex-wrap items-center gap-4 rounded-xl bg-[#F5F7F9] border border-[#E0E6ED] p-4">
+            {avatar('md')}
+            <div className="min-w-0 flex-1 basis-[10rem]">
+              <div className="text-lg md:text-xl font-bold text-[#0D1728] break-words [overflow-wrap:anywhere]">{tutor.name}</div>
+              <div className="text-sm text-[#006F29] font-semibold">{levelLine}</div>
+              {subjectLine && <div className="text-sm text-slate-600 break-words">{subjectLine}</div>}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3 mt-3">
+            {editProfileButton}
+            {viewPublicPage}
+          </div>
+          <div className="border-t border-[#E0E6ED] mt-4 pt-4 space-y-3 teaching-public-tools empty:hidden">{publicPage}</div>
+        </section>
+
+        <section className={CARD} aria-label="Level progress" data-level-card>
+          <HeadingRow icon={TrendingUp} title="Level progress" />
+          <div className="text-sm text-slate-600">Current teaching level</div>
+          <div className="text-[22px] md:text-2xl font-bold text-[#006F29] leading-tight">{levelLine}</div>
+          <div className="mt-3 teaching-level-body empty:hidden"><LevelProgressCard tutorId={tutor.id} /></div>
+        </section>
+
+        <section className={CARD} aria-label="Recent reviews" data-reviews-card>
+          <HeadingRow icon={MessageSquare} title="Recent reviews" right={tutor.reviewsCount > 0 && rating !== 'Not yet rated' ? <span className="text-sm font-semibold text-slate-700 shrink-0">{rating} · {plural(tutor.reviewsCount, 'review', 'reviews')}</span> : null} />
+          {reviews.length === 0 ? (
+            <div className="text-center py-5">
+              <MessageSquare className="w-10 h-10 text-[#718096] mx-auto" strokeWidth={1.5} aria-hidden="true" />
+              <p className="text-[15px] font-bold text-[#0D1728] mt-2">No reviews yet</p>
+              <p className="text-[13px] text-slate-600 mt-0.5">Reviews submitted by learners will appear here.</p>
+            </div>
+          ) : (
+            <>
+            <ul className="space-y-2" data-review-list>
+              {(allReviews ? reviews : reviews.slice(0, RECENT_REVIEWS)).map((r) => (
+                <li key={r.id} className="bg-[#F5F7F9] rounded-[10px] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center text-[#006F29] font-bold text-sm">
+                      <Star className="w-4 h-4 fill-current mr-1" aria-hidden="true" />
+                      {r.rating == null ? 'No rating' : `${r.rating}/5`}
+                    </div>
+                    <span className="text-xs text-slate-600">{formatSaDate(r.createdAt)}</span>
+                  </div>
+                  {r.comment && <p className="text-[13px] text-slate-700 mt-1.5 break-words">"{r.comment}"</p>}
+                </li>
+              ))}
+            </ul>
+            {reviews.length > RECENT_REVIEWS && (
+              <button type="button" onClick={() => setAllReviews((v) => !v)} aria-expanded={allReviews} className="mt-3 min-h-11 px-1 text-sm font-semibold text-[#006F29] hover:underline cursor-pointer" data-all-reviews>
+                {allReviews ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}
+              </button>
+            )}
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-w-0">
+      {tab === 'overview' ? overview : tab === 'subjects-pricing' ? subjectsPricing : tab === 'availability' ? availabilityTab : profileTab}
+
+      <TeachingDialog open={docsOpen} onClose={() => { setDocsOpen(false); setDocsKey((k) => k + 1); }} title="Manage documents" lead="Upload and check the documents Tutorlage verifies you with. They stay private.">
         {FEATURES.verificationDocuments && <VerificationDocumentsPanel tutorId={tutor.id} verified={tutor.verified} />}
         {/* Phase 2: the Tier 1 route (item 7), switched on with FEATURES.tier1Pipeline */}
         {FEATURES.tier1Pipeline && <Tier1Panel tutorId={tutor.id} />}
@@ -318,7 +429,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
         {!PAYMENTS_NOT_OPEN && <PayoutAccountPanel tutorId={tutor.id} />}
       </TeachingDialog>
 
-      <TeachingDialog open={isEditingProfile} onClose={() => { setIsEditingProfile(false); setProfileError(null); }} title="Edit Profile" lead="What families see under your name.">
+      <TeachingDialog open={isEditingProfile} onClose={() => { setIsEditingProfile(false); setProfileError(null); }} title="Edit profile" lead="What families see under your name.">
         <div>
           <label htmlFor="profile-headline" className="text-sm font-semibold text-[#0D1728] block mb-1">Headline</label>
           <input
@@ -364,7 +475,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
           </button>
         </div>
         <div className="border-t border-[#E0E6ED] pt-3">
-          <p className="text-[13px] text-slate-600 mb-2">Your photo and your public page (its visibility and link) are on the Teaching page.</p>
+          <p className="text-[13px] text-slate-600 mb-2">Your photo and your public page (its visibility and link) are under Profile &amp; verification.</p>
           <button type="button" onClick={goToPublicPage} className={SECONDARY_BUTTON}>Photo and public page</button>
         </div>
       </TeachingDialog>

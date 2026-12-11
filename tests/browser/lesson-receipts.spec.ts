@@ -77,7 +77,7 @@ test('switched off: the lesson list shows no receipt line', async ({ page, probl
 test('switched off: the Teaching page asks a tutor for nothing', async ({ page, problems }) => {
   await world(page, 'tutor', false);
   const asked = page.waitForResponse(/rpc\/my_receipt_details/);
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=profile-verification');
   await asked;
   await expect(page.getByRole('heading', { name: 'Teaching', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('[data-receipt-details]')).toHaveCount(0);
@@ -126,7 +126,7 @@ test('the tutor sees the line on a booked lesson and finds past receipts', async
 
 test('a tutor gives name and address on the Teaching page; a refusal is said in the database\'s words', async ({ page, problems }) => {
   const w = await world(page, 'tutor', true);
-  await gotoTeaching(page);
+  await gotoTeaching(page, { tab: 'profile-verification' });
   const card = page.locator('[data-receipt-details]');
   await expect(card).toContainText('Families never see your address.', { timeout: 15_000 });
   await expect(card.getByLabel('Name and surname')).toHaveValue('Thandi Mokoena');

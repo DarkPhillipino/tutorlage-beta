@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, BookOpen, Check, Search, AlertCircle, Info } from 'lucide-react';
+import { TeachingDialog } from './TeachingDialog';
+import { CARD, HeadingRow, PRIMARY_BUTTON, SECONDARY_BUTTON } from './TeachingSummaryCards';
 import { TutorSubjectCompetency } from '../types';
 import { addTutorSubjectCompetency, deleteTutorSubjectCompetency, fetchSubjectSuggestions, fetchGradeLevelSuggestions, logSubjectCandidate, fetchSubjectReviewNotes } from '../lib/queries';
 import { getErrorMessage } from '../lib/errors';
@@ -30,7 +32,12 @@ interface SubjectCompetencyEditorProps {
   tutorId: string;
   subjects: TutorSubjectCompetency[];
   onChange: (subjects: TutorSubjectCompetency[]) => void;
+  // Told whether the Add a subject form holds a subject that has not been added (the Teaching page warns before a tab change loses it).
+  onDirty?: (dirty: boolean) => void;
 }
+
+// The curriculum as people write it (caps -> CAPS); the stored value is unchanged.
+const curriculumLabel = (value: string) => CURRICULUM_OPTIONS.find((c) => c.value === value)?.label ?? value;
 
 // Lets a tutor add/remove the subjects they teach — the write side of
 // tutor_subject_competencies (fetchTutorDashboard only ever read it). This
@@ -40,7 +47,7 @@ interface SubjectCompetencyEditorProps {
 // Since 19 Oct 2026 a subject the tutor adds waits for Tutorlage to approve it
 // (the database stores it as pending); each subject shows where it stands, and
 // a subject that was not approved shows the reason an admin gave.
-export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = ({ tutorId, subjects, onChange }) => {
+export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = ({ tutorId, subjects, onChange, onDirty }) => {
   const [subjectOptions, setSubjectOptions] = useState<string[]>([]);
   const [gradeLevelOptions, setGradeLevelOptions] = useState<string[]>([]);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -67,6 +74,10 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [candidateNotice, setCandidateNotice] = useState<string | null>(null);
+  // The Add a subject panel, and the subject waiting for "Remove" to be confirmed.
+  const [addOpen, setAddOpen] = useState(false);
+  const [toRemove, setToRemove] = useState<TutorSubjectCompetency | null>(null);
+  useEffect(() => { onDirty?.(addOpen && subjectName.trim() !== ''); }, [addOpen, subjectName, onDirty]);
 
   useEffect(() => {
     fetchSubjectSuggestions()
@@ -79,9 +90,8 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
       });
     fetchGradeLevelSuggestions()
       .then((names) => {
+        // No range is chosen for the tutor (11 Dec 2026, specification 8.3: a ready-made Grade R to Adult range made it too easy to claim every level).
         setGradeLevelOptions(names);
-        setMinGradeLevel((prev) => prev || names[0] || '');
-        setMaxGradeLevel((prev) => prev || names[names.length - 1] || '');
       })
       .catch((err) => {
         console.error('fetchGradeLevelSuggestions failed:', err);
@@ -128,7 +138,11 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
     }
     const minIdx = gradeLevelOptions.indexOf(minGradeLevel);
     const maxIdx = gradeLevelOptions.indexOf(maxGradeLevel);
-    if (minIdx === -1 || maxIdx === -1 || minIdx > maxIdx) {
+    if (minIdx === -1 || maxIdx === -1) {
+      setError('Choose the lowest and highest grade you teach.');
+      return;
+    }
+    if (minIdx > maxIdx) {
       setError('Grade range is invalid — "from" must not be after "to".');
       return;
     }
@@ -151,6 +165,7 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
       setSubjectName('');
       setGradesTouched(false);
       restoreGrades();
+      setAddOpen(false);
 
       if (!isKnownSubject) {
         logSubjectCandidate(tutorId, trimmedName, curriculum).catch((e) =>
@@ -170,6 +185,7 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
   };
 
   const handleDelete = async (id: string) => {
+    setToRemove(null);
     setError(null);
     setDeletingId(id);
     try {
@@ -182,33 +198,58 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
     }
   };
 
-  const field = 'teaching-input min-w-0 w-full min-h-11 md:min-h-[42px] bg-[#F5F7F9] border border-[#E0E6ED] text-base md:text-sm font-semibold text-[#0D1728] rounded-lg md:rounded-[10px] px-3 focus:outline-none cursor-pointer';
+  const field = 'teaching-input min-w-0 w-full min-h-[46px] bg-[#F5F7F9] border border-[#E0E6ED] text-base md:text-sm font-semibold text-[#0D1728] rounded-[10px] px-3 focus:outline-none cursor-pointer';
+  const label = 'block text-sm font-semibold text-[#0D1728] mb-1.5';
+  const minIdx = gradeLevelOptions.indexOf(minGradeLevel);
+  const maxIdx = gradeLevelOptions.indexOf(maxGradeLevel);
+  const gradesBackwards = minIdx !== -1 && maxIdx !== -1 && minIdx > maxIdx;
+  const canAdd = !isSaving && subjectName.trim() !== '' && minIdx !== -1 && maxIdx !== -1 && !gradesBackwards;
+  const closeAdd = () => { setAddOpen(false); setError(null); };
+  const notices = (
+    <>
+      {error && !addOpen && (
+        <div className="flex items-center gap-1.5 mt-3 text-[13px] text-rose-700 font-semibold" role="alert">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+      {candidateNotice && (
+        <div className="flex items-start gap-1.5 mt-3 text-[13px] text-[#006F29] font-semibold" role="status">
+          <Info className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
+          <span>{candidateNotice}</span>
+        </div>
+      )}
+    </>
+  );
   return (
-    <section aria-label="Subjects taught" data-subjects-card>
-      <h2 className="flex items-center gap-2.5 text-lg md:text-xl font-bold text-[#0D1728] mb-2.5">
-        <BookOpen className="w-[22px] h-[22px] md:w-6 md:h-6 text-[#008C32]" strokeWidth={2} aria-hidden="true" />
-        Subjects Taught
-      </h2>
+    <section className={CARD} aria-label="Subjects taught" data-subjects-card>
+      <HeadingRow
+        icon={BookOpen}
+        title="Subjects taught"
+        right={<button type="button" onClick={() => { setError(null); setCandidateNotice(null); setAddOpen(true); }} className={`${PRIMARY_BUTTON} shrink-0`} data-add-subject><Plus className="w-[18px] h-[18px]" aria-hidden="true" /> Add subject</button>}
+      />
+      <p className="text-[13px] text-slate-600 -mt-1.5 mb-3">Manage the subjects and grade levels you offer.</p>
 
-      <div className="space-y-2 mb-2.5">
+      <div className="space-y-3">
         {subjects.length === 0 ? (
-          <div className="bg-white rounded-xl p-4 border border-[#E0E6ED] text-center">
-            <p className="text-[13px] text-slate-600">No subjects added yet — add one below so students searching for it can find you.</p>
+          <div className="rounded-xl p-4 border border-dashed border-[#CBD5E1] text-center">
+            <p className="text-[13px] text-slate-600">No subjects added yet. Add one so learners searching for it can find you.</p>
           </div>
         ) : (
           subjects.map((s) => {
             const status = competencyStatus(s.verificationStatus);
             const reason = status === 'rejected' ? rejectedReasonLine(s.reviewNote ?? reviewNotes[s.id]) : null;
             return (
-            <div key={s.id} className="bg-white rounded-xl p-3 border border-[#E0E6ED] min-h-[82px] flex items-center gap-3 shadow-[0_2px_5px_rgba(15,23,42,0.03)]">
-              <span className="w-12 h-12 rounded-xl bg-[#D1FAE5] flex items-center justify-center shrink-0" aria-hidden="true">
-                <BookOpen className="w-6 h-6 md:w-[26px] md:h-[26px] text-[#008C32]" strokeWidth={2} />
+            <div key={s.id} data-subject-row className="rounded-xl p-3 sm:p-4 border border-[#E0E6ED] min-h-[96px] flex items-start sm:items-center gap-3 md:gap-4">
+              {/* a smaller tile on a phone, so a long subject name keeps its width and breaks between words */}
+              <span className="w-10 h-10 sm:w-[52px] sm:h-[52px] rounded-xl bg-[#D1FAE5] flex items-center justify-center shrink-0" aria-hidden="true">
+                <BookOpen className="w-5 h-5 sm:w-[26px] sm:h-[26px] text-[#008C32]" strokeWidth={2} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-base font-bold text-[#0D1728] break-words">{s.subjectName}</div>
-                <div className="text-[13px] text-slate-600 mt-0.5">{s.curriculum} · {s.minGradeLevel} – {s.maxGradeLevel}</div>
-                <div className="mt-1">
-                  <span className={`inline-flex items-center gap-1 h-[22px] text-xs font-semibold px-2.5 rounded-full border ${STATUS_STYLE[status]}`}>
+                <div className="text-base sm:text-[17px] font-semibold text-[#0D1728] break-words">{s.subjectName}</div>
+                <div className="text-sm text-slate-600 mt-0.5 break-words">{curriculumLabel(s.curriculum)} · {s.minGradeLevel} – {s.maxGradeLevel}</div>
+                <div className="mt-1.5">
+                  <span className={`inline-flex items-center gap-1 h-6 text-xs font-semibold px-2.5 rounded-full border ${STATUS_STYLE[status]}`}>
                     {status === 'verified' && <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />}
                     {subjectStatusLabel(status)}
                   </span>
@@ -217,9 +258,9 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
               </div>
               <button
                 type="button"
-                onClick={() => handleDelete(s.id)}
+                onClick={() => setToRemove(s)}
                 disabled={deletingId === s.id}
-                className="teaching-icon-button !w-11 !h-11 md:!w-[34px] md:!h-[34px] rounded-full border border-[#E0E6ED] text-slate-500 hover:bg-rose-50 hover:text-[#DC2626] hover:border-rose-200 disabled:opacity-50 shrink-0"
+                className="teaching-icon-button !w-11 !h-11 rounded-full border border-[#E0E6ED] text-slate-500 hover:bg-rose-50 hover:text-[#DC2626] hover:border-rose-200 disabled:opacity-50 shrink-0"
                 aria-label={`Remove ${s.subjectName}`}
               >
                 <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -229,93 +270,98 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
           })
         )}
       </div>
+      {notices}
 
-      <div className="bg-white rounded-xl p-3 border border-[#E0E6ED] space-y-2.5">
-        <div className="grid grid-cols-1 sm:grid-cols-[7fr_3fr] gap-2.5">
+      <TeachingDialog open={addOpen} onClose={closeAdd} title="Add a subject" lead="Select the subject and the grades you can teach.">
+        <div>
+          <label htmlFor="add-subject-name" className={label}>Subject</label>
           <div className="relative min-w-0">
             <Search className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
+              id="add-subject-name"
               type="text"
               list="subject-options"
-              aria-label="Subject"
               value={subjectName}
               onChange={(e) => handleSubjectChange(e.target.value)}
-              placeholder="e.g. Mathematics, or type a new subject"
+              placeholder="Search or type a new subject"
               className={`${field} !pl-10 !cursor-text`}
             />
           </div>
           <datalist id="subject-options">
-            {subjectOptions.map((s) => (
-              <option key={s} value={s} />
+            {subjectOptions.map((o) => (
+              <option key={o} value={o} />
             ))}
           </datalist>
-          <select
-            aria-label="Curriculum"
-            value={curriculum}
-            onChange={(e) => setCurriculum(e.target.value)}
-            className={field}
-          >
+        </div>
+        <div>
+          <label htmlFor="add-subject-curriculum" className={label}>Curriculum</label>
+          <select id="add-subject-curriculum" value={curriculum} onChange={(e) => setCurriculum(e.target.value)} className={field}>
             {CURRICULUM_OPTIONS.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
           </select>
+          {curriculum === 'primary_caps' && (
+            <p className="text-xs text-slate-600 mt-1.5">Choose CAPS if you teach learners at any school. Primary CAPS only matches learners at schools listed as primary schools.</p>
+          )}
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2.5">
-          <select
-            aria-label="Lowest grade"
-            value={minGradeLevel}
-            onChange={(e) => moveGrade('min', e.target.value)}
-            className={field}
-          >
-            {gradeLevelOptions.map((g) => (
-              <option key={g} value={g}>{g}</option>
-            ))}
-          </select>
-          <span className="text-sm text-slate-600">to</span>
-          <select
-            aria-label="Highest grade"
-            value={maxGradeLevel}
-            onChange={(e) => moveGrade('max', e.target.value)}
-            className={field}
-          >
-            {gradeLevelOptions.map((g) => (
-              <option key={g} value={g}>{g}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={isSaving}
-            className="teaching-button col-span-3 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-[42px] bg-[#00852E] hover:bg-[#006F29] disabled:opacity-60 text-white text-sm font-semibold px-4 rounded-lg cursor-pointer"
-          >
-            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-            Add Subject
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="add-subject-min" className={label}>From grade</label>
+            <select id="add-subject-min" value={minGradeLevel} onChange={(e) => moveGrade('min', e.target.value)} className={field} aria-invalid={gradesBackwards || undefined}>
+              <option value="" disabled>Choose a grade</option>
+              {gradeLevelOptions.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="add-subject-max" className={label}>To grade</label>
+            <select id="add-subject-max" value={maxGradeLevel} onChange={(e) => moveGrade('max', e.target.value)} className={field} aria-invalid={gradesBackwards || undefined}>
+              <option value="" disabled>Choose a grade</option>
+              {gradeLevelOptions.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {gradesBackwards && <p className="text-[13px] text-rose-700 font-semibold" role="alert">The "to" grade must not come before the "from" grade.</p>}
+        {appliedBand && (
+          <p className="text-xs text-slate-600">CAPS teaches this subject in {appliedBand.min} to {appliedBand.max}. Change the grades if you teach fewer.</p>
+        )}
+        <p className="flex items-start gap-2 text-[13px] text-slate-700 bg-[#F5F7F9] rounded-[10px] px-3 py-2.5">
+          <Info className="w-4 h-4 text-[#008C32] shrink-0 mt-0.5" aria-hidden="true" />
+          Only add subjects and grades you are qualified to teach and can teach confidently. Tutorlage checks each one.
+        </p>
+        {error && (
+          <div className="flex items-center gap-1.5 text-[13px] text-rose-700 font-semibold" role="alert">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <button type="button" onClick={closeAdd} disabled={isSaving} className={SECONDARY_BUTTON}>Cancel</button>
+          <button type="button" onClick={handleAdd} disabled={!canAdd} className={`${PRIMARY_BUTTON} disabled:cursor-not-allowed`} data-add-subject-submit>
+            <Plus className="w-[18px] h-[18px]" aria-hidden="true" /> {isSaving ? 'Adding…' : 'Add subject'}
           </button>
         </div>
-        {appliedBand && (
-          <p className="text-xs text-slate-600">
-            CAPS teaches this subject in {appliedBand.min} to {appliedBand.max}. Change the grades if you teach fewer.
-          </p>
-        )}
-        {curriculum === 'primary_caps' && (
-          <p className="text-xs text-slate-600">
-            Choose CAPS if you teach learners at any school. Primary CAPS only matches learners at schools listed as primary schools.
-          </p>
-        )}
-      </div>
+      </TeachingDialog>
 
-      {error && (
-        <div className="flex items-center gap-1.5 mt-2 text-[13px] text-rose-600 font-semibold">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-      {candidateNotice && (
-        <div className="flex items-start gap-1.5 mt-2 text-[13px] text-[#006F29] font-semibold">
-          <Info className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
-          <span>{candidateNotice}</span>
-        </div>
-      )}
+      <TeachingDialog open={toRemove !== null} onClose={() => setToRemove(null)} title="Remove subject">
+        {toRemove && (
+          <>
+            <p className="text-sm text-[#0D1728]">
+              Remove <strong>{toRemove.subjectName}</strong> ({curriculumLabel(toRemove.curriculum)}, {toRemove.minGradeLevel} – {toRemove.maxGradeLevel})?
+            </p>
+            <p className="text-[13px] text-slate-600">Learners searching for this subject will no longer find you for it.{competencyStatus(toRemove.verificationStatus) === 'verified' ? ' If you add it again later, it may need Tutorlage’s approval again.' : ''}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setToRemove(null)} className={SECONDARY_BUTTON}>Keep it</button>
+              <button type="button" onClick={() => handleDelete(toRemove.id)} className="teaching-button inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold cursor-pointer" data-confirm-remove>
+                <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" /> Remove subject
+              </button>
+            </div>
+          </>
+        )}
+      </TeachingDialog>
     </section>
   );
 };

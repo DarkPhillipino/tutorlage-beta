@@ -31,6 +31,8 @@ interface AvailabilityEditorProps {
   availability: TutorAvailabilitySlot[];
   onChange: (slots: TutorAvailabilitySlot[]) => void;
   termsNote?: boolean;
+  // Told whether days are ticked but not saved yet (the Teaching page warns before a tab change loses them).
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const selectClass =
@@ -44,8 +46,9 @@ const rowButtonClass =
 // until the tutor changes them (tutor_availability holds a repeating weekly pattern, one row per day and time range, so nothing expires).
 // RLS: "Tutors manage own availability" (auth.uid() = tutor_id). What Save writes is decided in lib/availabilityPlan.ts: the picked
 // time REPLACES the hours of the ticked days; a second time on a day is its own button.
-export const AvailabilityEditor: React.FC<AvailabilityEditorProps> = ({ tutorId, availability, onChange, termsNote = true }) => {
+export const AvailabilityEditor: React.FC<AvailabilityEditorProps> = ({ tutorId, availability, onChange, termsNote = true, onDirtyChange }) => {
   const [days, setDays] = useState<number[]>([]);
+  useEffect(() => { onDirtyChange?.(days.length > 0); }, [days.length, onDirtyChange]);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
   const [replaceIds, setReplaceIds] = useState<string[]>([]);

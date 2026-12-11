@@ -73,13 +73,21 @@ test('the Teaching page: its own address, from the button and back; a refresh st
   await page.getByRole('button', { name: 'Teaching page' }).click({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/teaching$/);
   await expect(page.locator('[data-teaching-page]')).toBeVisible();
+  await expect(page.locator('[data-availability-card]')).toBeVisible({ timeout: 10_000 });
+  // the public page is on the Profile & verification tab (11 Dec 2026)
+  await page.locator('[data-teaching-tabs]').getByRole('link', { name: 'Profile & verification' }).click();
+  await expect(page).toHaveURL(/\/teaching\?tab=profile-verification$/);
   await openTeachingPanels(page);
   await expect(page.getByTestId('public-page-card')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your Availability' })).toBeVisible({ timeout: 10_000 });
   await page.reload();
   await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('public-page-card')).toBeVisible({ timeout: 15_000 });
   expect(blocking(await audit(page, 'teaching-page'))).toEqual([]);
-  await page.getByRole('button', { name: 'Back to Teach' }).click();
+  // "Back to Teach" is gone (it went where the sidebar's Dashboard goes)
+  await expect(page.getByRole('button', { name: 'Back to Teach' })).toHaveCount(0);
+  // a phone: the sidebar is a drawer behind Menu
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('dialog', { name: 'Tutor menu' }).getByRole('button', { name: 'Dashboard' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('[data-bounty-board]')).toBeVisible();
   await page.goBack();

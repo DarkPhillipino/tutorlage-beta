@@ -99,6 +99,14 @@ test('the CEO\'s example: Mon to Fri 17:00 to 23:00, then Sat and Sun 19:00 to 2
   const week = page.getByLabel('Your week');
   await expect(week.getByText('17:00 to 23:00')).toHaveCount(5);
   await expect(week.getByText('19:00 to 23:00')).toHaveCount(2);
+  // what was saved is what the summary beside the editor and the Overview say (5 x 6 h + 2 x 4 h), with no question about unsaved changes
+  await expect(page.locator('[data-summary-hours]')).toHaveText('38 hours');
+  await expect(page.locator('[data-schedule-summary]')).toContainText('7 days');
+  page.once('dialog', (d) => { throw new Error(`unexpected question: ${d.message()}`); });
+  await page.locator('[data-teaching-tabs]').getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('[data-weekly-total]')).toContainText('38 hours');
+  await page.goBack();
+  await expect(page.locator('#tutor-availability-editor')).toBeVisible();
   expect(problems.pageErrors).toEqual([]);
 
   const record = await audit(page, 'availability-with-rows');
@@ -192,7 +200,7 @@ test('a verified tutor with an old certificate is taken into the app: no sign-up
 test('a tutor is told what changes and accepts the new Terms before families can book without asking', async ({ page, problems }) => {
   const { writes } = await open(page, [], { offer: true });
   const sentence = 'Families can book any open time in your hours from your page, at least 24 hours ahead, without asking you first. If you cannot teach a booked lesson, cancel it.';
-  const offer = page.getByRole('dialog', { name: 'Set Hours' }).locator('[data-books-offer]').first();
+  const offer = page.locator('#tutor-availability-editor [data-books-offer]').first();
   await expect(offer).toContainText('This starts only after you accept the new Terms of Service.');
   await expect(page.locator('[data-books-on-confirm]')).toHaveCount(0);
   expect(writes.filter((w) => w.method === 'ACCEPT').length).toBe(0);

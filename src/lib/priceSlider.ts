@@ -10,19 +10,42 @@ export interface PricePoint { price: number; rand: number }
 export interface PriceOptions { level: string; min: number; max: number; chosen: number | null; points: PricePoint[]; changeDays: number; changeFrom: string | null }
 
 export const PRICE_COPY = {
-  title: 'Your price',
-  help: (min: number, max: number) => `Choose what a family pays for a one-hour lesson booked from your page: from R${min} up to R${max}, your level’s price. Lessons already asked for keep their price.`,
-  onlyPage: 'Requests families send by price level are not changed.',
-  families: (price: number) => `Families pay R${price} an hour`,
-  split: (ours: number, pct: number, yours: number) => `Our commission ${randExact(ours)} (${pct}%). You receive ${randExact(yours)}.`,
-  limit: (days: number) => `You can change your price once in ${days} days, so choose with care. Going back to your level price counts as a change.`,
-  locked: (day: string) => `You changed your price recently. You can change it again from ${formatSaDate(day)}.`,
-  less: 'R1 less',
-  more: 'R1 more',
-  save: 'Save this price',
+  // The Teaching page's Subjects & pricing tab (CEO's specification, 11 Dec 2026, section 9): a typed price kept in step with the slider, the breakdown in rows, the policy in its own panel.
+  title: 'Your hourly rate',
+  help: 'Set what learners pay for a one-hour lesson booked directly from your teaching page.',
+  field: 'Hourly lesson price (R)',
+  min: (min: number) => `R${min} minimum`,
+  max: (max: number) => `R${max} level maximum`,
+  pays: 'Learner pays',
+  commission: (pct: number) => `Tutorlage commission (${pct}%)`,
+  receive: 'You receive',
+  perLesson: 'Per one-hour lesson',
+  invalid: (min: number, max: number) => `Enter a whole-rand price between R${min} and R${max}.`,
+  policyTitle: 'Price change policy',
+  limit: (days: number) => `You can change your hourly rate once every ${days} days. Returning to your level price also counts as a change.`,
+  locked: (day: string) => `You changed your hourly rate recently. You can change it again from ${formatSaDate(day)}.`,
+  keep: 'Existing lesson requests retain their original price. Requests submitted by price level are unaffected.',
+  save: 'Save hourly rate',
   level: 'Use my level price',
   saved: 'Saved.',
+  confirmTitle: 'Confirm hourly rate change',
+  confirmLead: 'Review your new rate before saving.',
+  current: 'Current hourly rate',
+  next: 'New hourly rate',
+  confirmCommission: 'Tutorlage commission',
+  confirmReceive: 'You receive per hour',
+  confirmLimit: (days: number) => `Once confirmed, your hourly rate cannot be changed again for ${days} days.`,
+  cancel: 'Cancel',
+  confirm: 'Confirm change',
 } as const;
+
+// A typed price: whole rand only, within the range (the database takes whole rand). null for anything else: blank, cents, letters, out of range.
+export function priceFromText(text: string, min: number, max: number): number | null {
+  const t = text.trim();
+  if (!/^\d{1,6}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= min && n <= max ? n : null;
+}
 
 // null: not open (switched off, not approved, a level with no price), an older database, or an answer that makes no sense.
 export function parsePriceOptions(raw: unknown): PriceOptions | null {

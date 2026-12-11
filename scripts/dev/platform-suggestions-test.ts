@@ -105,8 +105,8 @@ async function main() {
   const footerAt = app.indexOf('<Footer />');
   const boxAt = app.indexOf('<PlatformSuggestionBox');
   check('the page imports the box and draws it just above the footer', /import \{ PlatformSuggestionBox \} from '\.\/components\/PlatformSuggestionBox';/.test(app) && boxAt > 0 && footerAt > boxAt && app.slice(boxAt, footerAt).replace(/\s+/g, ' ').length < 700);
-  check('only for a signed-in person, and only on the learn page (the home view) and the Teach page (the teach view; both sides since 9 Nov), not on the wallet, sessions, prices, tiers or about screens',
-    /\{\(view === 'home' \|\| view === 'teach'\) && user && \(/.test(app.slice(Math.max(0, boxAt - 600), boxAt + 100)) && /userId=\{user\.id\}/.test(app.slice(boxAt, boxAt + 200)) && /client=\{suggestionDb\}/.test(app.slice(boxAt, boxAt + 200)));
+  check('only for a signed-in person, and only on the learn page (the home view) and the Teach page (the teach view; both sides since 9 Nov), not on the wallet, sessions, prices, tiers or about screens, nor (11 Dec 2026) the Teaching page',
+    /\{\(view === 'home' \|\| view === 'teach'\) && user && !onTeachingPage && \(/.test(app.slice(Math.max(0, boxAt - 600), boxAt + 100)) && /userId=\{user\.id\}/.test(app.slice(boxAt, boxAt + 200)) && /client=\{suggestionDb\}/.test(app.slice(boxAt, boxAt + 200)));
   const grid = code('src/components/SuggestionsGrid.tsx');
   check('the old five-card grid is now headed "Ways to learn", and its old "Suggestions" heading is gone', />\s*Ways to learn\s*</.test(grid) && !/<h2[^>]*>\s*Suggestions\s*<\/h2>/.test(grid));
   const specs = ['a11y', 'free-sessions', 'perf', 'sa-time', 'signed-in', 'smoke', 'states', 'wallet'].map((n) => read(`tests/browser/${n}.spec.ts`)).join('\n');

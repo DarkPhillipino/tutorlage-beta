@@ -11,7 +11,7 @@ import { TeachGoScreen } from './components/TeachGoScreen';
 import { TeachingPage } from './components/TeachingPage';
 import { TutorShell, type TutorSection } from './components/TutorShell';
 import { useWalletVisible } from './lib/walletHooks';
-import { TEACHING_PATH, opensOnTeach } from './lib/teachingPage';
+import { TEACHING_PATH, confirmLeaveTeaching, opensOnTeach, teachingTabHref } from './lib/teachingPage';
 import { FoundingTeachGate } from './components/FoundingGate';
 import { AboutPage } from './components/AboutPage';
 import { InstitutionModal } from './components/InstitutionModal';
@@ -250,13 +250,14 @@ export default function App() {
   const leaveTeachingPage = () => {
     if (window.location.pathname.endsWith(TEACHING_PATH)) navigate('/');
   };
-  // `section` (from the tutor dashboard's buttons) opens the page at a part of it: /teaching#availability or /teaching#public-page. The type check matters because this function is also given to click handlers.
+  // `section` (from the tutor dashboard's buttons) opens the page at a tab of it (11 Dec 2026): /teaching?tab=availability, or /teaching?tab=profile-verification#public-page. The type check
+  // matters because this function is also given to click handlers.
   const openTeachingPage = (section?: unknown) => {
     setIsManageAccountOpen(false);
     setBookAgain(null);
     setActiveNav('teach');
     setView('teach');
-    navigate(TEACHING_PATH + (section === 'availability' || section === 'public-page' ? `#${section}` : ''));
+    navigate(section === 'availability' ? teachingTabHref('availability') : section === 'public-page' ? teachingTabHref('profile-verification', '#public-page') : TEACHING_PATH);
     window.scrollTo({ top: 0 });
   };
   // The sidebar's "Bounty Board": the bounty dashboard sits on the tutor dashboard, so go there and scroll to it.
@@ -287,6 +288,8 @@ export default function App() {
   // their own screens, anything else returns to the home view (where the
   // "Viewing: X Portal" banner still handles any future/unbuilt nav item).
   const handleSetActiveNav = (nav: string) => {
+    // Unsaved changes on the Teaching page: the tutor is asked before leaving it (and stays if they choose to).
+    if (!confirmLeaveTeaching()) return;
     leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(nav);
@@ -296,6 +299,7 @@ export default function App() {
   // The "Sessions & history" page (the CEO, 16 Oct 2026): reached from a notification in the header and from the
   // "upcoming sessions" line in the dark banner, instead of through Manage Account.
   const openSessionsPage = () => {
+    if (!confirmLeaveTeaching()) return;
     leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(role === 'tutor' ? 'teach' : 'learn');
@@ -305,6 +309,7 @@ export default function App() {
 
   // The Wallet page (wallets, 2 Nov 2026): reached from the chip beside the bell and from a wallet notice.
   const openWalletPage = () => {
+    if (!confirmLeaveTeaching()) return;
     leaveTeachingPage();
     setBookAgain(null);
     setActiveNav(role === 'tutor' ? 'teach' : 'learn');
@@ -551,7 +556,7 @@ export default function App() {
 
         {onTeachingPage && role === 'tutor' ? (
           // Behind the same founding gate as the Teach screen (inside the page).
-          <TeachingPage tutorId={user!.id} onBack={() => handleSetActiveNav('teach')} onSessions={openSessionsPage} />
+          <TeachingPage tutorId={user!.id} onSessions={openSessionsPage} />
         ) : view === 'sessions' ? (
           <SessionsHistoryPage
             userId={user!.id}
@@ -689,8 +694,9 @@ export default function App() {
       </main>
 
       {/* Suggestions box (CEO, 5 Nov 2026): on both sides since 9 Nov 2026 (the learn page and the Teach page), for a signed-in person only, just above the footer.
-          Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. */}
-      {(view === 'home' || view === 'teach') && user && (
+          Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. Not on the Teaching page (11 Dec 2026, specification section 19): it is
+          a box for ideas about the whole platform, not part of managing teaching, so it stays on the dashboards. */}
+      {(view === 'home' || view === 'teach') && user && !onTeachingPage && (
         <div className={`w-full ${inTutorShell ? 'px-4 sm:px-6 lg:px-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 mx-auto px-4 sm:px-6' : 'max-w-7xl lg:px-8 mx-auto px-4 sm:px-6'} pb-10`}>
           <PlatformSuggestionBox userId={user.id} client={suggestionDb} />
         </div>

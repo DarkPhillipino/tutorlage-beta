@@ -67,7 +67,7 @@ test.use({ viewport: PHONE });
 
 test('the tutor sees what they receive before saving, makes a code, shares it, switches it off and opens it again', async ({ page, problems }) => {
   const w = await tutorWorld(page);
-  await gotoTeaching(page);
+  await gotoTeaching(page, { tab: 'subjects-pricing' });
   const card = page.locator('[data-own-codes]');
   await expect(card).toContainText('it comes out of your share', { timeout: 15_000 });
   await expect(card.locator('[data-own-codes-none]')).toHaveText('You have no code. Nothing is discounted until you make one.');
@@ -96,7 +96,7 @@ test('the tutor sees what they receive before saving, makes a code, shares it, s
 
 test('a long code with its use fits a phone; a taken word is refused in plain words; a page that is off is said', async ({ page }) => {
   await tutorWorld(page, { codes: [code()], refuse: true, pageOn: false });
-  await gotoTeaching(page);
+  await gotoTeaching(page, { tab: 'subjects-pricing' });
   const card = page.locator('[data-own-codes]');
   await expect(card.locator('[data-own-code-use]')).toHaveText('2 families joined · 3 lessons used · cost you R126', { timeout: 15_000 });
   await expect(card.locator('[data-own-codes-page-off]')).toContainText('Your public page is off.');
@@ -109,9 +109,9 @@ test('a long code with its use fits a phone; a taken word is refused in plain wo
 
 test('switched off (as delivered): no card at all', async ({ page }) => {
   await tutorWorld(page, { open: false });
-  await page.goto('/teaching');
+  await page.goto('/teaching?tab=subjects-pricing');
   await expect(page.locator('[data-teaching-page]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('heading', { name: 'Your Availability' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-subjects-card]')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('[data-own-codes]')).toHaveCount(0);
 });
 
@@ -235,7 +235,7 @@ test("a lesson after the discount's last day is shown and confirmed at the full 
 // ---- without a cap (migration 20261210150000) -------------------------------------------------------------------------------------------------------------
 test('any size: what the tutor will owe is shown before saving, with how to add money; too large a size is said', async ({ page, problems }) => {
   const w = await tutorWorld(page, { wide: true });
-  await gotoTeaching(page);
+  await gotoTeaching(page, { tab: 'subjects-pricing' });
   const card = page.locator('[data-own-codes]');
   await expect(card).toContainText('up to nothing to pay', { timeout: 15_000 });
   await card.getByLabel('Your word for the code').fill('nomsa90');
@@ -271,7 +271,7 @@ test('the tutor\'s wallet: money held for our fee is named, and money can be add
 
 test('before the current Terms are accepted the accept line stands where the form would be; one tap and the form is there', async ({ page, problems }) => {
   const w = await tutorWorld(page, { wide: true, termsOk: false, codes: [code({ state: 'off' })] });
-  await gotoTeaching(page);
+  await gotoTeaching(page, { tab: 'subjects-pricing' });
   const card = page.locator('[data-own-codes]');
   await expect(card.locator('[data-own-codes-accept]')).toContainText('Before you make or reopen a code, accept the current Terms of Service.', { timeout: 15_000 });
   await expect(card.locator('[data-own-code-form]')).toHaveCount(0);

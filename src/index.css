@@ -336,14 +336,46 @@ input[type="password"]::-ms-clear {
 .teaching-accordion-body > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 !important; box-shadow: none !important; }
 .teaching-accordion-body > * + * { margin-top: 0.75rem; }
 
-/* Two independent columns from 1024px; below that, one column in the order the specification gives (items carry an order-N class, cancelled from 1024px). */
-.teaching-grid { display: flex; flex-direction: column; gap: 12px; }
+/* THE TEACHING PAGE IN FOUR TABS (CEO's specification, 11 Dec 2026). The layout follows the room the page has, not the window: the workspace is a size container, so two columns appear
+   only when the content itself is about 940px wide (a 1280px screen with the sidebar), whatever the window (section 20). Below that, one column in the order the specification gives for a
+   phone (items carry an order-N class, cancelled in two columns by .teaching-grid-reset). */
+.teaching-workspace { container-type: inline-size; container-name: teaching; }
+.teaching-cq { container-type: inline-size; }
+.teaching-grid { display: flex; flex-direction: column; gap: 16px; }
 .teaching-column { display: contents; }
-@media (min-width: 1024px) {
-  .teaching-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-  .teaching-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@container teaching (min-width: 940px) {
+  .teaching-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .teaching-column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .teaching-grid-reset { order: 0; }
 }
 .teaching-grid > *, .teaching-column > * { min-width: 0; }
+
+/* The Availability tab: the editor, and the schedule summary beside it once there is room (below the editor on a phone). */
+.teaching-availability { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container teaching (min-width: 760px) {
+  .teaching-availability { grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 24px; }
+}
+
+/* The seven days on the Overview: four, then three, while the card is narrow; seven in a row once it is 400px wide. */
+.teaching-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container (min-width: 400px) { .teaching-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+
+/* The tabs (section 6.1): text with a green underline, navy when not selected, a 1px line under them all; on a phone they scroll sideways and never wrap. */
+.teaching-tabs { margin: 20px 0 24px; }
+/* The 1px line is drawn inside the strip (a scrolling strip clips anything outside it), under the selected tab's underline. */
+.teaching-tabs__list { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0; padding: 0; list-style: none; box-shadow: inset 0 -1px 0 #E0E6ED; }
+.teaching-tabs__list::-webkit-scrollbar { display: none; }
+.teaching-tab { display: inline-flex; align-items: center; min-height: 50px; padding: 0 16px; border-bottom: 3px solid transparent; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: #0D1728; text-decoration: none; transition: color 150ms ease, border-color 150ms ease; }
+.teaching-tab:hover { color: #006F29; border-bottom-color: #CFE9DD; }
+.teaching-tab[aria-current="page"] { color: #006F29; font-weight: 700; border-bottom-color: #008C32; }
+@media (min-width: 768px) { .teaching-tab { font-size: 15px; padding: 0 20px; } .teaching-tabs__list { gap: 10px; } }
+.teaching-tab:focus-visible { outline: 2px solid #008C32; outline-offset: -2px; border-radius: 6px; }
+
+/* The public page switch and the photo inside the Public teaching profile card: the card is their box, so they lose their own. */
+.teaching-public-tools > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 !important; box-shadow: none !important; }
+/* Level progress inside its card: the card shows the level, the working card below keeps its contents without a second box. */
+.teaching-level-body > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding: 0 !important; box-shadow: none !important; }
 
 /* The price slider: the filled part is the real price between the real bounds. */
 .price-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
