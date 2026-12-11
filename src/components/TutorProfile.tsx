@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  BookOpen, Calculator, CalendarCheck, CalendarDays, Clock, FlaskConical, Globe, GraduationCap, Info, Leaf, Menu, MessageCircle, Users, X, type LucideIcon,
-} from 'lucide-react';
+import { BookOpen, CalendarCheck, CalendarDays, Clock, Info, Menu, X } from 'lucide-react';
 import { BrandMark, BrandWords } from './BrandMark';
 import { gradesInWords, hoursBlocks, type PublicPageSubject } from '../lib/publicTutorPage';
+import { subjectIcon } from '../lib/subjectIcons';
 
 // THE PUBLIC TUTOR PAGE'S OWN PARTS (CEO's "Public tutor profile redesign" specification, 10 Dec 2026): the public top bar, the photographic banner with the tutor over it, the subject tiles, the
 // schedule tiles and the phone booking bar. Everything a visitor reads about the tutor comes from the page's database answer (public_tutor_page); nothing about any one tutor is written here.
@@ -107,17 +106,6 @@ export function ProfileHero({ name, photo, subtitle }: { name: string; photo: st
   );
 }
 
-// The Lucide picture for a subject, by its name. A subject not listed here gets the graduation cap.
-const ICONS: [RegExp, LucideIcon][] = [
-  [/first additional|second additional/i, MessageCircle],
-  [/home language/i, BookOpen],
-  [/geograph/i, Globe],
-  [/life science|biolog/i, Leaf],
-  [/math|accounting/i, Calculator],
-  [/natural science|physical science/i, FlaskConical],
-  [/social science|history/i, Users],
-];
-export const subjectIcon = (subject: string): LucideIcon => ICONS.find(([re]) => re.test(subject))?.[1] ?? GraduationCap;
 
 // The subjects as tiles: information, not buttons. Long names wrap; nothing is cut off. Phones keep the approved 76 px tiles; laptops and larger have the reference's compact tiles (about
 // 64 px, 8 px between rows) with bolder subject names.

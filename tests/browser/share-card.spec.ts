@@ -138,7 +138,7 @@ for (const [width, height] of [[360, 640], [1280, 585]] as const) {
     await walkWorld(page, 'tutor', {});
     await page.route(/rpc\/my_weekly_post/, (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill(json({ week: 2, lessons: 0 }))));
     await gotoTeaching(page, { tab: 'profile-verification' });
-    for (const id of ['share-card', 'weekly-post']) {
+    for (const id of ['tutor-advert', 'weekly-post']) {
       const box = page.getByTestId(id).locator('textarea');
       await expect(box).toBeVisible({ timeout: 20_000 });
       expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight), id).toBeLessThanOrEqual(1);
