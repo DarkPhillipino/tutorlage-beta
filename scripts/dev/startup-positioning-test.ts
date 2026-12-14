@@ -44,6 +44,10 @@ check('an entry shows its date, category, audience, "See more" and link', (() =>
   const full = render([{ ...entry('full', 'published', '2026-12-09'), detail: 'The longer words', relatedRoute: '/about', relatedLabel: 'Open the About page' }]);
   return full.includes('9 December 2026') && full.includes('>Improvement<') && full.includes('For everyone') && /<details[^>]*><summary[^>]*>See more<\/summary>/.test(full) && full.includes('href="/about"') && full.includes('Open the About page');
 })());
+check('an entry for families says "For learners and parents" (PM line 193 a)', (() => {
+  const one = render([{ ...entry('fam', 'published', '2026-12-09'), audience: 'Families' }]);
+  return one.includes('>For learners and parents<') && !/For families/.test(one);
+})());
 check('the date is read from the text, so no time zone can move it', updateDateLabel('2026-12-01') === '1 December 2026' && updateDateLabel('2027-01-31') === '31 January 2027');
 check("the title and intro are the plan's words", /What&#x27;s New<\/h1>/.test(html) && html.includes('The improvements we&#x27;ve made to Tutorlage, newest first. We only list changes that are live.'));
 
