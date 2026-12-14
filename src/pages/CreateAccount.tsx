@@ -1,7 +1,7 @@
 import { sourceSignupMetadata } from '../lib/visitCounter';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Loader2, AlertCircle, LockKeyhole, Mail, MailCheck, Phone, Ticket } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronDown, Loader2, AlertCircle, LockKeyhole, Mail, MailCheck, Phone, Ticket } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/AuthContext';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
@@ -242,7 +242,7 @@ export default function CreateAccount() {
           {role === 'tutor' && FEATURES.tutorOnboarding && (
             <p className="text-xs text-slate-500 leading-relaxed mb-5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-left">
               <span className="font-bold text-[#0F172A]">What happens next:</span> when you sign in, you'll choose beginner or experienced tutor and
-              upload your documents. Have a clear photo of your ID or passport ready, and your police clearance certificate (issued in the last 10
+              upload your documents. Have a clear photo of your ID or passport ready, and your SAPS 69(i) fingerprint report or police clearance certificate (issued in the last 10
               months).
             </p>
           )}
@@ -438,7 +438,27 @@ export default function CreateAccount() {
                   <h2 id="ts-needs-heading">What you'll need</h2>
                   <ul>
                     <li><Check aria-hidden="true" /> Valid ID or passport</li>
-                    <li><Check aria-hidden="true" /> Police clearance certificate (issued in the last 10 months)</li>
+                    {/* PM line 188 (11 Dec 2026): ask for the SAPS 69(i), which also serves the NRSO application, so nobody buys a SAPS 365 now and a second
+                        document later. Wording only: the server rule is unchanged (one police document from the last 10 months, read by a person). */}
+                    <li className="reg-needs-more" data-police-document>
+                      <Check aria-hidden="true" />
+                      <div>
+                        A SAPS 69(i) fingerprint report (issued in the last 10 months)
+                        <details>
+                          <summary>
+                            See more
+                            <ChevronDown aria-hidden="true" />
+                          </summary>
+                          <p>
+                            This is the fingerprint-based criminal record report from the South African Police Service. It is not the ordinary police
+                            clearance certificate (SAPS 365). Tutorlage uses it for your police check and to apply to the National Register for Sex
+                            Offenders for you, so one report covers both. Already have a police clearance certificate from the last 10 months? You can
+                            still use it to register now, but you will need the SAPS 69(i) before you can teach. Official guidance:{' '}
+                            <a href="https://www.justice.gov.za/vg/nrso.html" target="_blank" rel="noopener noreferrer" className="reg-link">justice.gov.za/vg/nrso.html</a>
+                          </p>
+                        </details>
+                      </div>
+                    </li>
                     <li><Check aria-hidden="true" /> Academic results or proof of experience</li>
                   </ul>
                   <p>These documents will be requested during your tutor application, after you create your account.</p>

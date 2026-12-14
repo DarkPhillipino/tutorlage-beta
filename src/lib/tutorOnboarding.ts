@@ -58,14 +58,14 @@ export const TRACK_COPY: Record<TutorTrack, { title: string; blurb: string; need
     title: 'Beginner tutor',
     blurb: "I'm a student or recent graduate, or I haven't tutored or taught before. I'll show my results.",
     needs:
-      'ID or passport, proof of your results, and a police clearance certificate. A teaching qualification, proof that you are studying to teach, or a practicum letter is optional, ' +
+      'ID or passport, proof of your results, and a SAPS 69(i) fingerprint report (or a police clearance certificate). A teaching qualification, proof that you are studying to teach, or a practicum letter is optional, ' +
       'but it can start you at a higher level.',
   },
   experienced: {
     title: 'Experienced tutor or teacher',
     blurb: "I've tutored or taught before, at a school, a university, a tutoring company or privately.",
     needs:
-      'ID or passport, a police clearance certificate, and proof of your experience. A teaching qualification, a SACE certificate and an ' +
+      'ID or passport, a SAPS 69(i) fingerprint report (or a police clearance certificate), and proof of your experience. A teaching qualification, a SACE certificate and an ' +
       'exam marking letter are optional, but they can start you at a higher level.',
   },
 };
@@ -80,13 +80,15 @@ const IDENTITY: Requirement = {
   needsIssueDate: false,
 };
 
+// PM line 188 (11 Dec 2026): the SAPS 69(i) is asked for, because Tutorlage also uses it for the NRSO application; a SAPS 365 from the last 10 months
+// still counts for registering today. Wording only: the document type and the 10-month rule are unchanged. No fee, time or police-station claim.
 const POLICE: Requirement = {
   key: 'police',
   documentType: 'police_clearance',
-  title: 'Police clearance certificate',
+  title: 'SAPS 69(i) fingerprint report (or police clearance certificate)',
   help:
-    'The Police Clearance Certificate from the South African Police Service. It must have been issued in the last 10 months. ' +
-    'You can apply at any police station, where they take your fingerprints. It can take a few weeks, so apply early.',
+    'The fingerprint-based criminal record report from the South African Police Service (not the ordinary SAPS 365 police clearance certificate), issued in the last 10 months. ' +
+    'Tutorlage uses it for your police check and to apply to the National Register for Sex Offenders for you; a police clearance certificate from the last 10 months still lets you register now, but you will need the SAPS 69(i) before you can teach.',
   required: true,
   accepts: 'file',
   needsIssueDate: true,
@@ -243,7 +245,7 @@ export function formatIsoLong(iso: string): string {
 // null when the certificate's issue date is acceptable; otherwise the sentence to show the tutor. The certificate's age counts only at
 // registration: pass ageApplies = false for a verified tutor.
 export function policeCertificateProblem(issuedOn: string, today = todayIsoSAST(), ageApplies = true): string | null {
-  if (!issuedOn) return 'Enter the date your police clearance certificate was issued.';
+  if (!issuedOn) return 'Enter the date your SAPS 69(i) report or police clearance certificate was issued.';
   if (!parseIsoDate(issuedOn)) return 'Enter the issue date as a real date.';
   if (issuedOn > today) return 'The issue date cannot be in the future.';
   if (!ageApplies) return null;

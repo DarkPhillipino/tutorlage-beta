@@ -56,7 +56,14 @@ for (const width of WIDTHS) {
     await expect(page.getByRole('button', { name: 'Create Tutor Account' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign up with Google' })).toBeVisible();
     await expect(page.locator('[data-tutor-documents]')).toContainText('Valid ID or passport');
-    await expect(page.locator('[data-tutor-documents]')).toContainText('Police clearance certificate');
+    await expect(page.locator('[data-tutor-documents]')).toContainText('A SAPS 69(i) fingerprint report (issued in the last 10 months)');
+    // PM line 188: the explanation is behind a closed "See more" and opens on a press, with the official NRSO page linked.
+    const more = page.locator('[data-police-document] details');
+    await expect(more).not.toHaveAttribute('open', '');
+    await expect(more.getByText('It is not the ordinary police')).toBeHidden();
+    await more.getByText('See more').click();
+    await expect(more.getByText('It is not the ordinary police clearance certificate (SAPS 365).')).toBeVisible();
+    await expect(more.getByRole('link', { name: 'justice.gov.za/vg/nrso.html' })).toHaveAttribute('href', 'https://www.justice.gov.za/vg/nrso.html');
     await expect(page.getByText('You must be 18 or older to register as a tutor.')).toBeVisible();
     await expect(page.getByText('section 15 limits what Tutorlage is responsible for')).toBeVisible();
     if (width >= 1024) {
@@ -157,7 +164,7 @@ test('a good form sends the same sign-up as before (role tutor, date of birth, p
   expect(w.signups[0].email).toBe('made.up@example.invalid');
   expect(w.signups[0].data).toMatchObject({ first_name: 'Made', surname: 'Up', phone_number: '081 234 5678', role: 'tutor', date_of_birth: '1990-05-17' });
   // What happens next is still told (the documents the next pages ask for).
-  await expect(page.getByText('police clearance certificate')).toBeVisible();
+  await expect(page.getByText('SAPS 69(i) fingerprint report or police clearance certificate')).toBeVisible();
   expect(problems.pageErrors).toEqual([]);
 });
 

@@ -230,8 +230,8 @@ async function main() {
   const teach = code('src/pages/FoundingTutors.tsx');
   check('GATE OFF (28 Nov): the page says sign up now, with a Sign up button to the tutor sign-up and no waiting line', now.intro.endsWith('Sign up now.') && now.button === 'Sign up' && /\/signup\/tutor/.test(teach) && /if \(!gateOn\) return <SignUpNow/.test(teach)
     && !/place opens|in groups|join the list/i.test(JSON.stringify(now)));
-  check('GATE OFF: outside hours count towards the hours a level needs, no booking is promised, the studying documents and the clearance cost are said', /count towards the hours a level needs/.test(now.priorHours) && /Bookings are not promised\./.test(now.link)
-    && /practicum letter/.test(now.studyingDocs) && /costs a fee and can take weeks/.test(now.clearanceCost) && /keeps a random number in your browser/.test(now.countingNote));
+  check('GATE OFF: outside hours count towards the hours a level needs, no booking is promised, the studying documents and the SAPS 69(i) note are said (PM line 188: not the SAPS 365, no fee, no time)', /count towards the hours a level needs/.test(now.priorHours) && /Bookings are not promised\./.test(now.link)
+    && /practicum letter/.test(now.studyingDocs) && /SAPS 69\(i\)[\s\S]*SAPS 365/.test(now.clearanceCost) && !/fee|cost|week|day/i.test(now.clearanceCost) && /keeps a random number in your browser/.test(now.countingNote));
 
   const main = code('src/main.tsx');
   check('/teach is a public route (no sign-in needed) loaded on demand', /const FoundingTutors = lazyRoute\(\(\) => import\('\.\/pages\/FoundingTutors\.tsx'\)\);/.test(main) && /<Route path="\/teach" element=\{<FoundingTutors \/>\} \/>/.test(main));

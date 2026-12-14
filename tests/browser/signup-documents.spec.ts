@@ -140,7 +140,7 @@ test('the Teach screen of an applicant says what is missing and what is being ch
   await page.getByRole('button', { name: 'Teach', exact: true }).first().click();
   const card = page.locator('[data-tutor-status]');
   await expect(card).toBeVisible({ timeout: 15_000 });
-  await expect(card).toContainText('Upload your police clearance certificate.');
+  await expect(card).toContainText('Upload your police check document (SAPS 69(i) fingerprint report or police clearance certificate).');
   await expect(card).toContainText('Your ID or passport is waiting to be checked.');
   await expect(card.getByRole('link', { name: 'Open your documents' })).toHaveAttribute('href', '/tutor-documents');
   expect(problems.pageErrors).toEqual([]);

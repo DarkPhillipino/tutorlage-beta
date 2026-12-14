@@ -32,8 +32,8 @@ export function statusFrom(reasons: string[], track: string | null): { todo: str
     else if (code === 'no_track') todo.push('Choose beginner or experienced tutor.');
     else if (code === 'no_consent') todo.push('Agree to the document consent.');
     else if (code === 'identity_missing') todo.push('Upload your ID or passport.');
-    else if (code === 'police_missing') todo.push('Upload your police clearance certificate.');
-    else if (code === 'police_expired') todo.push('Your police clearance certificate is too old. Upload a newer one.');
+    else if (code === 'police_missing') todo.push('Upload your police check document (SAPS 69(i) fingerprint report or police clearance certificate).');
+    else if (code === 'police_expired') todo.push('Your police check document (SAPS 69(i) fingerprint report or police clearance certificate) is too old. Upload a newer one.');
     else if (code === 'third_doc_missing') todo.push(`Upload ${third}.`);
     else if (code === 'study_proof_missing') todo.push('Upload proof that you are studying to teach.');
     else if (code === 'identity_not_verified') waiting.push('Your ID or passport is waiting to be checked.');

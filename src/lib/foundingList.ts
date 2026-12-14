@@ -48,7 +48,7 @@ export const FOUNDING_COPY = {
     open: 'You create your account, upload your documents, and a person checks them. This can take up to a week. When you are verified you can accept requests.',
     docsTitle: 'Start preparing your documents now.',
     docsIntro: 'We will ask for these when your place opens, not before:',
-    docs: ['your ID or passport', 'a police clearance certificate issued in the last 10 months', 'your school results or proof of your teaching experience', 'a bank account in your own name'],
+    docs: ['your ID or passport', 'a SAPS 69(i) fingerprint report issued in the last 10 months', 'your school results or proof of your teaching experience', 'a bank account in your own name'],
     docsWarning: 'Never send documents on WhatsApp. You upload them in the app.',
     linkTitle: 'Your own link (once you are verified).',
     link: 'Verified tutors get a personal link to share with families they know.',
@@ -70,7 +70,8 @@ export const FOUNDING_COPY = {
     after: 'A person checks your documents; this can take up to a week. When you are verified you can accept requests.',
     docsIntro: 'You upload these after you sign up:',
     studyingDocs: 'if you are studying to teach: proof that you are studying, and your practicum letter if you have one',
-    clearanceCost: 'A new police clearance costs a fee and can take weeks.',
+    // PM line 188 (11 Dec 2026): no fee and no time is stated anywhere; the SAPS 69(i) is named as a different document from the SAPS 365.
+    clearanceCost: 'The SAPS 69(i) is a different document from the ordinary police clearance certificate (SAPS 365). Ask SAPS about it early.',
     linkTitle: 'Your own booking page (once you are verified).',
     link: 'You get your own booking page and a personal link to share with families you know. Bookings are not promised.',
     countingNote: 'To count visitors, this page keeps a random number in your browser; it holds no personal details.',
@@ -98,7 +99,7 @@ export const FOUNDING_COPY = {
     availability: 'When you could teach',
     unavailableWeeks: 'Weeks you are unavailable (for example, away on placement)',
     practicum: 'School-based teaching practice you have passed *',
-    police: 'Police clearance *',
+    police: 'SAPS 69(i) fingerprint report *',
     reach: 'Roughly how many parents of school-age children could you tell about Tutorlage? *',
     reachWilling: 'Would you tell them? *',
     prior: 'Have you tutored before? Where, and roughly how many hours (do not name clients)',
@@ -117,7 +118,7 @@ export const FOUNDING_COPY = {
     { value: 'three_plus', label: 'Three or more blocks passed' },
   ],
   policeOptions: [
-    { value: 'have', label: 'I have one issued in the last 10 months' },
+    { value: 'have', label: 'I have a SAPS 69(i) issued in the last 10 months' },
     { value: 'applied', label: 'I have applied' },
     { value: 'not_yet', label: 'Not yet' },
   ],
@@ -263,7 +264,7 @@ export function validateFoundingForm(form: FoundingForm, lists: FoundingLists): 
     e.subjects = 'Please pick each subject and its grades from the lists (the first grade cannot be higher than the second).';
   }
   if (!form.practicum) e.practicum = 'Please say how much school-based teaching practice you have passed.';
-  if (!form.policeClearance) e.policeClearance = 'Please say where you are with your police clearance.';
+  if (!form.policeClearance) e.policeClearance = 'Please say where you are with your SAPS 69(i).';
   if (!form.parentReach) e.parentReach = 'Please choose one.';
   if (!form.parentReachWilling) e.parentReachWilling = 'Please say yes or no.';
   if (Array.from(form.priorTutoring.trim()).length > 300 || hasMarkup(form.priorTutoring)) e.priorTutoring = 'Please keep this to 300 characters, with no < or > signs.';

@@ -16,11 +16,12 @@ export interface ClearanceStatus {
   expiresOn: string | null;
 }
 
+// PM line 188 (11 Dec 2026): the tutor's sentences name the SAPS 69(i); the tokens and the rule behind them are unchanged.
 const WHERE = 'Open your Teaching page (the button on the Teach screen) and add it under "Verification Documents".';
 
 export const CLEARANCE_COPY: Record<ClearanceProblem, string> = {
-  police_clearance_missing: `You need a police clearance certificate on file to accept requests. Add one that was issued in the last 10 months. ${WHERE}`,
-  police_clearance_expired: `Your police clearance certificate is not current (it must have been issued in the last 10 months), so you cannot accept requests. Add a new one. ${WHERE}`,
+  police_clearance_missing: `You need a police check document (SAPS 69(i) fingerprint report or police clearance certificate) on file to accept requests. Add one that was issued in the last 10 months. ${WHERE}`,
+  police_clearance_expired: `Your police check document (SAPS 69(i) fingerprint report or police clearance certificate) is not current (it must have been issued in the last 10 months), so you cannot accept requests. Add a new one. ${WHERE}`,
 };
 
 // The token anywhere in a message (the Worker passes the database's text through as it is).
@@ -56,7 +57,7 @@ export function clearanceBanner(status: ClearanceStatus | null, today = todayIso
   if (status.expiresOn && status.expiresOn >= today && status.expiresOn <= addDaysIso(today, 14)) {
     return {
       tone: 'soon',
-      text: `Your police clearance certificate counts until ${formatIsoLong(status.expiresOn)}. Add a new one before then so you can keep accepting requests. ${WHERE}`,
+      text: `Your police check document (SAPS 69(i) fingerprint report or police clearance certificate) counts until ${formatIsoLong(status.expiresOn)}. Add a new one before then so you can keep accepting requests. ${WHERE}`,
     };
   }
   return null;
