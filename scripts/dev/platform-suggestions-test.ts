@@ -102,7 +102,7 @@ async function main() {
 
   // ---- where it sits ----
   const app = code('src/App.tsx');
-  const footerAt = app.indexOf('<Footer />');
+  const footerAt = app.search(/<Footer\b[^>]*\/>/);
   const boxAt = app.indexOf('<PlatformSuggestionBox');
   check('the page imports the box and draws it just above the footer', /import \{ PlatformSuggestionBox \} from '\.\/components\/PlatformSuggestionBox';/.test(app) && boxAt > 0 && footerAt > boxAt && app.slice(boxAt, footerAt).replace(/\s+/g, ' ').length < 700);
   check('only for a signed-in person, and only on the learn page (the home view) and the Teach page (the teach view; both sides since 9 Nov), not on the wallet, sessions, prices, tiers or about screens, nor (11 Dec 2026) the Teaching page',

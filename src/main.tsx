@@ -64,7 +64,6 @@ const AuthCallback = lazyRoute(() => import('./pages/AuthCallback.tsx'));
 const AccountClosed = lazyRoute(() => import('./pages/AccountClosed.tsx'));
 const LegalPage = lazyRoute(() => import('./pages/LegalPage.tsx'));
 const AboutPublic = lazyRoute(() => import('./pages/AboutPublic.tsx'));
-const Updates = lazyRoute(() => import('./pages/Updates.tsx'));
 const FoundingTutors = lazyRoute(() => import('./pages/FoundingTutors.tsx'));
 const GuardedApp = lazyRoute(() => import('./pages/guarded.tsx').then((m) => ({default: m.GuardedApp})));
 const GuardedRoom = lazyRoute(() => import('./pages/guarded.tsx').then((m) => ({default: m.GuardedRoom})));
@@ -112,8 +111,6 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/delivery" element={<LegalPage document="delivery" />} />
           <Route path="/paia" element={<LegalPage document="paia" />} />
           <Route path="/about" element={<AboutPublic />} />
-          {/* What's New (PM line 184): public, so anyone can read what changed. */}
-          <Route path="/updates" element={<Updates />} />
           {/* The founding tutors list (CEO, 10 Nov 2026): public, kept out of search results (pageMeta.ts) and linked from nowhere on the site. */}
           <Route path="/teach" element={<FoundingTutors />} />
           {/* Public on purpose: the page only asks server/index.ts to verify the

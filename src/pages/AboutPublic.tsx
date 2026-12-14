@@ -13,8 +13,7 @@ import { BrandMark, BrandWords } from '../components/BrandMark';
 // 10 Dec 2026 (About page redesign): the bar is navy with a green line under About; below 1024 px the links fold into a menu button. The destinations
 // are the ones the site already has: the start page, the tutor sign-up (or the founding list while its gate is on), this page, Help, and sign in.
 // There is no public prices page, so there is no Pricing link. The site footer closes the page.
-// 11 Dec 2026: /updates (pages/Updates.tsx) uses the same bar, with no link marked as the current page.
-export const AboutTopBar: React.FC<{ current?: 'about' | null }> = ({ current = 'about' }) => {
+const AboutTopBar: React.FC = () => {
   const { user } = useAuth();
   const gateOn = useFoundingGateOn();
   const [open, setOpen] = useState(false);
@@ -31,7 +30,7 @@ export const AboutTopBar: React.FC<{ current?: 'about' | null }> = ({ current = 
   const links = [
     { to: '/', label: 'Find a Tutor' },
     ...(user ? [] : [{ to: gateOn ? '/teach' : '/signup/tutor', label: 'Become a Tutor' }]),
-    { to: '/about', label: 'About', current: current === 'about' },
+    { to: '/about', label: 'About', current: true },
   ];
   const buttons = user ? (
     <Link to="/" className="ab-btn ab-btn--solid">Open Tutorlage</Link>

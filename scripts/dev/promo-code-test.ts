@@ -132,7 +132,7 @@ async function main() {
   // ---- the wiring, read from the source ---------------------------------------------------------------------------------------------------------------------
   const signup = code('src/pages/CreateAccount.tsx');
   check('sign-up: the optional box is there, with its label', /htmlFor="promoCode"/.test(signup) && /Code \(optional\)/.test(read('src/pages/CreateAccount.tsx')));
-  check('sign-up: the box is for parents and learners only (never a tutor)', /role !== 'tutor' && \(\s*<div data-promo-code>/.test(signup) && /role === 'tutor' \? '' : recallPromoCode\(\)/.test(signup));
+  check('sign-up: the box is for parents and learners only (never a tutor)', /const isTutor = role === 'tutor';/.test(signup) && /\{!isTutor && \(\s*<div data-promo-code>/.test(signup) && (signup.match(/data-promo-code|id="promoCode"/g) ?? []).length === 2 && /role === 'tutor' \? '' : recallPromoCode\(\)/.test(signup));
   check('sign-up: pre-filled from the remembered code of the link', /useState\(\(\) => \(role === 'tutor' \? '' : recallPromoCode\(\) \?\? ''\)\)/.test(signup));
   check('sign-up: the typed code goes in the sign-up metadata (so it survives the e-mail step), for parents and learners', /\.\.\.\(role !== 'tutor' \? promoSignupMetadata\(promoCode\) : \{\}\)/.test(signup) && /signup_code/.test(code('src/lib/promoCode.ts')));
   check('sign-up: a wrong code is a plain line, never an error and never blocks (no promo check inside handleSubmit)', !/setError\([^)]*promo/i.test(signup) && !/promoCheck\.state/.test(signup.slice(signup.indexOf('handleSubmit'), signup.indexOf('const RoleIcon'))));

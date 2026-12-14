@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Send, UserCheck, Video, ShieldCheck, GraduationCap, BookOpen } from 'lucide-react';
 import { SUPPORT_EMAIL } from '../lib/businessInfo';
-import { COMPANY_DESCRIPTION, STARTUP_LINE } from '../lib/companyIdentity';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
 import { BrandMark, BrandWords } from '../components/BrandMark';
 import { SLOGAN } from '../lib/brandMark';
@@ -17,11 +16,6 @@ import { SLOGAN } from '../lib/brandMark';
 // so it was no longer true. Only card payments (Paystack) are still closed, and the booking screen says so where it matters.
 //
 // When something here stops being true, change this file: the list of claims it relies on is in the programmer's report of 1 Nov 2026.
-//
-// 11 Dec 2026 (CEO directive on startup positioning; PM lines 182 to 184, plan 5.1 and 5.2): who is behind Tutorlage, told AFTER the service. The headline
-// and both buttons stay exactly as they were and stay first; one small line goes under the buttons; a navy band "Built in South Africa, growing with you"
-// follows "Who it is for" (it is also the page's navy part, which the colour rule asks for); the footer carries the company description. The proof of each
-// claim is beside it. The "Help shape Tutorlage" link waits for the /support page (release 2), and new copy never repeats the police-clearance lines.
 
 const STEPS = [
   {
@@ -119,9 +113,6 @@ export default function Landing() {
             </Link>
             <BecomeTutor className={`${linkButton} border border-slate-300 bg-white hover:border-[#15803D] text-[#0F172A]`} />
           </div>
-          <p data-startup-line className="mt-4 text-sm text-slate-600 leading-relaxed">
-            {STARTUP_LINE}
-          </p>
         </section>
 
         <section aria-labelledby="how-heading" className="bg-white border-y border-slate-200">
@@ -194,53 +185,25 @@ export default function Landing() {
             </div>
           </div>
         </section>
-
-        {/* Built in South Africa (plan 5.1). The proof of each claim: the founder's name is on the About page (published 10 Dec 2026, 2f0eba3); "founded
-            in 2026" is the company's registration (src/lib/businessInfo.ts, registered 2 Oct 2026); "run from Gauteng" is its registered address in Kempton
-            Park, Gauteng (src/lib/businessInfo.ts). Navy band, white and light text, green only as the short line above the heading and the link's underline. */}
-        <section aria-labelledby="built-heading" data-startup-section className="bg-[#0F172A] text-white">
-          <div className="max-w-5xl mx-auto px-6 py-12 sm:py-14">
-            <span aria-hidden="true" className="block w-10 h-[3px] rounded-full bg-[#15803D] mb-5" />
-            <h2 id="built-heading" className="font-serif text-2xl leading-snug mb-4">
-              Built in South Africa, growing with you
-            </h2>
-            <div className="max-w-2xl space-y-3 text-base text-slate-200 leading-relaxed">
-              <p>Tutorlage was founded in 2026 by Pakiso Daniel Setunku and is run from Gauteng.</p>
-              <p>We're a young company and we improve the platform all the time, guided by what families and tutors tell us.</p>
-            </div>
-            <Link
-              to="/about"
-              className="inline-block mt-6 text-sm font-bold text-white underline decoration-[#15803D] decoration-2 underline-offset-4 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            >
-              Our story
-            </Link>
-          </div>
-        </section>
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="max-w-5xl mx-auto px-6 py-8 text-sm text-slate-700">
-          <p data-company-description className="mb-4 text-slate-600">
-            {COMPANY_DESCRIPTION}
+        <div className="max-w-5xl mx-auto px-6 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-slate-700">
+          <nav aria-label="Legal and help" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
+            <Link to="/about" className="text-[#15803D] hover:underline">About</Link>
+            <Link to="/terms" className="text-[#15803D] hover:underline">Terms of Service</Link>
+            <Link to="/privacy" className="text-[#15803D] hover:underline">Privacy Policy</Link>
+            <Link to="/refunds" className="text-[#15803D] hover:underline">Refund Policy</Link>
+            <Link to="/delivery" className="text-[#15803D] hover:underline">Delivery Policy</Link>
+            <Link to="/paia" className="text-[#15803D] hover:underline">PAIA Manual</Link>
+            <Link to="/login" className="text-[#15803D] hover:underline">Sign in or join</Link>
+          </nav>
+          <p>
+            Questions? Write to{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#15803D] hover:underline">
+              {SUPPORT_EMAIL}
+            </a>
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <nav aria-label="Legal and help" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
-              <Link to="/about" className="text-[#15803D] hover:underline">About</Link>
-              <Link to="/updates" className="text-[#15803D] hover:underline">What's New</Link>
-              <Link to="/terms" className="text-[#15803D] hover:underline">Terms of Service</Link>
-              <Link to="/privacy" className="text-[#15803D] hover:underline">Privacy Policy</Link>
-              <Link to="/refunds" className="text-[#15803D] hover:underline">Refund Policy</Link>
-              <Link to="/delivery" className="text-[#15803D] hover:underline">Delivery Policy</Link>
-              <Link to="/paia" className="text-[#15803D] hover:underline">PAIA Manual</Link>
-              <Link to="/login" className="text-[#15803D] hover:underline">Sign in or join</Link>
-            </nav>
-            <p>
-              Questions? Write to{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#15803D] hover:underline">
-                {SUPPORT_EMAIL}
-              </a>
-            </p>
-          </div>
         </div>
       </footer>
     </div>

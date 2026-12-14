@@ -6,10 +6,9 @@ import { test, expect } from './fixtures';
 import { walkWorld, json } from './walk-world';
 import { CARD_CASES } from '../../scripts/dev/share-card-cases';
 
-// THE SHARE CARD REALLY DRAWN (redesign of 7 Dec 2026, PM line 153). The card code is bundled on its own and run in each browser; every piece of text the
+// THE WEEKLY POST CARD REALLY DRAWN (design of 7 Dec 2026, PM line 153). The card code is bundled on its own and run in each browser; every piece of text the
 // canvas is asked to draw is noted with where it lands. Checked: nothing but the page address below y = 1600 (WhatsApp's caption covers the foot of a status),
-// nothing off the card or over other text, no subject or name cut off, with 1, 2, 4 and 8 grade ranges, long subject names, a long first name, with and without
-// a photo, and the weekly card. CARD_SHOTS=<folder> also saves the pictures.
+// nothing off the card or over other text, a long first name never cut off, with and without a photo. CARD_SHOTS=<folder> also saves the pictures.
 const SHOTS = process.env.CARD_SHOTS;
 
 let bundle = '';
@@ -30,7 +29,7 @@ async function open(page: Page) {
 
 interface Drawn { text: string; x0: number; x1: number; y0: number; y1: number }
 
-type Input = { firstName: string; code: string; subjects?: unknown[]; post?: { week: number; lessons: number }; photo: boolean };
+type Input = { firstName: string; code: string; post: { week: number; lessons: number }; photo: boolean };
 
 async function draw(page: Page, input: Input): Promise<{ texts: Drawn[]; png: string; marks: number }> {
   return page.evaluate(async (i) => {
@@ -65,8 +64,7 @@ async function draw(page: Page, input: Input): Promise<{ texts: Drawn[]; png: st
       photo = await card.preparePhoto(new File([blob], 'me.png', { type: 'image/png' }));
     }
     const canvas = document.createElement('canvas');
-    if (i.post) await card.drawWeeklyCard(canvas, { firstName: i.firstName, code: i.code, post: i.post, photo });
-    else await card.drawShareCard(canvas, { firstName: i.firstName, code: i.code, subjects: i.subjects, photo });
+    await card.drawWeeklyCard(canvas, { firstName: i.firstName, code: i.code, post: i.post, photo });
     proto.fillText = fill;
     proto.drawImage = image;
     return { texts, png: canvas.toDataURL('image/png'), marks };
@@ -95,38 +93,19 @@ const save = (name: string, png: string) => {
   writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(png.split(',')[1], 'base64'));
 };
 
-for (const c of CARD_CASES.launch) {
-  for (const photo of [false, true]) {
-    test(`share card ${c.id}${photo ? ' with a photo' : ''}`, async ({ page, problems }, info) => {
-      await open(page);
-      const { texts, png, marks } = await draw(page, { firstName: c.firstName, code: c.code, subjects: c.subjects, photo });
-      save(`${info.project.name}-${c.id}${photo ? '-photo' : ''}`, png);
-      expect(marks, 'the logo mark is on the card').toBe(1);
-      checkPlaces(texts, `tutorlage.com/t/${c.code}`);
-      const all = squash(texts.map((t) => t.text).join(''));
-      for (const s of c.subjects) {
-        if (/^English (Home|First)/.test(s.subject) && all.includes(squash('English (Home Language & First Additional Language)'))) continue;
-        expect(all, s.subject).toContain(squash(s.subject));
-      }
-      const name = c.firstName.replace(/(^|-)(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
-      expect(all).toContain(squash(name.toUpperCase()));
-      expect(all).toContain(squash(`View ${name}’s profile and book`));
-      expect(all).toContain(squash('Looking for extra academic support?'));
-      // the initial (drawn large) stands in for a photo
-      expect(texts.some((t) => t.text === name[0] && t.y1 - t.y0 > 100)).toBe(!photo);
-      expect(problems.pageErrors).toEqual([]);
-    });
-  }
-}
-
 for (const lessons of [0, 3]) {
   for (const [firstName, code, photo] of [['amira', 'AMIRA', true], [CARD_CASES.longName, 'NONTSIKELELO', false]] as const) {
-    test(`weekly card, ${lessons} lessons, ${code}`, async ({ page }, info) => {
+    test(`weekly card, ${lessons} lessons, ${code}`, async ({ page, problems }, info) => {
       await open(page);
       const { texts, png, marks } = await draw(page, { firstName, code, post: { week: 2, lessons }, photo });
       save(`${info.project.name}-weekly-${lessons}-${code.toLowerCase()}`, png);
       expect(marks).toBe(1);
       checkPlaces(texts, `tutorlage.com/t/${code}`);
+      const name = firstName.replace(/(^|-)(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
+      expect(squash(texts.map((t) => t.text).join('')), 'the name is not cut off').toContain(squash(name));
+      // the initial (drawn large) stands in for a photo
+      expect(texts.some((t) => t.text === name[0] && t.y1 - t.y0 > 100)).toBe(!photo);
+      expect(problems.pageErrors).toEqual([]);
     });
   }
 }

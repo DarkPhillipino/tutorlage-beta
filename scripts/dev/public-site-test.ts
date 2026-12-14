@@ -70,13 +70,22 @@ check('the old-path script is a file, and the home-screen icon exists', fs.exist
 check('the deploy workflow no longer overwrites 404.html with a copy of index.html', !/cp dist\/index\.html dist\/404\.html/.test(read('.github/workflows/deploy-pages.yml')));
 check('package.json runs the postbuild step after vite build', /"build": "vite build && tsx scripts\/postbuild\.ts"/.test(read('package.json')));
 
-// ---- the slogan and the About cards (PM line 155) ----
+// ---- the slogan (PM line 155) and the About page ----
 const SLOGAN_SCREENS = ['src/pages/Landing.tsx', 'src/pages/Login.tsx', 'src/pages/AboutPublic.tsx', 'src/pages/FoundingTutors.tsx', 'src/components/LinkShell.tsx', 'src/components/Footer.tsx'];
 check('the slogan sits beside the mark on the start page, sign-in, About, /teach, the tutor pages and the footer', SLOGAN_SCREENS.every((f) => /<BrandWords\b/.test(read(f))));
 check('the compact signed-in header keeps the name alone', !/BrandWords|SLOGAN/.test(read('src/components/Header.tsx')));
 check('the exact words, in the code, the page description and the link picture script', /SLOGAN = 'Learning without limits'/.test(read('src/lib/brandMark.ts')) && /name="description" content="Learning without limits\./.test(indexHtml) && />Learning without limits</.test(read('scripts/make-brand-images.mjs')));
-const titles = [...read('src/components/AboutPage.tsx').matchAll(/^    title: '([^']+)',/gm)].map((m) => m[1]);
-check('the About page has five cards in the ordered order', titles.join(' | ') === 'Matched to a tutor who fits | Checked before they can accept | Easy to book | One clear price | Learning pays', titles.join(' | '));
+// The CEO's redesign of 10 Dec 2026 folded line 155's five cards into the audience cards and the steps, so the page is checked by what it has now. Other sections
+// may be added between these; these must stay, in this order.
+const about = read('src/components/AboutPage.tsx').replace(/\r/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*\/\/.*$/gm, '');
+const sectionAt = ['about-hero', 'about-founder', 'about-serve', 'about-steps-section', 'about-safety-section', 'about-cta'].map((c) => about.search(new RegExp(`<section className="(?:about-section )?${c}"`)));
+check('the About page has its sections in the ordered order: photograph, founder, who we serve, how it works, safety and support, closing call', sectionAt.every((at, i) => at >= 0 && (i === 0 || at > sectionAt[i - 1])), sectionAt.join());
+const stepsFrom = about.indexOf('const STEPS = [');
+const stepTitles = [...about.slice(stepsFrom, about.indexOf('];', stepsFrom)).matchAll(/title: '([^']+)'/g)].map((m) => m[1]).join(' | ');
+const audiences = [...about.matchAll(/data-audience="([a-z]+)"/g)].map((m) => m[1]).join();
+check('the About page has a card for learners then one for tutors, and four steps in order', audiences === 'learners,tutors' && stepsFrom >= 0 && stepTitles === 'Find or request | Get matched | Book a session | Learn and grow' && /\{STEPS\.map\(/.test(about), `${audiences}; ${stepTitles}`);
+const aboutWords = about.replace(/\s+/g, ' ');
+check('the About page still says the price before asking, the under-18 rule and what is checked before a tutor can take a request', ['Sessions start from R50 an hour, and you see the price before you send a request.', "Learners under 18 book through a parent or guardian's account.", 'Every tutor is 18 or older and has given us their ID and a police clearance certificate.', 'Our team approves each tutor, subject by subject, before they can take a request.'].every((s) => aboutWords.includes(s)) && /\{SAFETY_POINTS\.map\(/.test(about));
 
 // ---- routes ----
 check('"/" is the start page for a visitor and the app for a signed-in person, and every other address is the not-found page', /path="\/" element=\{<HomeRoute \/>\}/.test(mainTsx) && /path="\*" element=\{<NotFound \/>\}/.test(mainTsx) && !/path="\/\*"/.test(mainTsx));

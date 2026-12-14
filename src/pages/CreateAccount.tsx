@@ -238,13 +238,6 @@ export default function CreateAccount() {
           <p className="text-sm text-slate-500 mb-6">
             We've sent a confirmation link to <span className="font-semibold text-[#0F172A]">{email}</span>. Confirm your account, then sign in below.
           </p>
-          {/* Startup positioning (11 Dec 2026, plan 5.5): families and students only. The tutor branch stays byte-identical while experiment E01 runs
-              (tests/browser/startup-positioning.spec.ts compares it with the base). */}
-          {role !== 'tutor' && (
-            <p data-welcome-line className="text-sm text-[#0F172A] leading-relaxed mb-6">
-              Welcome to Tutorlage, a growing South African platform. We'd love to hear how your first lesson goes.
-            </p>
-          )}
           {/* Master 7cx: the documents can only be uploaded once the person is signed in, so say what happens next. */}
           {role === 'tutor' && FEATURES.tutorOnboarding && (
             <p className="text-xs text-slate-500 leading-relaxed mb-5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-left">
