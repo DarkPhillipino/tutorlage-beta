@@ -6,11 +6,12 @@ import { UPDATES } from '../../src/content/updates';
 // STARTUP POSITIONING, RELEASE 1 (PM lines 182 to 184; plan sections 5.1, 5.2, 5.3, 5.5, 5.6 and 6, stages A and B). Hermetic: every database answer is made here.
 //
 // THE TUTOR SIGN-UP IS FROZEN while experiment E01 runs (plan C1). The family and student line on the "Check your email" screen must leave the tutor branch
-// byte-identical, so the tutor's sign-up page and its "Check your email" card are compared with a copy recorded on the base `cafed72`, BEFORE any change of
-// this work (tests/browser/snapshots/tutor-signup-cafed72.json). Only two things are normalised: the resend countdown (it moves every second) and dates
-// (the date-of-birth limits follow today's date). To record it again on a new base: STARTUP_RECORD_TUTOR_SNAPSHOT=1 and the chromium project only.
+// byte-identical, so the tutor's sign-up page and its "Check your email" card are compared with a copy recorded from a build of the base `b641772`
+// (origin/main of 14 Dec 2026, with the SAPS 69(i) wording) WITHOUT any change of this work (tests/browser/snapshots/tutor-signup-b641772.json). Only two
+// things are normalised: the resend countdown (it moves every second) and dates (the date-of-birth limits follow today's date). When the base's tutor sign-up
+// changes by another release, record it again from a build of that base: STARTUP_RECORD_TUTOR_SNAPSHOT=1, chromium project only.
 
-const SNAPSHOT_FILE = 'tests/browser/snapshots/tutor-signup-cafed72.json';
+const SNAPSHOT_FILE = 'tests/browser/snapshots/tutor-signup-b641772.json';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
@@ -70,7 +71,7 @@ test.describe('the tutor sign-up is unchanged (E01 freeze)', () => {
 
     if (process.env.STARTUP_RECORD_TUTOR_SNAPSHOT) {
       mkdirSync('tests/browser/snapshots', { recursive: true });
-      writeFileSync(SNAPSHOT_FILE, `${JSON.stringify({ base: 'cafed72', form, checkEmail }, null, 2)}\n`);
+      writeFileSync(SNAPSHOT_FILE, `${JSON.stringify({ base: 'b641772', form, checkEmail }, null, 2)}\n`);
       return;
     }
     const before = JSON.parse(readFileSync(SNAPSHOT_FILE, 'utf8')) as { form: string; checkEmail: string };
