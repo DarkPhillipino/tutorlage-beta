@@ -116,6 +116,7 @@ export const Footer: React.FC<{ flush?: boolean }> = ({ flush = false }) => {
           <span>© {new Date().getFullYear()} {showBusinessInfo ? BUSINESS_INFO.legalName : 'Tutorlage'}</span>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <Link to="/about" className="inline-block py-1.5 hover:text-white">About</Link>
+            <Link to="/updates" className="inline-block py-1.5 hover:text-white">What's New</Link>
             <Link to="/terms" className="inline-block py-1.5 hover:text-white">Terms of Service</Link>
             <Link to="/privacy" className="inline-block py-1.5 hover:text-white">Privacy Policy</Link>
             <Link to="/refunds" className="inline-block py-1.5 hover:text-white">Refund Policy</Link>

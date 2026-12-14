@@ -262,6 +262,10 @@ export const AboutPage: React.FC<Props> = ({ onOpenApp, onOpenTeaching }) => {
               </li>
             ))}
           </ol>
+          <p className="about-today__more">
+            We release improvements often.{' '}
+            <Link to="/updates" className="about-today__link">See what's new</Link>.
+          </p>
         </div>
       </section>
 
