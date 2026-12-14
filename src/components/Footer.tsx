@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BUSINESS_INFO, isBusinessInfoComplete } from '../lib/businessInfo';
+import { COMPANY_DESCRIPTION } from '../lib/companyIdentity';
 import { useAuth } from '../lib/AuthContext';
 import { siteUrl } from '../lib/siteUrl';
 import { BrandMark, BrandWords } from './BrandMark';
@@ -11,6 +12,8 @@ import { BrandMark, BrandWords } from './BrandMark';
 // presence Tutorlage doesn't have — all removed (backlog item 3; copy from
 // Drake/marketing-gtm/site-copy-v1.md).
 // `flush`: no gap above it, for the tutor's frame where the navy sidebar runs down to the footer.
+// 11 Dec 2026 (startup positioning, plan 5.2): the company description sits under the logo and slogan; the words come from src/lib/companyIdentity.ts,
+// shared with the start page's own footer. This footer is drawn in the signed-in app and on /about, never on the sign-up pages or /teach.
 export const Footer: React.FC<{ flush?: boolean }> = ({ flush = false }) => {
   const showBusinessInfo = isBusinessInfoComplete();
   const { profile, signOut } = useAuth();
@@ -37,6 +40,7 @@ export const Footer: React.FC<{ flush?: boolean }> = ({ flush = false }) => {
         <div className="flex flex-col md:flex-row md:items-start justify-between pb-8 border-b border-slate-800 gap-8">
           <div>
             <span className="flex items-center gap-2 text-2xl font-extrabold text-white tracking-tight"><BrandMark className="w-10 h-10" /><BrandWords sloganClassName="text-[11px] text-slate-400" /></span>
+            <p data-company-description className="mt-3 max-w-xs text-sm text-slate-400 leading-relaxed">{COMPANY_DESCRIPTION}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 text-xs">
