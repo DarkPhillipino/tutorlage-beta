@@ -509,7 +509,17 @@ input[type="password"]::-ms-clear {
 /* The links sit inside sentences; a taller invisible hit area makes them easier to tap without moving the words. */
 .about-safety__link { display: inline-block; padding-block: 12px; margin-block: -12px; }
 
-/* 6. THE CLOSING CALL TO ACTION. */
+/* 6. WHERE WE ARE TODAY (startup positioning, 11 Dec 2026, plan 5.3): a short dated list in one white card; the month on the left, above the words on a phone. */
+.about-today { list-style: none; margin: 0; padding: 4px var(--about-card-pad); background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; }
+.about-today__row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding-block: 18px; }
+.about-today__row + .about-today__row { border-top: 1px solid #E2E8F0; }
+.about-today__when { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--about-navy); }
+.about-today__when::before { content: ""; flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--about-green); }
+.about-today__text { margin: 0; font-size: 16px; line-height: 1.6; color: #334155; }
+.about-today__more { margin: 16px 0 0; font-size: 15px; line-height: 1.6; color: #475569; }
+.about-today__link { display: inline-block; padding-block: 12px; margin-block: -12px; color: #14532D; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 7. THE CLOSING CALL TO ACTION. */
 .about-cta { padding-block: var(--about-gap); }
 .about-cta__inner { text-align: center; }
 .about-cta__title { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.25; color: var(--about-navy); }
@@ -594,6 +604,10 @@ input[type="password"]::-ms-clear {
   .about-icon--check { --icon-size: 16px; margin-top: 3px; }
   .about-icon--contact { --icon-size: 18px; margin-top: 2px; }
   .about-safety__row { gap: 8px; font-size: 14px; }
+
+  .about-today__row { grid-template-columns: 1fr; padding-block: 14px; }
+  .about-today__when { font-size: 14px; }
+  .about-today__text { font-size: 15px; }
 
   .about-cta { padding-block: 40px; }
   .about-cta__title { font-size: 28px; }

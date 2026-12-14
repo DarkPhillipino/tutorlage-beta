@@ -17,7 +17,7 @@ test('the About page: sections in order, photograph loaded, no sideways scroll, 
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1, name: 'Connecting learners with the right tutors' })).toBeVisible();
     const titles = await page.locator('.about-page h2').allTextContents();
-    expect(titles.map((t) => t.trim())).toEqual(['Why Tutorlage exists', 'Who we serve', 'How it works', 'Safety and support', 'Learning without limits']);
+    expect(titles.map((t) => t.trim())).toEqual(['Why Tutorlage exists', 'Who we serve', 'How it works', 'Safety and support', 'Where we are today', 'Learning without limits']);
     await expect.poll(() => page.locator('.about-hero__image img').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     expect(await sideways(page), `no sideways scroll at ${size.width}`).toBeLessThanOrEqual(0);
 
