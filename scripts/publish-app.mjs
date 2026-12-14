@@ -10,6 +10,9 @@
 // (for example the scheduled-pulse code) is held back from one publish.
 // It also installs the pre-push hook (scripts/git-hooks/pre-push) that refuses any push carrying those
 // paths.
+// It refuses a branch that does not contain origin/main (git merge-base --is-ancestor origin/main HEAD). After a publish the public commit is not
+// in the branch it was built from, so bring origin/main into that branch before publishing from it again (lines changed since then will conflict: keep the
+// newer ones).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,6 +48,16 @@ fs.copyFileSync(path.resolve('scripts/git-hooks/pre-push'), path.join(hooksDir, 
 fs.chmodSync(path.join(hooksDir, 'pre-push'), 0o755);
 
 git(['fetch', '--quiet', 'origin', 'main']);
+// PM lines 196 and 197 (14 Dec 2026): what is published is this commit's WHOLE tree on top of origin/main, so a branch that does not contain
+// origin/main silently removes whatever went live after it started (it took a release off the live site for five minutes that day). No flag skips this.
+try {
+  git(['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { stdio: 'pipe' });
+} catch (error) {
+  if (error.status !== 1) throw error; // 1 is git's "no"; anything else is git failing
+  console.error('Stopped: this branch is behind the live code. origin/main has changes that this branch does not contain, so publishing it would remove them from the live site.');
+  console.error('Bring it up to date first (git rebase origin/main, or git merge origin/main), settle anything that conflicts, test again, then run this script again.');
+  process.exit(1);
+}
 const head = git(['rev-parse', '--short', 'HEAD']);
 const indexFile = path.join(os.tmpdir(), `tutorlage-publish-${process.pid}.index`);
 const env = { ...process.env, GIT_INDEX_FILE: indexFile };
