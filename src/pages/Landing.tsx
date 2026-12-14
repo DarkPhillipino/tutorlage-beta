@@ -4,6 +4,7 @@ import { Send, UserCheck, Video, ShieldCheck, GraduationCap, BookOpen } from 'lu
 import { SUPPORT_EMAIL } from '../lib/businessInfo';
 import { COMPANY_DESCRIPTION, STARTUP_LINE } from '../lib/companyIdentity';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
+import { useSeen } from '../lib/useSeen';
 import { BrandMark, BrandWords } from '../components/BrandMark';
 import { SLOGAN } from '../lib/brandMark';
 
@@ -21,7 +22,7 @@ import { SLOGAN } from '../lib/brandMark';
 // 11 Dec 2026 (CEO directive on startup positioning; PM lines 182 to 184, plan 5.1 and 5.2): who is behind Tutorlage, told AFTER the service. The headline
 // and both buttons stay exactly as they were and stay first; one small line goes under the buttons; a navy band "Built in South Africa, growing with you"
 // follows "Who it is for" (it is also the page's navy part, which the colour rule asks for); the footer carries the company description. The proof of each
-// claim is beside it. The "Help shape Tutorlage" link waits for the /support page (release 2), and new copy never repeats the police-clearance lines.
+// claim is beside it. The "Help shape Tutorlage" links came with the /support page (release 2), and new copy never repeats the police-clearance lines.
 
 const STEPS = [
   {
@@ -74,7 +75,14 @@ const BecomeTutor: React.FC<{ className: string }> = ({ className }) => {
   );
 };
 
+// The start page is already over its page-weight budget, so the counting code is fetched only when there is something to count.
+const count = (event: 'startup_section_viewed' | 'startup_story_clicked', oncePerLoad?: string) => {
+  import('../lib/communityAnalytics').then((a) => a.trackCommunity(event, 'home', 'visitor', { oncePerLoad })).catch(() => {});
+};
+
 export default function Landing() {
+  // Counted (communityAnalytics.ts): the navy band being viewed, and "Our story" being opened.
+  const startupRef = useSeen<HTMLElement>(() => count('startup_section_viewed', 'home'));
   // While the visitor reads, fetch the next pages they are likely to open (the sign-in and sign-up pages, a few kB each) so that a tap on
   // "Sign in or join" still works if the signal drops at that moment. Quiet on failure: it is only a head start.
   useEffect(() => {
@@ -198,7 +206,7 @@ export default function Landing() {
         {/* Built in South Africa (plan 5.1). The proof of each claim: the founder's name is on the About page (published 10 Dec 2026, 2f0eba3); "founded
             in 2026" is the company's registration (src/lib/businessInfo.ts, registered 2 Oct 2026); "run from Gauteng" is its registered address in Kempton
             Park, Gauteng (src/lib/businessInfo.ts). Navy band, white and light text, green only as the short line above the heading and the link's underline. */}
-        <section aria-labelledby="built-heading" data-startup-section className="bg-[#0F172A] text-white">
+        <section ref={startupRef} aria-labelledby="built-heading" data-startup-section className="bg-[#0F172A] text-white">
           <div className="max-w-5xl mx-auto px-6 py-12 sm:py-14">
             <span aria-hidden="true" className="block w-10 h-[3px] rounded-full bg-[#15803D] mb-5" />
             <h2 id="built-heading" className="font-serif text-2xl leading-snug mb-4">
@@ -208,12 +216,14 @@ export default function Landing() {
               <p>Tutorlage was founded in 2026 by Pakiso Daniel Setunku and is run from Gauteng.</p>
               <p>We're a young company and we improve the platform all the time, guided by what families and tutors tell us.</p>
             </div>
-            <Link
-              to="/about"
-              className="inline-block mt-6 text-sm font-bold text-white underline decoration-[#15803D] decoration-2 underline-offset-4 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            >
-              Our story
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-x-6">
+              <Link to="/about" onClick={() => count('startup_story_clicked')} className="inline-flex items-center min-h-11 text-sm font-bold text-white underline decoration-[#15803D] decoration-2 underline-offset-4 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                Our story
+              </Link>
+              <Link to="/support" className="inline-flex items-center min-h-11 text-sm font-bold text-white underline decoration-[#15803D] decoration-2 underline-offset-4 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                Help shape Tutorlage
+              </Link>
+            </div>
           </div>
         </section>
       </main>
@@ -227,6 +237,7 @@ export default function Landing() {
             <nav aria-label="Legal and help" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
               <Link to="/about" className="text-[#15803D] hover:underline">About</Link>
               <Link to="/updates" className="text-[#15803D] hover:underline">What's New</Link>
+              <Link to="/support" className="text-[#15803D] hover:underline">Help shape Tutorlage</Link>
               <Link to="/terms" className="text-[#15803D] hover:underline">Terms of Service</Link>
               <Link to="/privacy" className="text-[#15803D] hover:underline">Privacy Policy</Link>
               <Link to="/refunds" className="text-[#15803D] hover:underline">Refund Policy</Link>

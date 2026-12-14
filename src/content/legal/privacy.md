@@ -25,9 +25,10 @@ This policy explains what personal information Tutorlage collects, why, who it i
 | **Tutor application checks** | Whether you are studying to teach, and the proof of it; the answers of our automatic checks on your documents, the size and quality of each picture and a fingerprint of each file; and, only where we offer a face check and you agree to it, one photo of your face and the comparison’s score (§7) | Tutors |
 | **Consent and acceptance records** | Which version of our Terms, Privacy Policy and notices you accepted, how and when; a guardian's consent for a learner and any withdrawal | Everyone |
 | **Communications** | Emails to support@ and safety@, in-app problem reports, notifications we send you (in the app and, once we switch it on, by email: for example that a top-up was approved, or that your tutor has not joined yet; we keep a record that the email was sent, never its text) | Anyone who contacts us |
-| **What you type in the Suggestions box** | The text (up to 1,000 characters), your role and the date. Our team reads it and may keep an internal note on it that you cannot see. Please do not put other people's personal details in a suggestion | Anyone who sends one |
+| **What you send us in "Help shape Tutorlage"** (the Suggestions box) | What it is about, your message (up to 1,000 characters), your role, the date, which page you sent it from (not the full web address) and a reference code. Our team reads it and may keep an internal note, a related issue and the date it was dealt with, which you cannot see. Please do not put passwords, ID numbers, card details or other people's personal details in it | Anyone signed in who sends one |
 | **Join-list details** | What you type into the "Join the list" form on our tutor page: first name, surname, WhatsApp number, email address, date of birth, the subjects and grades you could teach, when you could teach, the weeks you are not available, whether you have passed a teaching practicum, whether you have a police clearance (yes or not yet; not the document), how many parents you could tell about us, your tutoring history, how you heard of us, whether you have a device, data and a bank account, and your consent choices | People who join the list |
 | **How you found us** | The first source of your visit (a link tag, a tutor’s code, or the kind of site that sent you) and the days you visited public pages, against a random number; with your account, that first source (§11) | Visitors and account holders |
+| **What is seen and used on the site** | A count of a few actions, such as seeing the section about our company, opening What's New, pressing a share button or sending a suggestion. Each count holds what was done (including which button was pressed), the date and time, the part of the site, whether it was a visitor, a learner or student, a parent or a tutor, the kind of device (phone, tablet or computer), how you first reached us and a random number. It holds no name, email address or anything you typed. For a signed-in learner or student the number lasts only until the page is closed or refreshed, and we do not add how they reached us | Visitors and account holders |
 | **Technical data** | IP address, browser and device details, and times of access, recorded in our service providers' logs when you use the site and sign in | Everyone, including visitors |
 | **Feedback** (closed test only) | Your answers to our feedback forms | Testers |
 
@@ -58,6 +59,7 @@ We collect only what we need for the purposes in §4.
 | Handling safety reports and protecting learners | (c) legal obligations (reporting duties); (d) protecting the learner's legitimate interests; (f) our legitimate interests |
 | Keeping you on the join list, contacting you about your place and asking for your documents when it opens | (a) consent |
 | Keeping records for tax, accounting and consumer law | (c) legal obligations |
+| Counting what is seen and used on the site, so we know what to improve | (f) our legitimate interest in knowing what people use |
 | Security, preventing fraud and abuse, and keeping the site working (technical data) | (f) legitimate interest |
 | Improving Tutorlage from closed-test feedback | (a) consent |
 
@@ -153,8 +155,8 @@ We will ask your consent before using your information for a purpose not listed 
   - your sign-in session, so you stay signed in;
   - your language choice;
   - while you sign up with Google, the role you chose;
-  - a random number, and how you first reached us (a tag in the link, a tutor's code, or the kind of site that sent you, such as a Google search or WhatsApp), so that we can count visits.
-- **Where visitors come from.** We count visits to our public pages and sign-up pages against that random number. No cookie is set, and we keep no IP address, full referring address or search words with a count. If you create an account, we keep that first source with it, to see which of our messages bring tutors and families. We do not keep it with the account of a learner under 18. To stop being counted, open tutorlage.com/?nocount=1 on that browser, or write to support@tutorlage.com.
+  - a random number, and how you first reached us (a tag in the link, a tutor's code, or the kind of site that sent you, such as a Google search or WhatsApp), so that we can count visits and what is used.
+- **Where visitors come from, and what is used.** We count visits to our public pages and sign-up pages, and the actions described in §2, against that random number. No cookie is set, and we keep no IP address, full referring address or search words with a count. If you create an account, we keep that first source with it, to see which of our messages bring tutors and families. We do not keep it with the account of a learner under 18. When you sign up yourself, your browser's random number is kept with your sign-up, so counts made with that number could be linked to your account; we only look at totals. To stop being counted, open tutorlage.com/?nocount=1 on that browser, or write to support@tutorlage.com.
 - **Other services' pages.** When you use Google sign-in, that service sets its own cookies under its own policy.
 - **Clearing storage.** You can clear your browser's storage at any time. You will then be signed out.
 
@@ -187,6 +189,7 @@ We will ask your consent before using your information for a purpose not listed 
 | Bookings, payments, lesson credit records, refunds, payouts and the session records behind them | **7 years** after the end of the financial year they fall in, because they are part of the company's accounting records |
 | The name and home address kept for receipts | What you saved is deleted with your account. The copy kept with each lesson is part of that lesson's money records: **7 years** after the end of the financial year it falls in |
 | Where visitors come from | Visit counts: 25 months. The first source kept with an account: while the account is open, then removed when it is closed |
+| Counts of what is seen and used on the site | 13 months |
 | Acceptance and consent records | While the account is open plus 5 years, as evidence of what was agreed |
 | The place of in-person lessons, and a number or app given for direct contact | While the account of the person who booked, and of the learner, is open. After either is closed, the place and the number are deleted with the rest of that account's data (within 90 days). The record of what was agreed is kept with the acceptance records, and travel amounts with the payment records |
 | Learners' school results | While the learner's account is open and consent stands. Deleted within 90 days of the account closing or consent being withdrawn. A mark that has counted towards a tutor's level is then kept only as an anonymous number |
@@ -195,7 +198,7 @@ We will ask your consent before using your information for a purpose not listed 
 | Video room records (who joined which room and when) | Deleted 30 days after the room closes. No audio or video is ever kept |
 | Problem reports and safety reports | 5 years, or longer where a report concerns a learner under 18 and the law or an investigation requires it |
 | Support emails | 2 years |
-| Suggestions you send in the Suggestions box | Until your account is closed, then deleted with the rest of your data |
+| Suggestions you send in "Help shape Tutorlage" | 24 months, or until your account is closed if that is sooner. Longer while your account is on a safety hold, has an open dispute, has records waiting to be handed over, or has its closure postponed |
 | "Tell me when a tutor is available" requests | Not acted on after 60 days; deleted 90 days after you were told or after you asked, whichever applies; you can remove one at any time |
 | Choices about tutors (kept, tried someone else) and a tutor's decision not to carry on | While the learner's or tutor's account is open, then deleted with it. Removed by the learner at any time ("Undo") |
 | Join-list details | Deleted 6 months after you join, or 30 days after your place opens if that comes first, unless you make an account, or sooner if you ask. If you make an account, your date of birth is removed from the list at that point (your account keeps it), and your list entry is deleted when you close your account. The page-visit counts we keep about the list (which link was opened, no name) are deleted after 90 days |

@@ -1,11 +1,16 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { NOT_FOUND_META } from '../lib/pageMeta';
 import { BrandMark } from '../components/BrandMark';
+import { useAuth } from '../lib/AuthContext';
+import { SUPPORT_EMAIL } from '../lib/businessInfo';
+import { SUPPORT_COPY } from '../lib/support';
 
 // What an address nobody built shows (release gate FE-SPA-ROUTING-01). Public: it needs no sign-in, so a mistyped link or an old
 // bookmark gets a plain page with two ways on, never a blank screen or a silent bounce to the sign-in page.
 export default function NotFound() {
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
   useEffect(() => {
     document.title = NOT_FOUND_META.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', NOT_FOUND_META.description);
@@ -41,6 +46,25 @@ export default function NotFound() {
             Sign in or join
           </Link>
         </div>
+        {/* "Report a broken link" (PM line 195): a signed-in person's message opens on /support with this address (its path only) filled in; anyone else is
+            asked to sign in, or to write to us. */}
+        {!loading && (user ? (
+          <p className="mt-6 text-sm">
+            <Link
+              to="/support"
+              state={{ category: 'website_problem', page: pathname }}
+              className="inline-flex items-center min-h-11 font-bold text-[#15803D] underline underline-offset-4"
+            >
+              Report a broken link
+            </Link>
+          </p>
+        ) : (
+          <p data-report-signed-out className="mt-6 text-sm text-slate-600 leading-relaxed">
+            Found a broken link?{' '}
+            <Link to="/login" className="font-bold text-[#15803D] underline underline-offset-4">{SUPPORT_COPY.signInFirst}</Link>, {SUPPORT_COPY.orWrite}{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-[#15803D] underline underline-offset-4 break-words">{SUPPORT_EMAIL}</a>.
+          </p>
+        ))}
       </div>
     </main>
   );

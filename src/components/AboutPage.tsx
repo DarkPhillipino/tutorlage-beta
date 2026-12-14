@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, CircleCheck, GraduationCap, Headphones, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { BUSINESS_INFO, SAFETY_EMAIL, SUPPORT_EMAIL, isBusinessInfoComplete } from '../lib/businessInfo';
 import { useAuth } from '../lib/AuthContext';
+import { countingRole, trackCommunity, useSeen } from '../lib/communityAnalytics';
 import { useFoundingGateOn } from '../lib/foundingGatePublic';
 
 // THE ABOUT PAGE (redesign to the CEO's spec "About page redesign", 10 Dec 2026). Shown at the public /about (pages/AboutPublic.tsx, with its own navy top bar
@@ -18,7 +19,7 @@ import { useFoundingGateOn } from '../lib/foundingGatePublic';
 // the cream is a CSS gradient, never baked into the file.
 //
 // 11 Dec 2026 (CEO directive on startup positioning; PM lines 182 to 184, plan 5.3): "Where we are today" is ADDED between the safety panel and the closing call
-// to action; nothing was removed. The plan's "Help shape Tutorlage" section waits for the /support page (release 2): its only button leads there.
+// to action; nothing was removed. 14 Dec 2026 (PM line 195): the plan's "Help shape Tutorlage" section follows it, with its one button to /support.
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
 const HERO_DESKTOP = `${BASE}images/about/about-hero-desktop.webp`;
@@ -66,10 +67,13 @@ const ActionLink: React.FC<{ action: Action; className: string; children: React.
   );
 
 export const AboutPage: React.FC<Props> = ({ onOpenApp, onOpenTeaching }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const gateOn = useFoundingGateOn();
   const signedIn = !!user;
   const isTutor = signedIn && profile?.role === 'tutor';
+  // Counted (communityAnalytics.ts): "Where we are today" being viewed.
+  const counting = countingRole({ loading, user, profile });
+  const todayRef = useSeen<HTMLElement>(() => trackCommunity('startup_section_viewed', 'about', counting.role, { oncePerLoad: 'about' }), counting.known);
 
   // Who sees which button. Signed out: find a tutor (the start page), become a tutor (the tutor sign-up, or the founding list while its gate is on), get started
   // (sign in or join). Signed in: an account has one role, so a learner or parent is not offered the tutor sign-up (it would send them straight back, Footer.tsx
@@ -251,7 +255,7 @@ export const AboutPage: React.FC<Props> = ({ onOpenApp, onOpenTeaching }) => {
       </section>
 
       {/* 6. Where we are today: a short dated list (plan 5.3). */}
-      <section className="about-section about-today-section" aria-labelledby="about-today-title">
+      <section ref={todayRef} className="about-section about-today-section" aria-labelledby="about-today-title">
         <div className="about-container">
           <h2 id="about-today-title" className="about-section__title">Where we are today</h2>
           <ol className="about-today">
@@ -269,7 +273,18 @@ export const AboutPage: React.FC<Props> = ({ onOpenApp, onOpenTeaching }) => {
         </div>
       </section>
 
-      {/* 7. The closing call to action. */}
+      {/* 7. Help shape Tutorlage (plan 5.3): on cream, one green button, to /support. */}
+      <section className="about-section about-shape-section" aria-labelledby="about-shape-title">
+        <div className="about-container">
+          <h2 id="about-shape-title" className="about-section__title">Help shape Tutorlage</h2>
+          <p className="about-shape__text">
+            Tutorlage grows with the people who use it. Tell us what works and what doesn't, suggest a feature, or share Tutorlage with a family or tutor who could use it.
+          </p>
+          <Link to="/support" className="about-btn about-btn--primary">Help shape Tutorlage</Link>
+        </div>
+      </section>
+
+      {/* 8. The closing call to action. */}
       <section className="about-cta" aria-labelledby="about-cta-title">
         <div className="about-container about-cta__inner">
           <h2 id="about-cta-title" className="about-cta__title">Learning without limits</h2>

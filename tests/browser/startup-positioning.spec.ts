@@ -120,9 +120,9 @@ test.describe('the start page still leads with the service', () => {
 });
 
 test.describe('no sideways scroll', () => {
-  test('the start page, About and What\'s New at every width', async ({ page }) => {
+  test('the start page, About, What\'s New and /support at every width', async ({ page }) => {
     test.setTimeout(90_000);
-    for (const path of ['/', '/about', '/updates']) {
+    for (const path of ['/', '/about', '/updates', '/support']) {
       await page.goto(path);
       await expect(page.locator('footer')).toBeVisible();
       for (const [width, height] of WIDTHS) {

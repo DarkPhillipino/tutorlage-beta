@@ -1,7 +1,8 @@
 -- Rolled-back test of migration 20261105120000_platform_suggestions.sql (the Suggestions box and the top-up pilot notice, 5 Nov 2026).
 -- Run the migration together with this file in one rolled-back statement (migration first):
 --   node scripts/run-rolled-back-test.mjs <out.sql> supabase/tests/platform_suggestions.sql supabase/migrations/20261105120000_platform_suggestions.sql
--- or, once the migration is applied, paste this file alone. Fixtures are made-up people (example.invalid), all inserted as the owner. Every line ends
+-- From 14 Dec 2026 three lines (A11, A12, S1) expect what 20261226100000_suggestion_categories.sql changes: add that file after the first one.
+-- or, once the migrations are applied, paste this file alone. Fixtures are made-up people (example.invalid), all inserted as the owner. Every line ends
 -- "ok" or "FAIL (want ...)"; the block raises an error at the end on purpose so nothing is kept. The answer is short: how many lines and how many FAIL,
 -- every FAIL line in full, then the ids of the lines that passed (the Supabase tool cuts the middle of a long answer).
 -- Not proved here: two sends at the very same instant (the advisory lock needs two connections); Q1 reads the function text for the lock instead.
@@ -246,8 +247,8 @@ begin
   r := r || pg_temp.chk('A8', 'the tutor cannot call it', pg_temp.handle(v_t, v_sid, 'done', 'x'), 'ERR: Only an active admin can handle suggestions');
   r := r || pg_temp.chk('A9', 'a switched-off admin cannot call it', pg_temp.handle(v_of, v_sid, 'done', 'x'), 'ERR: Only an active admin can handle suggestions');
   r := r || pg_temp.chk('A10', 'a signed-out caller cannot call it', pg_temp.deny(pg_temp.handle(null, v_sid, 'done', 'x')), 'ERR: permission denied for');
-  r := r || pg_temp.chk('A11', 'a made-up status is refused', pg_temp.handle(v_su, v_sid, 'banana', 'x'), 'ERR: Choose a status: new, read, planned, done or dismissed');
-  r := r || pg_temp.chk('A12', 'no status is refused', pg_temp.run_as(v_su, format($q$select public.admin_handle_suggestion(%L, null, 'x')::text$q$, v_sid)), 'ERR: Choose a status: new, read, planned, done or dismissed');
+  r := r || pg_temp.chk('A11', 'a made-up status is refused', pg_temp.handle(v_su, v_sid, 'banana', 'x'), 'ERR: Choose a status: new, read, investigating, planned, deferred, done or dismissed');
+  r := r || pg_temp.chk('A12', 'no status is refused', pg_temp.run_as(v_su, format($q$select public.admin_handle_suggestion(%L, null, 'x')::text$q$, v_sid)), 'ERR: Choose a status: new, read, investigating, planned, deferred, done or dismissed');
   r := r || pg_temp.chk('A13', 'a note of 1,001 characters is refused', pg_temp.handle(v_su, v_sid, 'read', repeat('n', 1001)), 'ERR: The note can be 1,000 characters at most');
   r := r || pg_temp.chk('A14', 'a suggestion that does not exist is refused', pg_temp.handle(v_su, gen_random_uuid(), 'read', 'x'), 'ERR: No such suggestion');
   select count(*)::text into t from platform_suggestions where id = v_sid and status = 'new' and admin_note = 'keep';
@@ -307,7 +308,7 @@ begin
 
   -- ---- S: the shape of the thing -------------------------------------------------------------------------------------------------------------------
   select string_agg(column_name, ',' order by ordinal_position) into t from information_schema.columns where table_schema = 'public' and table_name = 'platform_suggestions';
-  r := r || pg_temp.chk('S1', 'columns', t, 'id,user_id,role,body,status,admin_note,created_at,handled_at,handled_by');
+  r := r || pg_temp.chk('S1', 'columns', t, 'id,user_id,role,body,status,admin_note,created_at,handled_at,handled_by,category,route,reference,related_issue,resolved_at');
   r := r || pg_temp.chk('S2', 'row security is on', (select relrowsecurity::text from pg_class where oid = 'public.platform_suggestions'::regclass), 'true');
   select string_agg(policyname || ':' || cmd, ' | ' order by policyname) into t from pg_policies where schemaname = 'public' and tablename = 'platform_suggestions';
   r := r || pg_temp.chk('S3', 'the only policies: an own-row insert and an admin read', t, 'Admins read all suggestions:SELECT | Users add their own suggestion:INSERT');

@@ -18,6 +18,34 @@ import type { UpdateEntry } from '../lib/updates';
 // 14 December 2026 (PM line 193). Not listed: the 1 and 2 December changes that sit behind database switches (tutors' own codes and prices, lesson receipts),
 // because the code alone cannot show which switches are on.
 export const UPDATES: UpdateEntry[] = [
+  // Release 2, published 14 December 2026 (PM line 195).
+  {
+    id: 'help-shape-page-2026-12',
+    slug: 'help-shape-tutorlage-page',
+    title: 'A new page: Help shape Tutorlage',
+    summary: 'One place to share Tutorlage, find a tutor, follow what has changed, and send us feedback or a feature idea.',
+    detail: 'Sending a message needs a sign-in.',
+    category: 'New feature',
+    audience: 'Everyone',
+    status: 'published',
+    publishedDate: '2026-12-14',
+    relatedRoute: '/support',
+    relatedLabel: 'Open the page',
+    createdDate: '2026-12-14',
+    updatedDate: '2026-12-14',
+  },
+  {
+    id: 'help-shape-box-2026-12',
+    slug: 'categories-and-reference-numbers',
+    title: 'Feedback now has categories and a reference number',
+    summary: 'The Suggestions box is now called Help shape Tutorlage: choose what your message is about, and you get a reference you can quote.',
+    category: 'Improvement',
+    audience: 'Everyone',
+    status: 'published',
+    publishedDate: '2026-12-14',
+    createdDate: '2026-12-14',
+    updatedDate: '2026-12-14',
+  },
   // 6a0a97b, live 11 Dec 2026.
   {
     id: 'teaching-tabs-2026-12',

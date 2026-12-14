@@ -43,7 +43,7 @@ The Information Regulator publishes a guide on how to use PAIA (section 10 of PA
 | Safety | Safety reports and the incident register |
 | Information technology | Source code, databases, system and access logs, the record of administrators' actions, agreements with service providers |
 | Communications | Emails to support@tutorlage.com and safety@tutorlage.com, suggestions, other correspondence |
-| Marketing | Website content, published material, the join list, counts of where visitors come from |
+| Marketing | Website content, published material, the join list, counts of where visitors come from and of what is used on the site |
 
 Records that hold other people's personal information, information about children, safety records or commercially sensitive information may be refused, wholly or partly, on the grounds PAIA allows.
 
@@ -76,7 +76,7 @@ To run the platform: accounts; matching learners with tutors; sessions; payments
 | Learners under 18 | Name, date of birth, school or institution and grade, school results if the parent gives them, bookings, entered with a parent's or guardian's consent |
 | Parents and guardians | Name, contact details, date of birth, relationship to the learner, consents, bookings and payments |
 | Tutors and tutor candidates | Name, contact details, date of birth, identity and screening documents (a police clearance is special personal information), qualifications, subjects, availability, level, ratings, training and test records, payout and receipt details |
-| Visitors | Technical details in our providers' logs, and counts of where visits come from |
+| Visitors | Technical details in our providers' logs, and counts of where visits come from and of what is used on the site |
 | People who join our list or contact us | What they give us |
 | Service providers | Contact person, contract and payment details |
 

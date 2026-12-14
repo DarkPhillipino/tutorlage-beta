@@ -2,12 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page, Route } from '@playwright/test';
 import { test, expect, signInFake } from './fixtures';
 
-// THE SUGGESTIONS BOX AND THE TOP-UP PILOT NOTICE (CEO, 5 Nov 2026), the part a browser can show with the database MOCKED (nothing here touches dev or
+// "HELP SHAPE TUTORLAGE" (the Suggestions box, extended 14 Dec 2026, PM line 195) AND THE TOP-UP PILOT NOTICE (CEO, 5 Nov 2026), the part a browser can show with the database MOCKED (nothing here touches dev or
 // production):
-//  - a signed-in student sees the Suggestions box on the learn page just above the footer, and the old five-card grid is headed "Ways to learn";
+//  - a signed-in student sees the box on the learn page just above the footer, and the old five-card grid is headed "Ways to learn";
 //    from 9 Nov 2026 the same box is on the Teach page too (both sides);
-//  - the box sends exactly { user_id, body } to platform_suggestions, shows the thank-you, keeps the text when the database refuses (5 a day, table not
-//    there yet), and is not on the other screens (wallet, sessions, prices);
+//  - the box calls send_platform_suggestion with exactly { p_body, p_category, p_route }, shows the thank-you with the reference, keeps the text when the
+//    database refuses (5 a day, function not there yet), and is not on the other screens (wallet, sessions, prices);
 //  - with the wallet "open" (made-up answers): the wallet page and the Add-money window show the pilot notice (built-in words, the row's own times,
 //    or nothing when switched off) and a top-up that has its proof says "Sent 14:05 SAST, waiting for a person to check it".
 // What this does NOT show: the database rules (supabase/tests/platform_suggestions.sql), the admin page, or a real upload.
@@ -40,11 +40,11 @@ async function openAsStudent(
     if (/\/rpc\/my_date_of_birth/.test(url)) return route.fulfill(json('2000-01-01'));
     if (/\/rpc\/my_pending_acceptances/.test(url) || /\/rest\/v1\/(policy_acceptances|parent_student_links)/.test(url)) return route.fulfill(json([]));
 
-    if (/\/rest\/v1\/platform_suggestions/.test(url)) {
+    if (/\/rest\/v1\/(rpc\/send_platform_suggestion|platform_suggestions)/.test(url)) {
       sent.push({ method: request.method(), url, body: request.postData() ?? '' });
       if (suggestion === 'limit') return route.fulfill(json({ code: '54000', message: 'You can send up to 5 suggestions a day. Please try again tomorrow.' }, 400));
-      if (suggestion === 'missing') return route.fulfill(json({ code: 'PGRST205', message: "Could not find the table 'public.platform_suggestions' in the schema cache" }, 404));
-      return route.fulfill({ status: 201, headers: CORS, body: '' });
+      if (suggestion === 'missing') return route.fulfill(json({ code: 'PGRST202', message: 'Could not find the function public.send_platform_suggestion in the schema cache' }, 404));
+      return route.fulfill(json('FB-7K3Q'));
     }
 
     if (/\/rpc\/topup_pilot_notice/.test(url)) {
@@ -79,14 +79,16 @@ async function openAsStudent(
 
 const BOX = '[data-platform-suggestion-box]';
 
-test('the Suggestions box sits just above the footer on the learn page, and the old grid is headed "Ways to learn"', async ({ page, problems }) => {
+test('the box sits just above the footer on the learn page, and the old grid is headed "Ways to learn"', async ({ page, problems }) => {
   await openAsStudent(page);
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await expect(box.getByRole('heading', { name: 'Suggestions', exact: true })).toBeVisible();
+  await expect(box.getByRole('heading', { name: 'Help shape Tutorlage', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ways to learn', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Suggestions', exact: true })).toHaveCount(1);
-  await expect(box.getByText("Please don't include other people's personal details.")).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Help shape Tutorlage', exact: true })).toHaveCount(1);
+  await expect(box.getByText("Please don't include passwords, ID numbers, card details or other people's personal details.")).toBeVisible();
+  await expect(box.getByLabel('What is it about?')).toHaveValue('general');
+  await expect(box.getByRole('link', { name: "What's new" })).toHaveAttribute('href', /\/updates$/);
   await expect(box.getByRole('button', { name: 'Send suggestion' })).toBeDisabled();
   const boxY = (await box.boundingBox())!.y;
   const footerY = (await page.locator('footer').last().boundingBox())!.y;
@@ -96,22 +98,47 @@ test('the Suggestions box sits just above the footer on the learn page, and the 
   expect(problems.pageErrors).toEqual([]);
 });
 
-test('sending: exactly user_id and body go to platform_suggestions, then the thank-you; "Send another" brings the box back', async ({ page, problems }) => {
+// The choice is made the moment the list exists, before React has run the form's first effects. Seen once in Safari's engine (14 Dec 2026): the form set its
+// starting category again in that first effect and overwrote the choice.
+test('a category chosen the instant the form appears is kept', async ({ page }) => {
+  await page.addInitScript(() => {
+    const watch = new MutationObserver(() => {
+      const list = document.querySelector<HTMLSelectElement>('#platform-suggestion-category');
+      if (!list) return;
+      watch.disconnect();
+      list.value = 'feature';
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+      document.documentElement.dataset.choseAtOnce = 'yes';
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  });
+  await openAsStudent(page);
+  const box = page.locator(BOX);
+  await expect(box).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-chose-at-once', 'yes');
+  await box.getByLabel('Your message').fill('Chosen at once');
+  await expect(box.getByLabel('What is it about?')).toHaveValue('feature');
+});
+
+test('sending: exactly the text, the category and the page go to the database, then the thank-you; "Send another" brings the box back', async ({ page, problems }) => {
   const sent: Sent[] = [];
   await openAsStudent(page, { sent });
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await box.getByLabel('Your suggestion').fill('  Please add more Afrikaans tutors  ');
+  await box.getByLabel('What is it about?').selectOption('feature');
+  await box.getByLabel('Your message').fill('  Please add more Afrikaans tutors  ');
   await expect(box.getByText('/ 1000')).toBeVisible();
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.locator('[data-suggestion-sent]')).toBeVisible({ timeout: 15_000 });
-  await expect(box.getByText('Thank you. Your suggestion has been sent to the Tutorlage team.')).toBeVisible();
-  await expect(box.getByLabel('Your suggestion')).toHaveCount(0);
-  expect(sent.length, 'one request to platform_suggestions').toBe(1);
+  await expect(box.getByText('Thank you. We read every message.')).toBeVisible();
+  await expect(box.locator('[data-suggestion-reference]')).toHaveText('FB-7K3Q');
+  await expect(box.getByLabel('Your message')).toHaveCount(0);
+  expect(sent.length, 'one request to the database').toBe(1);
   expect(sent[0].method).toBe('POST');
-  expect(JSON.parse(sent[0].body)).toEqual({ user_id: ME, body: 'Please add more Afrikaans tutors' });
+  expect(sent[0].url).toContain('/rpc/send_platform_suggestion');
+  expect(JSON.parse(sent[0].body)).toEqual({ p_body: 'Please add more Afrikaans tutors', p_category: 'feature', p_route: '/' });
   await box.getByRole('button', { name: 'Send another suggestion' }).click();
-  await expect(box.getByLabel('Your suggestion')).toHaveValue('');
+  await expect(box.getByLabel('Your message')).toHaveValue('');
   expect(problems.pageErrors).toEqual([]);
 });
 
@@ -119,10 +146,10 @@ test('the 5-a-day refusal is said in plain words and the text stays in the box',
   await openAsStudent(page, { suggestion: 'limit' });
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await box.getByLabel('Your suggestion').fill('One more idea');
+  await box.getByLabel('Your message').fill('One more idea');
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.getByRole('alert')).toHaveText('You can send up to 5 suggestions a day. Please try again tomorrow.');
-  await expect(box.getByLabel('Your suggestion')).toHaveValue('One more idea');
+  await expect(box.getByLabel('Your message')).toHaveValue('One more idea');
   await expect(box.locator('[data-suggestion-sent]')).toHaveCount(0);
 });
 
@@ -130,10 +157,10 @@ test('before the database change is applied the person is told it is not open ye
   await openAsStudent(page, { suggestion: 'missing' });
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await box.getByLabel('Your suggestion').fill('An idea');
+  await box.getByLabel('Your message').fill('An idea');
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.getByRole('alert')).toHaveText('Suggestions are not open yet. Please try again later.');
-  await expect(box.getByLabel('Your suggestion')).toHaveValue('An idea');
+  await expect(box.getByLabel('Your message')).toHaveValue('An idea');
 });
 
 test('the box is on both sides, the learn page and the Teach page (same box, same sending), and on no other screen', async ({ page, problems, isMobile }) => {
@@ -145,16 +172,16 @@ test('the box is on both sides, the learn page and the Teach page (same box, sam
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Something went wrong')).toHaveCount(0);
-  await expect(box.getByRole('heading', { name: 'Suggestions', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Suggestions', exact: true })).toHaveCount(1);
+  await expect(box.getByRole('heading', { name: 'Help shape Tutorlage', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Help shape Tutorlage', exact: true })).toHaveCount(1);
   const boxY = (await box.boundingBox())!.y;
   const footerY = (await page.locator('footer').last().boundingBox())!.y;
   expect(boxY, 'the box is above the footer on the Teach page too').toBeLessThan(footerY);
-  await box.getByLabel('Your suggestion').fill('A Teach-side idea');
+  await box.getByLabel('Your message').fill('A Teach-side idea');
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.locator('[data-suggestion-sent]')).toBeVisible({ timeout: 15_000 });
-  expect(sent.length, 'one request to platform_suggestions').toBe(1);
-  expect(JSON.parse(sent[0].body)).toEqual({ user_id: ME, body: 'A Teach-side idea' });
+  expect(sent.length, 'one request to the database').toBe(1);
+  expect(JSON.parse(sent[0].body)).toMatchObject({ p_body: 'A Teach-side idea', p_category: 'general' });
   // Not on another screen: the wallet page has no box.
   await page.locator('[data-wallet-chip]').click();
   await expect(page.getByRole('heading', { name: 'Your credit' })).toBeVisible({ timeout: 15_000 });
@@ -164,7 +191,7 @@ test('the box is on both sides, the learn page and the Teach page (same box, sam
   expect(problems.pageErrors).toEqual([]);
 });
 
-test('axe finds no WCAG A/AA violation in the Suggestions box (empty, with an error, and after sending) or in the pilot notice', async ({ page, browserName }) => {
+test('axe finds no WCAG A/AA violation in the box (empty, with an error, and after sending) or in the pilot notice', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe is run in chromium (desktop and the Android phone profile); the markup is the same in every browser');
   await openAsStudent(page, { suggestion: 'limit', wallet: true });
   const scan = async (selector: string, what: string) => {
@@ -175,7 +202,7 @@ test('axe finds no WCAG A/AA violation in the Suggestions box (empty, with an er
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
   await scan(BOX, 'the empty box');
-  await box.getByLabel('Your suggestion').fill('One more idea');
+  await box.getByLabel('Your message').fill('One more idea');
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.getByRole('alert')).toBeVisible();
   await scan(BOX, 'the box with a refusal');
@@ -190,11 +217,11 @@ test('typed tags are never rendered: the markup stays text', async ({ page }) =>
   await openAsStudent(page, { sent });
   const box = page.locator(BOX);
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await box.getByLabel('Your suggestion').fill('<img src=x onerror=window.__pwned=1><b>bold</b>');
+  await box.getByLabel('Your message').fill('<img src=x onerror=window.__pwned=1><b>bold</b>');
   await expect(box.locator('img, b')).toHaveCount(0);
   await box.getByRole('button', { name: 'Send suggestion' }).click();
   await expect(box.locator('[data-suggestion-sent]')).toBeVisible({ timeout: 15_000 });
-  expect(JSON.parse(sent[0].body).body).toBe('<img src=x onerror=window.__pwned=1><b>bold</b>');
+  expect(JSON.parse(sent[0].body).p_body).toBe('<img src=x onerror=window.__pwned=1><b>bold</b>');
   expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
 });
 

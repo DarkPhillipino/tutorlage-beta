@@ -30,6 +30,7 @@ export const PAGE_META: PageMeta[] = [
   { path: '/signup/parent', title: 'Join as a parent or guardian | Tutorlage', description: 'Create a parent or guardian account on Tutorlage to book online tutoring for a learner under 18.', index: true },
   { path: '/about', title: 'About Tutorlage | Tutorlage', description: 'Who is behind Tutorlage, who it serves, how a booking works, how tutors are checked and how to reach us.', index: true },
   { path: '/updates', title: "What's New | Tutorlage", description: 'The improvements we have made to Tutorlage, newest first. Only changes that are live are listed.', index: true },
+  { path: '/support', title: 'Help shape Tutorlage | Tutorlage', description: 'Share Tutorlage, tell us what works and what does not, or suggest a feature. An independent South African startup.', index: true },
   { path: '/terms', title: 'Terms of Service | Tutorlage', description: 'The terms for using Tutorlage as a learner, parent or guardian, or tutor.', index: true },
   { path: '/privacy', title: 'Privacy Policy | Tutorlage', description: 'What personal information Tutorlage collects, why, who sees it and how long it is kept.', index: true },
   { path: '/refunds', title: 'Refund Policy | Tutorlage', description: 'When Tutorlage refunds a booking, and how.', index: true },

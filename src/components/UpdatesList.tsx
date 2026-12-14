@@ -7,7 +7,7 @@ const AUDIENCE_LABEL: Record<UpdateAudience, string> = { Everyone: 'For everyone
 
 // What's New, the body of /updates (plan 5.6). Given every entry, it shows the published ones only, newest first, so a draft can never reach the screen from
 // here. Cream page, white cards, green only for the category mark and the links; the navy is the top bar and the footer around it.
-export const UpdatesList: React.FC<{ entries: readonly UpdateEntry[] }> = ({ entries }) => {
+export const UpdatesList: React.FC<{ entries: readonly UpdateEntry[]; onOpened?: (id: string) => void }> = ({ entries, onOpened }) => {
   const shown = publishedUpdates(entries);
   return (
     <div className="max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14">
@@ -31,7 +31,7 @@ export const UpdatesList: React.FC<{ entries: readonly UpdateEntry[] }> = ({ ent
                 <h2 className="text-lg font-bold text-[#0F172A] mb-2">{e.title}</h2>
                 <p className="text-sm text-slate-700 leading-relaxed">{e.summary}</p>
                 {e.detail && (
-                  <details className="mt-2">
+                  <details className="mt-2" onToggle={(event) => { if (event.currentTarget.open) onOpened?.(e.id); }}>
                     <summary className="inline-block cursor-pointer py-1 text-sm font-bold text-[#15803D]">See more</summary>
                     <p className="mt-1 text-sm text-slate-700 leading-relaxed">{e.detail}</p>
                   </details>

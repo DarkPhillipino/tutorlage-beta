@@ -698,7 +698,7 @@ export default function App() {
           a box for ideas about the whole platform, not part of managing teaching, so it stays on the dashboards. */}
       {(view === 'home' || view === 'teach') && user && !onTeachingPage && (
         <div className={`w-full ${inTutorShell ? 'px-4 sm:px-6 lg:px-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 mx-auto px-4 sm:px-6' : 'max-w-7xl lg:px-8 mx-auto px-4 sm:px-6'} pb-10`}>
-          <PlatformSuggestionBox userId={user.id} client={suggestionDb} />
+          <PlatformSuggestionBox client={suggestionDb} audience={role === 'tutor' ? 'tutor' : 'learner'} accountRole={role} />
         </div>
       )}
       </>)}

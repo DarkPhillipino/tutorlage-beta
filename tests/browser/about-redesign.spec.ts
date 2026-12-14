@@ -17,7 +17,7 @@ test('the About page: sections in order, photograph loaded, no sideways scroll, 
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1, name: 'Connecting learners with the right tutors' })).toBeVisible();
     const titles = await page.locator('.about-page h2').allTextContents();
-    expect(titles.map((t) => t.trim())).toEqual(['Why Tutorlage exists', 'Who we serve', 'How it works', 'Safety and support', 'Where we are today', 'Learning without limits']);
+    expect(titles.map((t) => t.trim())).toEqual(['Why Tutorlage exists', 'Who we serve', 'How it works', 'Safety and support', 'Where we are today', 'Help shape Tutorlage', 'Learning without limits']);
     await expect.poll(() => page.locator('.about-hero__image img').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     expect(await sideways(page), `no sideways scroll at ${size.width}`).toBeLessThanOrEqual(0);
 
@@ -48,6 +48,7 @@ test('the About page: every button and contact link goes somewhere real', async 
   await expect(hero.getByRole('link', { name: 'Find a Tutor' })).toHaveAttribute('href', '/');
   await expect(hero.getByRole('link', { name: /Become a Tutor|founding tutors list/ })).toHaveAttribute('href', /^\/(signup\/tutor|teach)$/);
   await expect(page.locator('.about-cta').getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/login');
+  await expect(page.locator('.about-shape-section').getByRole('link', { name: 'Help shape Tutorlage' })).toHaveAttribute('href', '/support');
   await expect(page.getByRole('link', { name: 'safety@tutorlage.com' })).toHaveAttribute('href', 'mailto:safety@tutorlage.com');
   await expect(page.getByRole('link', { name: 'support@tutorlage.com' }).first()).toHaveAttribute('href', 'mailto:support@tutorlage.com');
   await expect(page.locator('.about-safety').getByRole('link', { name: '+27 76 388 5333' })).toHaveAttribute('href', 'tel:+27763885333');

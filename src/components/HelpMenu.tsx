@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, HelpCircle, Mail, Phone } from 'lucide-react';
+import { Check, Copy, HelpCircle, Mail, MessageSquare, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { BUSINESS_INFO, SUPPORT_EMAIL } from '../lib/businessInfo';
 
 // THE HELP BUTTON IN THE TOP BAR (PM line 151, fault 11). It was a bare e-mail link: on a computer with no mail program set up, pressing it showed nothing at all.
@@ -77,6 +78,14 @@ export const HelpMenu: React.FC<{ label: string; tone?: 'light' | 'dark' }> = ({
               <Phone className="w-4 h-4 shrink-0 text-[#15803D]" aria-hidden="true" /> {BUSINESS_INFO.phone}
             </a>
           )}
+          <Link
+            to="/support"
+            state={{ category: 'general', page: typeof window === 'undefined' ? undefined : window.location.pathname }}
+            onClick={() => setOpen(false)}
+            className="mt-2 pt-2 border-t border-slate-200 flex items-center gap-2 min-h-11 text-sm font-bold text-[#15803D] hover:underline"
+          >
+            <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" /> Share feedback or report a website problem
+          </Link>
         </div>
       )}
     </div>

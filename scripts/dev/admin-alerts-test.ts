@@ -40,14 +40,14 @@ type Row = Record<string, unknown>;
 interface Call { table: string; cols: string; filters: string[] }
 interface World {
   tutors: string[]; disputes: string[]; payments: string[]; subjects: string[]; schoolResults: string[]; tier1: string[]; topups: string[]; payouts: string[];
-  mismatch: string[]; bank: string[]; errors: string[]; closures: string[]; stale: string[]; rejected: string[]; drift: string[];
+  mismatch: string[]; bank: string[]; errors: string[]; closures: string[]; stale: string[]; rejected: string[]; drift: string[]; suggestions: string[];
   // the paying-customer state ('ok' | 'warn' | 'end') and the scheduled-job problem refs the two new database functions answer with
   paying: string; cron: string[];
   // known errors that were reported again recently: what the spike question gets back (id and running count)
   spikes: { id: string; occurrences: number }[];
   fail: Partial<Record<string, { code?: string; message?: string; status?: number }>>;   // table -> error
 }
-const newWorld = (): World => ({ tutors: [], disputes: [], payments: [], subjects: [], schoolResults: [], tier1: [], topups: [], payouts: [], mismatch: [], bank: [], errors: [], closures: [], stale: [], rejected: [], drift: [], paying: 'ok', cron: [], spikes: [], fail: {} });
+const newWorld = (): World => ({ tutors: [], disputes: [], payments: [], subjects: [], schoolResults: [], tier1: [], topups: [], payouts: [], mismatch: [], bank: [], errors: [], closures: [], stale: [], rejected: [], drift: [], suggestions: [], paying: 'ok', cron: [], spikes: [], fail: {} });
 const ids = (list: string[]): Row[] => list.map((id) => ({ id }));
 
 function fakeClient(world: World, opts: { session?: boolean } = {}) {
@@ -85,6 +85,7 @@ function fakeClient(world: World, opts: { session?: boolean } = {}) {
           table === 'tier1_academic_records' ? ids(world.tier1) :
           table === 'wallet_topups' ? ids(world.topups) :
           table === 'payout_requests' ? ids(world.payouts) :
+          table === 'platform_suggestions' ? ids(world.suggestions) :
           table === 'client_errors' ? (call.cols === 'id, occurrences' ? world.spikes : ids(world.errors)) :
           table === 'notifications' ? ids(has('"wallet_mismatch"') ? world.mismatch : has('"wallet_bank_changed"') ? world.bank : has('"closure_step_failed"') ? world.closures : []) : [];
         return resolve({ data, error: null });
@@ -118,17 +119,17 @@ function harness(role: AdminRole, world: World, storage = memoryStorage(), opts:
 async function main() {
   // ---- who gets what: the same roles as the menu ---------------------------------------------------------------------------------------------------
   const layout = read('admin/src/components/AdminLayout.tsx');
-  const nav = [...layout.matchAll(/\{ to: '([^']+)', label: '[^']+', icon: \w+, roles: \[([^\]]*)\] \}/g)].map((m) => ({ to: m[1], roles: [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort() }));
+  const nav = [...layout.matchAll(/\{ to: '([^']+)', label: '[^']+', icon: \w+, roles: \[([^\]]*)\](?:, badge: true)? \}/g)].map((m) => ({ to: m[1], roles: [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort() }));
   check('the menu was read from the source', nav.length >= 15, String(nav.length));
   for (const w of WATCHERS) {
     const page = nav.find((n) => n.to === w.route.split('?')[0]);
     check(`${w.id}: same roles as its page's menu entry (${w.route.split('?')[0]})`, !!page && JSON.stringify([...w.roles].sort()) === JSON.stringify(page.roles), JSON.stringify({ w: w.roles, page: page?.roles }));
   }
   const idsFor = (role: AdminRole) => watchersForRole(role).map((w) => w.id).sort().join(',');
-  check('support agent: disputes, account closures and requests waiting', idsFor('support_agent') === 'closure_stuck,dispute,stale_request', idsFor('support_agent'));
+  check('support agent: disputes, account closures, requests waiting and new suggestions', idsFor('support_agent') === 'closure_stuck,dispute,new_suggestion,stale_request', idsFor('support_agent'));
   check('verification officer: tutors, subjects, school results, Tier 1, account closures', idsFor('verification_officer') === 'closure_stuck,school_result,stale_request,subject_approval,tier1_record,tutor_drift,tutor_verification', idsFor('verification_officer'));
   check('finance manager: the five money alerts, rejected payment notifications, requests waiting and the promo limit', idsFor('finance_manager') === 'paying_customers,payment_attention,rejected_payments,stale_request,wallet_bank_changed,wallet_mismatch,wallet_payout,wallet_topup', idsFor('finance_manager'));
-  check('super admin: all 18 (the drift alert + the 11 of phase 5 + a closure alert + the error-spike alert + requests waiting + the promo limit + a scheduled job + rejected payment notifications)', watchersForRole('super_admin').length === 18 && WATCHER_IDS.length === 18);
+  check('super admin: all 19 (the drift alert + the 11 of phase 5 + a closure alert + the error-spike alert + requests waiting + the promo limit + a scheduled job + rejected payment notifications + a new suggestion)', watchersForRole('super_admin').length === 19 && WATCHER_IDS.length === 19);
   check('no role, no alerts', watchersForRole(null).length === 0 && watchersForRole(undefined).length === 0);
   check('the three wallet entries the CEO asked for are there (proof sent, payout requested, balance mismatch/wallet alert)', ['wallet_topup', 'wallet_payout', 'wallet_mismatch', 'wallet_bank_changed'].every((id) => WATCHER_IDS.includes(id as WatcherId)));
   check('every alert is on the Notifications menu entry for all four roles', /to: '\/notifications', label: 'Notifications', icon: Bell, roles: \['support_agent', 'verification_officer', 'finance_manager', 'super_admin'\]/.test(layout));
@@ -443,7 +444,7 @@ async function main() {
   r = await fl.round();
   check('one question failing (a table not switched on yet) says nothing and does not stop the others', r.failed.includes('new_error') && r.toasts.length === 1 && r.toasts[0].tag === 'w:dispute');
   const offline = newWorld();
-  offline.fail = Object.fromEntries(['tutor_verification_documents', 'platform_disputes', 'session_requests', 'tutor_subject_competencies', 'school_results', 'tier1_academic_records', 'wallet_topups', 'payout_requests', 'notifications', 'client_errors', 'rpc:admin_stale_requests', 'rpc:admin_rejected_payment_alert', 'rpc:admin_tutor_drift', 'rpc:admin_paying_customers', 'rpc:admin_cron_problems'].map((t) => [t, { message: 'Failed to fetch' }]));
+  offline.fail = Object.fromEntries(['tutor_verification_documents', 'platform_disputes', 'session_requests', 'tutor_subject_competencies', 'school_results', 'tier1_academic_records', 'wallet_topups', 'payout_requests', 'platform_suggestions', 'notifications', 'client_errors', 'rpc:admin_stale_requests', 'rpc:admin_rejected_payment_alert', 'rpc:admin_tutor_drift', 'rpc:admin_paying_customers', 'rpc:admin_cron_problems'].map((t) => [t, { message: 'Failed to fetch' }]));
   const off = harness('super_admin', offline);
   r = await off.round();
   check('everything failing (offline): nothing shown, NOTHING remembered (the next round is still a first look)', r.toasts.length === 0 && r.checked.length === 0 && storageAlertStore(off.storage).loadState('admin-1').lastCheckedAt === null);
@@ -452,6 +453,22 @@ async function main() {
   const jw = harness('support_agent', jwt);
   r = await jw.round();
   check('an expired token is flagged as an auth failure', r.authFailed && isAuthError({ code: 'PGRST301' }) && isAuthError({ message: 'JWT expired' }) && !isAuthError({ message: 'Failed to fetch' }));
+
+  // ---- a new suggestion (PM line 195, 14 Dec 2026) -------------------------------------------------------------------------------------------------
+  const ns = newWorld();
+  const sg = harness('support_agent', ns);
+  await sg.round();
+  sg.clock += CHECK_EVERY_MS;
+  ns.suggestions = ['77777777-aaaa-bbbb-cccc-000000000007'];
+  r = await sg.round();
+  check('a new suggestion: ONE notification with a count only, opens the Suggestions page',
+    r.toasts.length === 1 && r.toasts[0].title === 'New suggestion' && r.toasts[0].body === '1 new suggestion is waiting to be read.' && r.toasts[0].route === '/suggestions', JSON.stringify(r.toasts));
+  const question = sg.calls.find((c) => c.table === 'platform_suggestions');
+  check('it reads ids only, of the ones nobody has opened: never the text, the category or who sent it', question?.cols === 'id' && question.filters.includes('eq("status","new")'), JSON.stringify(question));
+  sg.clock += CHECK_EVERY_MS;
+  r = await sg.round();
+  check('the same one is not announced twice', r.toasts.length === 0);
+  check('finance managers and verification officers do not get it', ['finance_manager', 'verification_officer'].every((role) => !watchersForRole(role as AdminRole).some((w) => w.id === 'new_suggestion')));
 
   // ---- privacy -----------------------------------------------------------------------------------------------------------------------------------------
   const priv = newWorld();

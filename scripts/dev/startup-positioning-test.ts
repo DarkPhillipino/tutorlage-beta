@@ -10,6 +10,8 @@ import { UPDATES } from '../../src/content/updates';
 import { UpdatesList } from '../../src/components/UpdatesList';
 import { COMPANY_DESCRIPTION, STARTUP_LINE } from '../../src/lib/companyIdentity';
 import { PAGE_META } from '../../src/lib/pageMeta';
+import { RECOMMEND_A_TUTOR_ON, RECOMMEND_PATH, SUPPORT_COPY, shareAddress, supportCards, type ShareNavigator } from '../../src/lib/support';
+import { SUGGESTION_COPY } from '../../src/lib/platformSuggestions';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -72,12 +74,27 @@ check('the start page order is: headline, the two buttons, the small startup lin
 check('the "Built in South Africa" band comes after "Who it is for", inside main, on navy', at(landing, 'id="who-heading"') < at(landing, 'id="built-heading"') && at(landing, 'id="built-heading"') < at(landing, '</main>') && /data-startup-section className="bg-\[#0F172A\] text-white"/.test(landing));
 check('the band says the two sentences of the plan and links to "Our story"', landing.includes('Built in South Africa, growing with you') && landing.includes('Tutorlage was founded in 2026 by Pakiso Daniel Setunku and is run from Gauteng.') && landing.includes("We're a young company and we improve the platform all the time, guided by what families and tutors tell us.") && /to="\/about"[\s\S]{0,400}Our story/.test(landing));
 check('both footers carry the company description and a "What\'s New" link', [landing, footer].every((s) => s.includes('{COMPANY_DESCRIPTION}') && /<Link to="\/updates"[^>]*>What's New<\/Link>/.test(s)));
-check('nothing links to /support, which does not exist yet', [landing, footer, about, code('src/components/UpdatesList.tsx')].every((s) => !s.includes('/support"')) && !mainTsx.includes('path="/support"'));
+// ---- release 2 (PM line 195): /support "Help shape Tutorlage" ----
+check('/support is a route, listed for search under its own title', /path="\/support" element=\{<Support \/>\}/.test(mainTsx) && /lazyRoute\(\(\) => import\('\.\/pages\/Support\.tsx'\)\)/.test(mainTsx) && PAGE_META.some((p) => p.path === '/support' && p.index && p.title.startsWith('Help shape Tutorlage')));
+check('the start page band, both footers and About link to /support as "Help shape Tutorlage"', [landing, footer, about].every((s) => /to="\/support"[^>]*>\s*Help shape Tutorlage\s*<\/Link>/.test(s)) && (landing.match(/to="\/support"/g) ?? []).length === 2);
+check('About has the "Help shape Tutorlage" section before the closing call to action, with the plan\'s words', at(about, 'id="about-today-title"') < at(about, 'id="about-shape-title"') && at(about, 'id="about-shape-title"') < at(about, 'id="about-cta-title"') && about.includes("Tutorlage grows with the people who use it. Tell us what works and what doesn't, suggest a feature, or share Tutorlage with a family or tutor who could use it."));
+check('"Recommend a tutor" is off while experiment E01 runs: five cards, none leading to /teach', RECOMMEND_A_TUTOR_ON === false && supportCards().map((c) => c.action).join(' ') === 'spread_word share_feedback learn_with_us suggest_feature follow_progress');
+check('switched on, it is the fourth card and shares /teach?src=support', supportCards(true).map((c) => c.action).join(' ') === 'spread_word share_feedback learn_with_us recommend_tutor suggest_feature follow_progress' && RECOMMEND_PATH === '/teach?src=support');
+check("the page's heading and intro are the plan's words", SUPPORT_COPY.heading === 'Help shape Tutorlage' && SUPPORT_COPY.intro === "Tutorlage is an independent South African startup. You never need to do anything extra to use it, but if you'd like to help it grow, here's how.");
+check('the new page and its words claim nothing: no "certified", "guarantee", "free", "like Uber" or police lines', !/certified|validated|guarantee|\bfree\b|uber|police|clearance/i.test(JSON.stringify([SUPPORT_COPY, supportCards(true), SUGGESTION_COPY])));
+const main = async () => {
+  const sent: unknown[] = [];
+  const nav = (over: Partial<ShareNavigator>): ShareNavigator => ({ clipboard: { writeText: async (s) => { sent.push(s); } }, ...over });
+  check('sharing uses the device share sheet where there is one', await shareAddress('https://x/', 'Tutorlage', nav({ share: async (d) => { sent.push(d); } })) === 'shared' && sent.length === 1);
+  check('closing the share sheet copies nothing', await shareAddress('https://x/', 'Tutorlage', nav({ share: async () => { throw Object.assign(new Error('no'), { name: 'AbortError' }); } })) === 'cancelled' && sent.length === 1);
+  check('with no share sheet, or a failing one, the address is copied', await shareAddress('https://x/a', 'Tutorlage', nav({})) === 'copied' && await shareAddress('https://x/b', 'Tutorlage', nav({ share: async () => { throw new Error('no'); } })) === 'copied' && sent.slice(1).join(' ') === 'https://x/a https://x/b');
+  check('"copied" is never claimed when the copy fails', await shareAddress('https://x/', 'Tutorlage', { clipboard: { writeText: async () => { throw new Error('denied'); } } }) === 'failed' && await shareAddress('https://x/', 'Tutorlage', {}) === 'failed');
+  if (failures > 0) process.exitCode = 1;
+};
+void main();
 check('About has "Where we are today" between the safety panel and the closing call to action', at(about, 'id="about-safety-title"') < at(about, 'id="about-today-title"') && at(about, 'id="about-today-title"') < at(about, 'id="about-cta-title"'));
 check('About states the three dated lines, and nothing "subject by subject" among them', ['October 2026', 'Tutorlage (Pty) Ltd is registered in South Africa.', 'November 2026', "Our first tutors are approved, and families can book a tutor through the tutor's own public page.", 'December 2026', 'New home screens for learners and tutors, and prices grouped into four levels.'].every((s) => about.includes(s)) && !/subject by subject/.test(about.slice(at(about, 'const MILESTONES'), at(about, 'const SAFETY_POINTS'))));
 check('About closes the list with a link to What\'s New', /We release improvements often\.[\s\S]{0,120}<Link to="\/updates"[^>]*>See what's new<\/Link>/.test(about));
 check('the welcome line is for families and students only', /\{role !== 'tutor' && \(\s*<p data-welcome-line[^>]*>\s*Welcome to Tutorlage, a growing South African platform\. We'd love to hear how your first lesson goes\.\s*<\/p>\s*\)\}/.test(createAccount));
 const newCopy = [COMPANY_DESCRIPTION, STARTUP_LINE, landing.slice(at(landing, 'data-startup-section'), at(landing, '</main>')), about.slice(at(about, 'const MILESTONES'), at(about, 'const SAFETY_POINTS'))].join(' ');
 check('the new words do not repeat the police-clearance lines', !/police|clearance/i.test(newCopy));
-
-if (failures > 0) process.exitCode = 1;
