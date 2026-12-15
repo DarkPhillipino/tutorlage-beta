@@ -3,10 +3,13 @@ import { Plus, Trash2, BookOpen, Check, Search, AlertCircle, Info } from 'lucide
 import { TeachingDialog } from './TeachingDialog';
 import { CARD, HeadingRow, PRIMARY_BUTTON, SECONDARY_BUTTON } from './TeachingSummaryCards';
 import { TutorSubjectCompetency } from '../types';
-import { addTutorSubjectCompetency, deleteTutorSubjectCompetency, fetchSubjectSuggestions, fetchGradeLevelSuggestions, logSubjectCandidate, fetchSubjectReviewNotes } from '../lib/queries';
+import { addTutorSubjectCompetency, fetchSubjectSuggestions, fetchGradeLevelSuggestions, logSubjectCandidate, fetchSubjectReviewNotes } from '../lib/queries';
 import { getErrorMessage } from '../lib/errors';
 import { competencyStatus, rejectedReasonLine, subjectAddedLine, subjectStatusLabel } from '../lib/subjectApproval';
 import { capsGradeBand } from '../lib/subjectGradeDefaults';
+import { SCHOOL_CURRICULA, isSchoolGrade } from '../lib/recruitment';
+import { stopOfferingSubject } from '../lib/recruitmentData';
+import { SubjectNeeds, VerifiedMarkNote, useEligibilityData } from './SubjectEligibility';
 
 // The colours of the status shown beside each subject (waiting, approved, not approved).
 const STATUS_STYLE = {
@@ -16,17 +19,9 @@ const STATUS_STYLE = {
   rejected: 'bg-rose-50 text-rose-700 border-rose-200',
 } as const;
 
-// Curriculum is a fixed Postgres enum (see CLAUDE.md's routing table), not a
-// reference table — hardcoded here the same way TIER_ICONS is hardcoded in
-// TierSelectionPage.tsx.
-const CURRICULUM_OPTIONS: { value: string; label: string }[] = [
-  { value: 'caps', label: 'CAPS' },
-  { value: 'ieb', label: 'IEB' },
-  { value: 'cambridge', label: 'Cambridge' },
-  { value: 'tertiary', label: 'Tertiary' },
-  { value: 'primary_caps', label: 'Primary CAPS' },
-  { value: 'other', label: 'Other' },
-];
+// Tutorlage offers lessons for Grade R to Grade 12 only (recruitment standards, 9 Dec 2026), so there is no Tertiary curriculum here
+// and the grade boxes stop at Grade 12.
+const CURRICULUM_OPTIONS = SCHOOL_CURRICULA;
 
 interface SubjectCompetencyEditorProps {
   tutorId: string;
@@ -51,6 +46,7 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
   const [subjectOptions, setSubjectOptions] = useState<string[]>([]);
   const [gradeLevelOptions, setGradeLevelOptions] = useState<string[]>([]);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const { data: eligibility, reload: reloadEligibility } = useEligibilityData(tutorId);
 
   const rejectedIds = subjects.filter((s) => s.verificationStatus === 'rejected').map((s) => s.id).join(',');
   useEffect(() => {
@@ -71,7 +67,7 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
   // True once the tutor has moved a grade box herself; until then a Grade R to 9 subject sets the boxes to the grades CAPS teaches it in.
   const [gradesTouched, setGradesTouched] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [stoppingId, setStoppingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [candidateNotice, setCandidateNotice] = useState<string | null>(null);
   // The Add a subject panel, and the subject waiting for "Remove" to be confirmed.
@@ -89,7 +85,8 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
         setSubjectOptions([]);
       });
     fetchGradeLevelSuggestions()
-      .then((names) => {
+      .then((all) => {
+        const names = all.filter(isSchoolGrade);
         // No range is chosen for the tutor (11 Dec 2026, specification 8.3: a ready-made Grade R to Adult range made it too easy to claim every level).
         setGradeLevelOptions(names);
       })
@@ -151,12 +148,29 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
     // blocked — it's added to the tutor's profile (waiting for Tutorlage to
     // approve it, like every subject) and separately logged as a candidate
     // for the official list.
-    const isKnownSubject = subjectOptions.some((s) => s.toLowerCase() === trimmedName.toLowerCase());
+    const known = subjectOptions.find((s) => s.toLowerCase() === trimmedName.toLowerCase());
+    const isKnownSubject = !!known;
+
+    // A subject that is not on Tutorlage's list cannot be approved, so it is not added to the profile: it is logged for Tutorlage to
+    // consider adding to the list, and the tutor is told so.
+    if (!known) {
+      setIsSaving(true);
+      try {
+        await logSubjectCandidate(tutorId, trimmedName, curriculum);
+        setCandidateNotice(`"${trimmedName}" is not on our subject list yet. We have noted it for Tutorlage to consider; it cannot be offered until it is added.`);
+        setSubjectName('');
+      } catch (e) {
+        setError(getErrorMessage(e, 'Could not note that subject.'));
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
 
     setIsSaving(true);
     try {
       const competency = await addTutorSubjectCompetency(tutorId, {
-        subjectName: trimmedName,
+        subjectName: known,
         curriculum,
         minGradeLevel,
         maxGradeLevel,
@@ -167,16 +181,12 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
       restoreGrades();
       setAddOpen(false);
 
-      if (!isKnownSubject) {
-        logSubjectCandidate(tutorId, trimmedName, curriculum).catch((e) =>
-          console.error('logSubjectCandidate failed:', e)
-        );
-      }
       // The wording follows the status the database actually stored: approved rows are live, everything else waits.
       const status = competencyStatus(competency.verificationStatus);
-      if (!isKnownSubject || status !== 'verified') {
+      if (status !== 'verified') {
         setCandidateNotice(subjectAddedLine(trimmedName, status, isKnownSubject));
       }
+      reloadEligibility();
     } catch (e) {
       setError(getErrorMessage(e, 'Could not add that subject.'));
     } finally {
@@ -184,17 +194,18 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
     }
   };
 
-  const handleDelete = async (id: string) => {
+  // A tutor can no longer delete a subject row: stopping an offer moves it to a history the booking pages never read.
+  const handleStop = async (s: TutorSubjectCompetency) => {
     setToRemove(null);
     setError(null);
-    setDeletingId(id);
+    setStoppingId(s.id);
     try {
-      await deleteTutorSubjectCompetency(id);
-      onChange(subjects.filter((s) => s.id !== id));
+      await stopOfferingSubject(s.id);
+      onChange(subjects.filter((x) => x.id !== s.id));
     } catch (e) {
-      setError(getErrorMessage(e, 'Could not remove that subject.'));
+      setError(getErrorMessage(e, 'Could not stop offering that subject.'));
     } finally {
-      setDeletingId(null);
+      setStoppingId(null);
     }
   };
 
@@ -240,7 +251,8 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
             const status = competencyStatus(s.verificationStatus);
             const reason = status === 'rejected' ? rejectedReasonLine(s.reviewNote ?? reviewNotes[s.id]) : null;
             return (
-            <div key={s.id} data-subject-row className="rounded-xl p-3 sm:p-4 border border-[#E0E6ED] min-h-[96px] flex items-start sm:items-center gap-3 md:gap-4">
+            <div key={s.id} data-subject-row className="rounded-xl p-3 sm:p-4 border border-[#E0E6ED]">
+              <div className="min-h-[64px] flex items-start sm:items-center gap-3 md:gap-4">
               {/* a smaller tile on a phone, so a long subject name keeps its width and breaks between words */}
               <span className="w-10 h-10 sm:w-[52px] sm:h-[52px] rounded-xl bg-[#D1FAE5] flex items-center justify-center shrink-0" aria-hidden="true">
                 <BookOpen className="w-5 h-5 sm:w-[26px] sm:h-[26px] text-[#008C32]" strokeWidth={2} />
@@ -259,12 +271,14 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
               <button
                 type="button"
                 onClick={() => setToRemove(s)}
-                disabled={deletingId === s.id}
+                disabled={stoppingId === s.id}
                 className="teaching-icon-button !w-11 !h-11 rounded-full border border-[#E0E6ED] text-slate-500 hover:bg-rose-50 hover:text-[#DC2626] hover:border-rose-200 disabled:opacity-50 shrink-0"
-                aria-label={`Remove ${s.subjectName}`}
+                aria-label={`Stop offering ${s.subjectName}`}
               >
                 <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
+              </div>
+              {status === 'verified' ? <VerifiedMarkNote marks={eligibility.marks} subject={s.subjectName} /> : <SubjectNeeds subject={s} subjects={subjects} data={eligibility} reload={reloadEligibility} />}
             </div>
             );
           })
@@ -346,17 +360,17 @@ export const SubjectCompetencyEditor: React.FC<SubjectCompetencyEditorProps> = (
         </div>
       </TeachingDialog>
 
-      <TeachingDialog open={toRemove !== null} onClose={() => setToRemove(null)} title="Remove subject">
+      <TeachingDialog open={toRemove !== null} onClose={() => setToRemove(null)} title="Stop offering subject">
         {toRemove && (
           <>
             <p className="text-sm text-[#0D1728]">
-              Remove <strong>{toRemove.subjectName}</strong> ({curriculumLabel(toRemove.curriculum)}, {toRemove.minGradeLevel} – {toRemove.maxGradeLevel})?
+              Stop offering <strong>{toRemove.subjectName}</strong> ({curriculumLabel(toRemove.curriculum)}, {toRemove.minGradeLevel} – {toRemove.maxGradeLevel})?
             </p>
             <p className="text-[13px] text-slate-600">Learners searching for this subject will no longer find you for it.{competencyStatus(toRemove.verificationStatus) === 'verified' ? ' If you add it again later, it may need Tutorlage’s approval again.' : ''}</p>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setToRemove(null)} className={SECONDARY_BUTTON}>Keep it</button>
-              <button type="button" onClick={() => handleDelete(toRemove.id)} className="teaching-button inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold cursor-pointer" data-confirm-remove>
-                <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" /> Remove subject
+              <button type="button" onClick={() => handleStop(toRemove)} className="teaching-button inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold cursor-pointer" data-confirm-remove>
+                <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" /> Stop offering
               </button>
             </div>
           </>

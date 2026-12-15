@@ -131,19 +131,32 @@ begin
   r := r || pg_temp.chk('R1', 'switched off: nothing approves itself', (select string_agg(verification_status::text, ',') from tutor_subject_competencies where tutor_id = t1), 'pending,pending');
   update system_settings set setting_value = 'true'::jsonb where setting_key = 'subjects_by_rule_enabled';
   update tier1_training set conduct_accepted_at = now() where tutor_id = t1 and module = 7;
-  r := r || pg_temp.chk('R2', 'switched on, module and credential in: both approved, with the rule written down',
-    (select string_agg(c.verification_status::text, ',') || ' ' || bool_and(rv.review_note like 'Approved by rule%' and rv.reviewed_by is null)::text
-       from tutor_subject_competencies c join tutor_subject_reviews rv on rv.competency_id = c.id where c.tutor_id = t1), 'verified,verified true');
-  r := r || pg_temp.chk('R3', 'and the tutor is told once', (select count(*)::text from notifications where profile_id = t1 and type = 'subject_verified'), '1');
+  r := r || pg_temp.chk('R2', 'switched on, module and the student-teacher credential in: the rule approves nothing, because that credential no longer proves competence (stage 1, PM line 169 (d)); the student''s subjects follow the 70 percent route or an exception',
+    (select string_agg(c.verification_status::text, ',') || ' ' || (select count(*)::text from tutor_subject_reviews rv2 where rv2.competency_id in (select id from tutor_subject_competencies where tutor_id = t1))
+       from tutor_subject_competencies c where c.tutor_id = t1), 'pending,pending 0');
+  r := r || pg_temp.chk('R3', 'and the tutor is told nothing (no subject was approved)', (select count(*)::text from notifications where profile_id = t1 and type = 'subject_verified'), '0');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status) values (t1, 'History', 'Grade 8', 'Grade 9', 'pending');
-  r := r || pg_temp.chk('R4', 'a subject claimed afterwards follows', (select verification_status::text from tutor_subject_competencies where tutor_id = t1 and subject_name = 'History'), 'verified');
+  r := r || pg_temp.chk('R4', 'a subject claimed afterwards waits too (stage 1, PM line 169 (d))', (select verification_status::text from tutor_subject_competencies where tutor_id = t1 and subject_name = 'History'), 'pending');
+  -- PM line 172 (d): the by-rule POSITIVE path, on a credential that still proves competence (a registered teacher on the SACE certificate, recorded in C5).
+  -- Since stage 1 the rule can only approve what the approval gate itself allows (a verified mark, a verified qualification with the declaration, or an exception), so the one
+  -- way a claim is still waiting with its evidence in is a safety hold that was released (the hold stops every approval): the claim and the mark arrive during the hold, the hold is
+  -- released, and the rule approves the waiting claim and writes the rule down.
+  insert into safety_hold_events (profile_id, event, reason, admin_id) values (t3, 'placed', 'rule path hold', sa);
+  insert into tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (t3, 7, 'pass', 'scenario_check', now());
+  insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status) values (t3, 'Geography', 'Grade 8', 'Grade 9', 'pending');
+  perform pg_temp.seed_verified_mark(t3, 'Geography');
+  r := r || pg_temp.chk('R4a', 'during the hold the claim waits even with the mark in', (select verification_status::text from tutor_subject_competencies where tutor_id = t3 and subject_name = 'Geography'), 'pending');
+  insert into safety_hold_events (profile_id, event, reason, admin_id) values (t3, 'released', 'rule path hold over', sa);
+  v := (select public.approve_subjects_by_rule(t3)::text);
+  r := r || pg_temp.chk('R4b', 'a registered teacher on a verified SACE certificate, hold released: the rule approves the waiting subject and writes the rule down',
+    v || ' ' || (select c.verification_status::text || ' ' || (select count(*)::text from tutor_subject_reviews rv where rv.competency_id = c.id and rv.reviewed_by is null and rv.review_note like 'Approved by rule on a verified credential:%')
+       from tutor_subject_competencies c where c.tutor_id = t3 and c.subject_name = 'Geography'), '1 verified 1');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status) values (t2, 'History', 'Grade 8', 'Grade 9', 'pending');
   insert into tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (t2, 7, 'pass', 'scenario_check', now());
   r := r || pg_temp.chk('R5', 'no credential: nothing', (select verification_status::text from tutor_subject_competencies where tutor_id = t2), 'pending');
   insert into safety_hold_events (profile_id, event, reason, admin_id) values (t3, 'placed', 'test hold', sa);
-  insert into tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (t3, 7, 'pass', 'scenario_check', now());
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status) values (t3, 'History', 'Grade 8', 'Grade 9', 'pending');
-  r := r || pg_temp.chk('R6', 'a safety hold: nothing', (select verification_status::text from tutor_subject_competencies where tutor_id = t3), 'pending');
+  r := r || pg_temp.chk('R6', 'a safety hold: nothing', (select verification_status::text from tutor_subject_competencies where tutor_id = t3 and subject_name = 'History'), 'pending');
   r := r || pg_temp.chk('R7', 'nobody can call the rule', (pg_temp.run_as(vo, format('select public.approve_subjects_by_rule(%L)::text', t2)) like 'ERR: permission denied%')::text, 'true');
 
   -- ---- 5. the queue ------------------------------------------------------------------------------------------------------------------

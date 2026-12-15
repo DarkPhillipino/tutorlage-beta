@@ -903,12 +903,8 @@ export async function logSubjectCandidate(tutorId: string, subjectName: string, 
   if (error) throw error;
 }
 
-// Removes one of the signed-in tutor's own subject competencies (RLS
-// enforces ownership).
-export async function deleteTutorSubjectCompetency(competencyId: string): Promise<void> {
-  const { error } = await supabase.from('tutor_subject_competencies').delete().eq('id', competencyId);
-  if (error) throw error;
-}
+// A tutor no longer deletes a subject row (recruitment standards, 9 Dec 2026): stopping an offer is tutor_stop_offering, in
+// recruitmentData.ts, which keeps the history.
 
 // Finds the student's existing enrollment for this subject/grade this
 // academic year, or creates one — student_subject_enrollments has no unique

@@ -14,7 +14,7 @@ declare
   v_d uuid := gen_random_uuid();       -- tutor D: CAPS, NOT yet approved
   v_n uuid := gen_random_uuid();       -- tutor N: CAPS, approved, no working hours at all
   v_e uuid := gen_random_uuid();       -- tutor E: CAPS, approved for Grade 8 to 9 only, every day all day
-  v_t uuid := gen_random_uuid();       -- tutor T: tertiary, pending (for the waiting list)
+  v_t uuid := gen_random_uuid();       -- tutor T: other curriculum, no checklist yet (was tertiary, which stage 1 refuses), pending (for the waiting list)
   v_admin uuid := gen_random_uuid();
   c_caps uuid; c_ieb uuid; c_pcaps uuid; c_tert uuid;
   s1 uuid; s2 uuid; s3 uuid; s4 uuid; s5 uuid;     -- CAPS, IEB, primary CAPS, CAPS+IEB, tertiary
@@ -68,13 +68,17 @@ begin
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Test university', 'tertiary', c_tert) returning id into s5;
 
   -- A, D, N and T are made with the table's own rules off (postgres writes), E and B approved too.
+  perform pg_temp.seed_verified_mark(v_a, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_b, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_n, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_e, 'Zorology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
     (v_a, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified'),
     (v_b, 'Zorology', 'ieb', 'Grade 8', 'Grade 12', 'verified'),
     (v_d, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'pending'),
     (v_n, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified'),
     (v_e, 'Zorology', 'caps', 'Grade 8', 'Grade 9', 'verified'),
-    (v_t, 'Zorology', 'tertiary', 'Grade 8', 'Grade 12', 'pending');
+    (v_t, 'Zorology', 'other', 'Grade 8', 'Grade 12', 'pending');   -- was 'tertiary'; stage 1 (PM line 171) refuses a tertiary claim, so the waiting tutor claims a school curriculum
   select id into comp_d from tutor_subject_competencies where tutor_id = v_d;
   select id into comp_t from tutor_subject_competencies where tutor_id = v_t;
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) values
@@ -146,10 +150,12 @@ begin
   r := r || format('M5c the public subject table carries no review columns: %s (want 0)', n) || E'\n';
 
   -- the same tutor changing the grades of an approved subject sends it back for approval
+  perform pg_temp.seed_verified_mark(v_d, 'Zorology2');   -- setup only: the evidence the approval gate asks for (seeded AFTER the M4 check, so M4 still proves a tutor cannot self-approve)
   update tutor_subject_competencies set verification_status = 'verified' where id = comp_x;
+  delete from tutor_subject_marks where tutor_id = v_d;   -- setup only: with the evidence gone, M6 proves what it always did (changing the grades sends it back for approval)
   perform set_config('request.jwt.claims', json_build_object('sub', v_d, 'role','authenticated')::text, true);
   set local role authenticated;
-  update tutor_subject_competencies set max_grade_level = 'Grade 7' where id = comp_x;
+  update tutor_subject_competencies set max_grade_level = 'Grade 11' where id = comp_x;   -- was 'Grade 7' (below the Grade 8 start, which stage 1 now refuses); any real change of grades sends it back
   select verification_status::text into t from tutor_subject_competencies where id = comp_x;
   r := r || format('M6 changing the grades of an approved subject sends it back: %s (want pending)', t) || E'\n';
   update tutor_subject_competencies set verification_status = 'pending' where id = comp_x;   -- unchanged value: allowed
@@ -425,6 +431,7 @@ begin
   exception when others then r := r || format('M55b a tick that is not on this checklist is refused: %s', sqlerrm) || E'\n'; end;
   reset role;
 
+  perform pg_temp.seed_verified_mark(v_d, 'Zorology');   -- setup only: the evidence the approval gate asks for
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role','authenticated')::text, true);
   set local role authenticated;
   perform public.admin_review_tutor_subject(comp_d, 'approve', 'Matric certificate seen', ids);
@@ -505,6 +512,7 @@ begin
   w := public.join_tutor_waitlist(v_l, 'Zorology', 'Grade 10', s5);
   r := r || format('M62 a learner at the university joins the waiting list (nobody is approved for the subject): joined=%s (want true)', w is not null) || E'\n';
   reset role;
+  perform pg_temp.seed_verified_mark(v_t, 'Zorology');   -- setup only: the evidence the approval gate asks for
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role','authenticated')::text, true);
   set local role authenticated;
   perform public.admin_review_tutor_subject(comp_t, 'approve', 'Transcript seen', '{}');

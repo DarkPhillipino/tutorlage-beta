@@ -49,6 +49,8 @@ begin
     update tutor_profiles set is_verified = true, current_tier_id = 2, current_sub_tier_id = '2C', credential_floor_sub_tier_id = null, institution_id = null where id = ta;
     update tutor_profiles set is_verified = true, current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null where id = tb;
     insert into tutor_credentials (tutor_id, credential_code, status, obtained_on, assigned_sub_tier_id, verified_at) values (ta, 'admin_assigned', 'verified', current_date, '2C', now());
+    perform pg_temp.seed_verified_mark(ta, 'Zorology');
+    perform pg_temp.seed_verified_mark(tb, 'Zorology');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
       (ta, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified'), (tb, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified');
     insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select x, d, '10:00', '12:00' from generate_series(0, 6) d, unnest(array[ta, tb]) x;

@@ -115,6 +115,8 @@ begin
   r := r || pg_temp.chk('N4', 'saving the same state again tells nobody', (select count(*)::text from notifications where profile_id = t1 and type in ('tutor_approved', 'document_verified', 'document_rejected')), '6');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (t1, 'Mathematics', 'Grade 8', 'Grade 10', 'pending'), (t1, 'English', 'Grade 8', 'Grade 10', 'pending'), (t1, 'History', 'Grade 8', 'Grade 10', 'pending');
+  perform pg_temp.seed_verified_mark(t1, 'Mathematics');
+  perform pg_temp.seed_verified_mark(t1, 'English');
   update tutor_subject_competencies set verification_status = 'verified' where tutor_id = t1 and subject_name in ('Mathematics', 'English');
   r := r || pg_temp.chk('N5', 'two subjects approved together: one notice naming both',
     (select count(*)::text || ' ' || min(body) from notifications where profile_id = t1 and type = 'subject_verified'), '1 You can now be asked to tutor: English, Mathematics.');

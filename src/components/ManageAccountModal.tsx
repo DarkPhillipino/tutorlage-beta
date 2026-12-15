@@ -8,6 +8,7 @@ import { getCurrencySymbol } from '../lib/currencies';
 import type { CloseAccountSetup, ClosureClient, ClosureResult } from '../lib/closeAccount';
 import { CloseAccountSection } from './CloseAccountSection';
 import { ChangePasswordCard } from './ChangePasswordCard';
+import { ScreeningPermissionsSection } from './ScreeningPermissionsSection';
 import { UpcomingSessionsPanel } from './UpcomingSessionsPanel';
 import type { MyTutor } from '../lib/keepOrSwap';
 import type { BookAgainLearner } from './MyTutorsPanel';
@@ -22,6 +23,8 @@ interface ManageAccountModalProps {
   tutorId: string;
   // Parents/guardians see their learners' sessions on the Sessions tab.
   isGuardian?: boolean;
+  // A tutor's account window carries "Privacy and screening permissions" (PM line 199).
+  isTutor?: boolean;
   onSignOut: () => void;
   // Keep or swap (master 7aa): "Book again" on a tutor in My tutors; the page behind fills in the request page.
   onBookAgain?: (tutor: MyTutor, learner: BookAgainLearner) => void;
@@ -39,6 +42,7 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
   initialTab = 'profile',
   tutorId,
   isGuardian = false,
+  isTutor = false,
   onSignOut,
   onBookAgain,
   closeSetup,
@@ -276,6 +280,8 @@ export const ManageAccountModal: React.FC<ManageAccountModalProps> = ({
                   Upcoming sessions
                 </div>
               </div>
+
+              {isTutor && <ScreeningPermissionsSection />}
 
               {closeSetup && onAccountClosed && (
                 <CloseAccountSection

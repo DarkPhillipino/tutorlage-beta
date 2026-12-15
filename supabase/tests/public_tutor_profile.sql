@@ -44,6 +44,7 @@ begin
     select code into ca from promo_codes where owner_tutor_id = ta;
     select code into cb from promo_codes where owner_tutor_id = tb;
     select code into cd from promo_codes where owner_tutor_id = td;
+    perform pg_temp.seed_verified_mark(ta, 'Mathematics');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
       (ta, 'Mathematics', 'caps', 'Grade 8', 'Grade 12', 'verified'),
       (ta, 'Physical Sciences', 'caps', 'Grade 10', 'Grade 12', 'pending'),

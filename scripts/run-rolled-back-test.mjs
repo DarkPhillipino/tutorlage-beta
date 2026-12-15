@@ -8,7 +8,9 @@
 // Migrations that only add enum values (ALTER TYPE ... ADD VALUE) must be left out: Postgres can't use a new
 // enum value in the transaction that added it. So log_admin_event() is replaced, after the migrations, with a
 // recorder that counts calls in the `test.audit_calls` setting instead of writing admin_audit_logs.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [out, test, ...migrations] = process.argv.slice(2);
 if (!out || !test || migrations.length === 0) {
@@ -51,6 +53,14 @@ begin
   perform set_config('test.audit_calls', (coalesce(nullif(current_setting('test.audit_calls', true), ''), '0')::int + 1)::text, true);
 end $stubbody$;`;
   parts.push(`  -- test only: count audit calls instead of writing them (enum values not committed yet)\n  execute ${quote(stub, 'stub')};`);
+}
+
+// Test-only helpers (supabase/tests/helpers/*.sql) are created in the same statement, after the migrations and before the test.
+const helperDir = fileURLToPath(new URL('../supabase/tests/helpers/', import.meta.url));
+if (existsSync(helperDir)) {
+  for (const f of readdirSync(helperDir).filter((x) => x.endsWith('.sql')).sort()) {
+    parts.push(runFile('helpers/' + f, readFileSync(join(helperDir, f), 'utf8'), 'help'));
+  }
 }
 
 parts.push(runFile(test, readFileSync(test, 'utf8'), 'test'));

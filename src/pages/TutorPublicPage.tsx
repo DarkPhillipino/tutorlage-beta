@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/AuthContext';
 import { PUBLIC_PAGE_COPY as COPY, bookPath, countPageEvent, profileLink, signUpPath, tutorSubtitle, type PublicPageClient } from '../lib/publicTutorPage';
 import { useNoIndex, usePublicTutor } from '../lib/publicTutorHooks';
+import { fetchPublicRatings, overallRatingWords, subjectRatingWords, type PublicRatings } from '../lib/standing';
 import { BASE_PATH } from '../lib/siteUrl';
 import { TutorLevelCard, moneyFor, offerPrice } from '../components/TutorLevelCard';
 import { BOOK_BUTTON, BookLabel, HoursTiles, MobileBookBar, PROFILE_WIDTH, ProfileHero, ProfileTopBar, SubjectTiles, useScrolledPast } from '../components/TutorProfile';
@@ -28,6 +29,14 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
   useNoIndex();
 
   const shown = page?.code ?? null;
+  // Stage 5 (PM line 174 (h) 3): valid ratings with their counts. null while the database switch is off: then nothing about ratings is drawn.
+  const [ratings, setRatings] = useState<PublicRatings | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!shown) return undefined;
+    void fetchPublicRatings(client, code).then((r) => { if (live) setRatings(r); });
+    return () => { live = false; };
+  }, [client, code, shown]);
   useEffect(() => {
     if (shown) void countPageEvent(client, code, 'page_open');
   }, [client, code, shown]);
@@ -119,7 +128,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
 
           {hasLeft && (
             <div className="space-y-4 lg:space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
-              {hasSubjects && <SubjectTiles heading={COPY.subjectsHeading(page.firstName)} subjects={page.subjects} />}
+              {hasSubjects && <SubjectTiles heading={COPY.subjectsHeading(page.firstName)} subjects={page.subjects} overall={overallRatingWords(ratings)} ratingFor={(subject) => subjectRatingWords(ratings, subject)} />}
               {page.hours && <HoursTiles heading={COPY.hoursHeading(page.firstName)} hours={page.hours} note={COPY.hoursNote(page.firstName, page.booksOnConfirm)} />}
             </div>
           )}

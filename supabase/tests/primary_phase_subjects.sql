@@ -43,8 +43,8 @@ begin
   select count(*) into n from public.subjects;
   r := r || format('P4 total subjects (info only, 65 = 59 + 6 on 9 Nov, more if someone added one since): %s', n) || E'\n';
   select count(*) into n from information_schema.columns where table_schema = 'public' and table_name = 'subjects';
-  select count(*) into m from pg_constraint where contype = 'f' and confrelid = 'public.subjects'::regclass;
-  r := r || format('P5 the table is still id, name, created_at and nothing points at it: %s', case when n = 3 and m = 0 then 'ok' else 'FAIL columns=' || n || ' foreign keys=' || m end) || E'\n';
+  select count(*) into m from pg_constraint where contype = 'f' and confrelid = 'public.subjects'::regclass and conrelid::regclass::text not in ('tutor_subject_marks', 'subject_exception_requests');   -- stage 1 (PM line 171): these two tables may point at it
+  r := r || format('P5 the table is still id, name, created_at and nothing points at it except the two stage 1 tables (marks, exception requests): %s', case when n = 3 and m = 0 then 'ok' else 'FAIL columns=' || n || ' foreign keys=' || m end) || E'\n';
   select count(*) into n from public.tier1_subjects where subject_name = any(newnames);
   select count(*) into m from public.tier1_subjects;
   r := r || format('P6 the Tier 1 list is unchanged (12 subjects, none of the six): %s', case when n = 0 and m = 12 then 'ok' else 'FAIL new=' || n || ' total=' || m end) || E'\n';
@@ -70,6 +70,13 @@ begin
   update public.tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null, is_verified = true where id in (v_f, v_i);
   insert into public.schools_institutions (name, curriculum, curriculum_id) values ('ZZ Test primary school', 'primary_caps', c_pcaps) returning id into s_prim;
   insert into public.schools_institutions (name, curriculum, curriculum_id) values ('ZZ Test CAPS school', 'caps', c_caps) returning id into s_caps;
+  perform pg_temp.seed_verified_mark(v_f, 'Life Skills');
+  perform pg_temp.seed_verified_mark(v_f, 'English Home Language');
+  perform pg_temp.seed_verified_mark(v_i, 'Natural Sciences and Technology');
+  perform pg_temp.seed_verified_mark(v_i, 'Natural Sciences');
+  perform pg_temp.seed_verified_mark(v_i, 'Technology');
+  perform pg_temp.seed_verified_mark(v_i, 'Social Sciences');
+  perform pg_temp.seed_verified_mark(v_i, 'Mathematics');
   insert into public.tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
     (v_f, 'Life Skills',                      'caps', 'Grade R', 'Grade 3', 'verified'),
     (v_f, 'English Home Language',            'caps', 'Grade R', 'Grade 3', 'verified'),

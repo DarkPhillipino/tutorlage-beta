@@ -56,7 +56,7 @@ check('C4 the /signup/tutor description names the SAPS 69(i) and stays search-si
 check('C5 the join list names the SAPS 69(i) (documents, question, answer)', FOUNDING_COPY.more.docs.some((d) => /SAPS 69\(i\) fingerprint report issued in the last 10 months/.test(d))
   && /SAPS 69\(i\)/.test(FOUNDING_COPY.labels.police) && /SAPS 69\(i\)/.test(FOUNDING_COPY.policeOptions[0].label));
 check('C6 the join list says plainly it is not the SAPS 365, and asks SAPS early, with no fee and no time', /different document from the ordinary police clearance certificate \(SAPS 365\)/.test(now.clearanceCost) && /Ask SAPS about it early\./.test(now.clearanceCost));
-check('C7 the tutor messages at accepting use the new noun', Object.values(CLEARANCE_COPY).every((s) => s.includes('police check document (SAPS 69(i) fingerprint report or police clearance certificate)'))
+check('C7 the tutor messages at accepting use the new noun', [CLEARANCE_COPY.police_clearance_missing, CLEARANCE_COPY.police_clearance_expired].every((s) => s.includes('police check document (SAPS 69(i) fingerprint report or police clearance certificate)'))
   && /police check document \(SAPS 69\(i\) fingerprint report or police clearance certificate\) counts until/.test(shown));
 check('C9 the two small prompts name the SAPS 69(i) (missing issue date; the join-list question left empty)', /SAPS 69\(i\) report or police clearance certificate was issued/.test(policeCertificateProblem('', '2026-12-11') ?? '') && /SAPS 69\(i\)/.test(validateFoundingForm(EMPTY_FOUNDING_FORM, NO_LISTS).policeClearance ?? ''));
 check('C8 the Teach screen to-do lines use the new noun', tutorStatus.length === 2 && tutorStatus.every((s) => s.includes('police check document (SAPS 69(i) fingerprint report or police clearance certificate)')));
@@ -64,7 +64,7 @@ check('C8 the Teach screen to-do lines use the new noun', tutorStatus.length ===
 // ---- what must NOT change -----------------------------------------------------------------------------------------------------
 check('N1 the rule is the same: one police document, 10 months, the same document type and the same issue-date rule', POLICE_MAX_AGE_MONTHS === 10 && police.documentType === 'police_clearance'
   && police.required && police.needsIssueDate && policeCertificateProblem('2026-02-11', '2026-12-11') === null && policeCertificateProblem('2025-12-01', '2026-12-11') !== null);
-check('N2 the database tokens are the same', Object.keys(CLEARANCE_COPY).join() === 'police_clearance_missing,police_clearance_expired');
+check('N2 the database tokens are the same', Object.keys(CLEARANCE_COPY).join() === 'police_clearance_missing,police_clearance_expired,safeguarding_not_eligible,safeguarding_suspended');
 check('N3 the join-list answers keep their stored values', FOUNDING_COPY.policeOptions.map((o) => o.value).join() === 'have,applied,not_yet');
 check('N4 never Huru, a fee, a price or a time to wait', !/huru|\bfee\b|\bfees\b|\bR\s?\d|cost|\bweeks?\b|\bdays?\b|turnaround|apply early/i.test(shown.replace(/last 10\s+months/g, '')), (shown.match(/huru|\bfee\b|cost|\bweeks?\b|\bdays?\b|turnaround|apply early/gi) ?? []).join(', '));
 check('N5 no claim that every police station offers it', !/any police station|every police station/i.test(shown));

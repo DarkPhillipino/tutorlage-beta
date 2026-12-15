@@ -97,6 +97,8 @@ begin
     select x, 'police_clearance'::public.doc_type, 'fixture/police-' || x, 'verified'::public.verification_status, (now() at time zone 'Africa/Johannesburg')::date
     from unnest(array[v_t, v_u]) x;
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Free test school', 'caps', c_caps) returning id into s1;
+  perform pg_temp.seed_verified_mark(v_t, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_u, 'Zorology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
     (v_t, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified'),
     (v_u, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified');

@@ -115,19 +115,23 @@ const TILE = 'flex items-center gap-3.5 lg:gap-4 min-h-[76px] lg:min-h-[64px] ro
 const TILE_ICON = 'w-7 h-7 2xl:w-8 2xl:h-8 shrink-0 text-[#101828]';
 const TILE_NAME = 'block text-base lg:text-[17px] 2xl:text-lg font-semibold lg:font-bold text-[#101828] leading-snug break-words';
 const TILE_LINE = 'block text-sm lg:text-[15px] 2xl:text-base text-[#475569] mt-0.5 lg:mt-0';
-export function SubjectTiles({ heading, subjects }: { heading: string; subjects: PublicPageSubject[] }) {
+// overall and ratingFor (recruitment standards stage 5): valid ratings with their counts; empty while the switch recruitment_screens_on is off.
+export function SubjectTiles({ heading, subjects, overall, ratingFor }: { heading: string; subjects: PublicPageSubject[]; overall?: string | null; ratingFor?: (subject: string) => string | null }) {
   return (
     <section className={PROFILE_CARD} data-subjects>
       <h2 className={PROFILE_HEADING}><BookOpen className={HEADING_ICON} aria-hidden="true" />{heading}</h2>
+      {overall && <p className="text-sm text-[#475569] mb-3" data-overall-rating>Overall: {overall}</p>}
       <ul className={TILE_GRID}>
         {subjects.map((s) => {
           const Icon = subjectIcon(s.subject);
+          const rating = ratingFor?.(s.subject) ?? null;
           return (
             <li key={`${s.subject}/${s.minGrade}/${s.maxGrade}`} className={TILE} data-subject-tile>
               <Icon className={TILE_ICON} aria-hidden="true" />
               <span className="min-w-0">
                 <span className={TILE_NAME}>{s.subject}</span>
                 <span className={TILE_LINE}>{gradesInWords(s.minGrade, s.maxGrade)}</span>
+                {rating && <span className={TILE_LINE} data-subject-rating>{rating}</span>}
               </span>
             </li>
           );

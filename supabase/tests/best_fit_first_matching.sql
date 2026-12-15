@@ -109,6 +109,13 @@ begin
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Test other school', 'caps', c_caps) returning id into s2;
   update tutor_profiles set institution_id = s2 where id = v_f;
 
+  perform pg_temp.seed_verified_mark(v_a, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_b, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_c, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_e, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_f, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_g, 'Zorology');
+  perform pg_temp.seed_verified_mark(v_h, 'Zorology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
     (v_a, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified'),
     (v_b, 'Zorology', 'ieb',  'Grade 8', 'Grade 12', 'verified'),

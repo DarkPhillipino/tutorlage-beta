@@ -51,8 +51,10 @@ begin
       create function pg_temp.mkc(p_tutor uuid, p_subject text, p_cur text, p_status text) returns uuid language plpgsql as $f$
       declare v uuid;
       begin
+        if p_status = 'verified' then perform pg_temp.seed_verified_mark(p_tutor, p_subject); end if;
         insert into public.tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
         values (p_tutor, p_subject, p_cur::public.curriculum_type, 'Grade 8', 'Grade 12', p_status::public.verification_status) returning id into v;
+        if p_status <> 'verified' then perform pg_temp.seed_verified_mark(p_tutor, p_subject); end if;
         return v;
       end $f$ $mk$;
     execute $mk$
@@ -87,9 +89,9 @@ begin
       v_cur, coalesce(array_length(v_crit, 1), 0), (select string_agg(code, ',' order by code) from credential_definitions where proves_subject_competence)) || E'\n';
 
     -- the data: which credentials prove competence
-    r := r || pg_temp.chk('D1', 'the teaching credentials prove competence; markers, the higher certificate and the admin-assigned level do not',
+    r := r || pg_temp.chk('D1', 'the teaching credentials prove competence; markers, the higher certificate, the student-teacher enrolment (stage 1, PM line 169 (d)) and the admin-assigned level do not',
       (select string_agg(code || '=' || proves_subject_competence::text, ' ' order by code) from credential_definitions where code in ('exam_marker', 'higher_certificate_education', 'admin_assigned', 'sace_registered_teacher', 'student_teacher_enrolled')),
-      'admin_assigned=false exam_marker=false higher_certificate_education=false sace_registered_teacher=true student_teacher_enrolled=true');
+      'admin_assigned=false exam_marker=false higher_certificate_education=false sace_registered_teacher=true student_teacher_enrolled=false');
     r := r || pg_temp.chk('D2', 'the new student-teacher credential starts at 1A (the level everyone starts at)', (select entry_sub_tier_id from credential_definitions where code = 'student_teacher_enrolled'), '1A');
 
     -- documents and credentials, recorded the way the app does it (admin_record_credential)
@@ -120,7 +122,7 @@ begin
     select count(*)::text into t from admin_audit_logs where target_entity_id in (a1, a2) and metadata ->> 'kind' = 'subject_approved_on_credential';
     r := r || pg_temp.chk('A4', 'one audit event per approved claim, naming the credential', t, '2');
     r := r || pg_temp.chk('A5', 'a second press approves nothing more', (pg_temp.go(v_off, t1))::text, '{"approved": 0, "credential": "SACE-registered qualified teacher", "subject_ids": []}');
-    r := r || pg_temp.chk('A6', 'the student teacher''s two claims are approved on the proof of enrolment', regexp_replace(pg_temp.go(v_off, t5), '"subject_ids": \[[^]]*\]', '"subject_ids": [..]'), '{"approved": 2, "credential": "Student teacher enrolled in a B.Ed or PGCE (proof of enrolment)", "subject_ids": [..]}');
+    r := r || pg_temp.chk('A6', 'the student teacher''s claims are no longer approved on the proof of enrolment (stage 1, PM line 169 (d): they follow the 70 percent route or an exception)', pg_temp.go(v_off, t5), 'ERR: This tutor has no verified teaching credential with a verified document. Record the credential on the tutor''s page first, or use the checklist for each subject.');
 
     -- what must NOT approve
     r := r || pg_temp.chk('R1', 'a credential whose document is not verified approves nothing', left(pg_temp.go(v_off, t2), 70), 'ERR: This tutor has no verified teaching credential with a verified do');

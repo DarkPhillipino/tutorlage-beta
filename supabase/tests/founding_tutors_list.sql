@@ -378,6 +378,7 @@ begin
   r := r || pg_temp.chk('A6', 'backfill rows come through with no email (nothing was copied) and the list answers a real array', (t2::int >= 1)::text, 'true');
 
   -- coverage: the supply side (a verified tutor, hours they have set), and the list side
+  perform pg_temp.seed_verified_mark(v_v, 'Zz Test Subject');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
     values (v_v, 'Zz Test Subject', 'caps', 'Grade 8', 'Grade 10', 'verified');
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) values (v_v, 1, '16:00', '18:00'), (v_v, 3, '16:00', '17:00');

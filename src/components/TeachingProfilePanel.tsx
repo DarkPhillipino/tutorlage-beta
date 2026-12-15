@@ -45,6 +45,10 @@ interface TeachingProfilePanelProps {
   receipts: React.ReactNode;
   // The compact help under Upcoming sessions.
   help: React.ReactNode;
+  // Shown in the Level progress card, under the level itself.
+  standing?: React.ReactNode;
+  // The safeguarding card (draws nothing while its switch is off), under Documents on Profile & verification.
+  safeguarding?: React.ReactNode;
   // Tells the page which parts hold unsaved changes.
   onDirty: (key: string, dirty: boolean) => void;
 }
@@ -52,7 +56,7 @@ interface TeachingProfilePanelProps {
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tutorId, tab, onTab, onSessions, price, discountCodes, publicPage, viewPublicPage, receipts, help, onDirty }) => {
+export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tutorId, tab, onTab, onSessions, price, discountCodes, publicPage, viewPublicPage, receipts, help, onDirty, standing, safeguarding }) => {
   const [tutor, setTutor] = useState<TutorDashboardData | null>(null);
   const [reviews, setReviews] = useState<TutorReview[]>([]);
   // "Recent reviews": the three newest; the rest one tap away, so none is hidden for good.
@@ -351,6 +355,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
     <div className="teaching-grid" data-tab-panel="profile-verification">
       <div className="teaching-column">
         <DocumentsSummaryCard facts={docFacts} failed={docsFailed} onManage={() => setDocsOpen(true)} />
+        {safeguarding}
         {receipts && <div className="empty:hidden">{receipts}</div>}
       </div>
       <div className="teaching-column">
@@ -376,7 +381,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
           <HeadingRow icon={TrendingUp} title="Level progress" />
           <div className="text-sm text-slate-600">Current teaching level</div>
           <div className="text-[22px] md:text-2xl font-bold text-[#006F29] leading-tight">{levelLine}</div>
-          <div className="mt-3 teaching-level-body empty:hidden"><LevelProgressCard tutorId={tutor.id} /></div>
+          <div className="mt-3 space-y-3 teaching-level-body empty:hidden"><LevelProgressCard tutorId={tutor.id} />{standing}</div>
         </section>
 
         <section className={CARD} aria-label="Recent reviews" data-reviews-card>

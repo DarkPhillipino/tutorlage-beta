@@ -223,6 +223,7 @@ begin
   update system_settings set setting_value = 'true'::jsonb where setting_key = 'require_subject_verification';
   perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role','authenticated')::text, true);
   set local role authenticated;
+  perform pg_temp.seed_verified_mark(v_u, 'Life Sciences');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
   values (v_u, 'Life Sciences', 'caps', 'Grade 10', 'Grade 12', 'verified');
   select verification_status::text into t from tutor_subject_competencies where tutor_id = v_u and subject_name = 'Life Sciences';
@@ -235,6 +236,7 @@ begin
   update system_settings set setting_value = 'false'::jsonb where setting_key = 'require_subject_verification';
   perform set_config('request.jwt.claims', json_build_object('sub', v_v, 'role','authenticated')::text, true);
   set local role authenticated;
+  perform pg_temp.seed_verified_mark(v_v, 'Life Sciences');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
   values (v_v, 'Life Sciences', 'caps', 'Grade 10', 'Grade 12', 'verified');
   select verification_status::text into t from tutor_subject_competencies where tutor_id = v_v and subject_name = 'Life Sciences';

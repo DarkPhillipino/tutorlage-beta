@@ -229,7 +229,10 @@ $fb$;
 $wb$;
   r := r || 'C20b (info, not a check any more) md5 with the free and wallet blocks taken out: ' || (select md5(replace(replace(prosrc, v_wblk, ''), v_blk, '')) from pg_proc where oid = 'public.claim_session_request(uuid,uuid)'::regprocedure) || E'
 ';
-  select position('if not coalesce(v_tutor.is_verified, false)' in prosrc), position('public.police_clearance_problem(p_tutor_id)' in prosrc),
+  -- 11 Dec 2026 (safeguarding phase 1, migration 20261224130000): the gate's call is renamed safeguarding_booking_problem, which OFF is the police check
+  -- itself; either name counts as "police" here.
+  select position('if not coalesce(v_tutor.is_verified, false)' in prosrc),
+         greatest(position('public.police_clearance_problem(p_tutor_id)' in prosrc), position('public.safeguarding_booking_problem(p_tutor_id)' in prosrc)),
          position('public.request_fit_code(p_tutor_id, p_request_id)' in prosrc), position('WALLET BOOKING claim (CEO, 2 Nov 2026)' in prosrc),
          position('FREE SESSIONS (CEO, 2 Nov 2026)' in prosrc),
          position('public.create_session_from_request' in prosrc), (length(prosrc) - length(replace(prosrc, v_blk, ''))) / length(v_blk),
@@ -244,7 +247,9 @@ $wb$;
     case when to_regprocedure('public.create_wallet_session(uuid,uuid,integer)') is not null then 'approval < police < fit < wallet block < free block < first money step'
          when to_regprocedure('public.create_free_session(uuid,uuid)') is not null then 'approval < police < fit < free block < first money step' else 'no free block' end);
   -- PM line 128 F2 (the price slider file, where it is applied) adds two own-price pieces to this function: exactly those are taken out first.
-  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text, without the own-price pieces)', (select md5(replace(replace(replace(prosrc,
+  -- 11 Dec 2026: the safeguarding phase 1 file (20261224130000), where it is applied, renames the gate's call; exactly that line is put back first.
+  r := r || pg_temp.chk('C21', 'stored accept_session_request equals the migration file (md5 of its text, without the own-price pieces)', (select md5(replace(replace(replace(replace(prosrc,
+$x$v_problem := public.safeguarding_booking_problem(v_uid);   -- OFF: the police check as before$x$, $x$v_problem := public.police_clearance_problem(v_uid);$x$),
 $x$  if v_req.family_price_rand is not null and not public.tutor_price_terms_ok(v_uid) then  /* F3 */
     raise exception 'This request has a price the family named. Accept the current Terms of Service first, then accept it.' using errcode = '55000', detail = 'price_terms_needed';
   end if;
@@ -254,13 +259,18 @@ $x$, ''),
 $x$case when v_req.own_price then v_req.charged_amount - public.request_commission_rand(p_request_id, v_tutor.current_tier_id, v_req.charged_amount, 2)
                                              else round(v_req.charged_amount * (1 - v_commission / 100), 2) end /* F2s */,$x$,
 $x$round(v_req.charged_amount * (1 - v_commission / 100), 2),$x$)) from pg_proc where oid = 'public.accept_session_request(uuid)'::regprocedure), '6441ca81efdc251fc83a18e672d541f4');
-  r := r || pg_temp.chk('C21b', 'the helper, the trigger function and the status function equal the file', (select string_agg(md5(prosrc), ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('police_clearance_problem', 'enforce_tutor_documents_on_verify', 'my_police_clearance_status')), '7d5be641fdafb06124bd0aae57597893,2b672152b96510678ad268a588b63683,4dd42c5d32a1bf44fcab9a352edb031c');
+  r := r || pg_temp.chk('C21b', 'the helper, the trigger function and the status function equal the file', (select string_agg(md5(replace(prosrc, $x$  if public.safeguarding_enforcement_on() then
+    return null;   -- safeguarding ON (PM line 181): police clearance left the lists; requests ask safeguarding_booking_problem
+  end if;
+$x$, '')), ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('police_clearance_problem', 'enforce_tutor_documents_on_verify', 'my_police_clearance_status')), '7d5be641fdafb06124bd0aae57597893,2b672152b96510678ad268a588b63683,4dd42c5d32a1bf44fcab9a352edb031c');
+  -- (C21b: the safeguarding phase 1 file, where it is applied, adds one OFF/ON block to police_clearance_problem; exactly that block is taken out.)
   r := r || pg_temp.chk('C21c', 'execute rights kept: the Worker can claim, a signed-in user cannot', (has_function_privilege('service_role', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.claim_session_request(uuid,uuid)', 'execute'))::text || '/' || (has_function_privilege('authenticated', 'public.accept_session_request(uuid)', 'execute'))::text, 'true/false/false');
 
   -- ---- ACCEPTING --------------------------------------------------------------------------------------------------------------
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Test CAPS school', 'caps', c_caps) returning id into s1;
   update tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null, is_verified = true where id = any (vs);
   update tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null where id = vu;   -- not approved
+  perform pg_temp.seed_verified_mark(x, 'ZZ Police') from unnest(vs) x;
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
     select x, 'ZZ Police', 'caps', 'Grade 8', 'Grade 12', 'verified' from unnest(vs) x;
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time)

@@ -7,6 +7,8 @@ import { acceptRequest } from '../lib/payments';
 import { KEEP_OR_SWAP_COPY, describeKeepOrSwapError } from '../lib/keepOrSwap';
 import { clearanceBanner, describeAcceptError, type ClearanceStatus } from '../lib/clearance';
 import { fetchMyClearanceStatus } from '../lib/clearanceData';
+import { supabase } from '../lib/supabaseClient';
+import { type SafeguardingCapabilities, fetchMySafeguardingCapabilities, fetchSafeguardingOn, safeguardingBanner } from '../lib/safeguardingSwitch';
 import { getCurrencySymbol } from '../lib/currencies';
 import { formatRate } from '../lib/format';
 import { formatSaDateTime } from '../lib/saTime';
@@ -49,6 +51,8 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
   const [payoutAccount, setPayoutAccount] = useState<PayoutAccount | null | undefined>(undefined);
   // Police clearance (migration 20261020180000): null until the database can say, and stays null while that migration is not applied.
   const [clearance, setClearance] = useState<ClearanceStatus | null>(null);
+  // Safeguarding switch (PM line 181): ON, the notice comes from the tutor's safeguarding capabilities instead of the police certificate.
+  const [safeguarding, setSafeguarding] = useState<{ on: boolean; caps: SafeguardingCapabilities | null }>({ on: false, caps: null });
   // Keep or swap: a request addressed to this tutor is declined (the learner is told; nothing is charged), after a confirm.
   const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
   // FREE SESSIONS (CEO, 2 Nov 2026): which of these requests are free, so the tutor is told before accepting.
@@ -104,6 +108,7 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
   // Read again after every refused accept (retryCount), so a certificate added in the meantime lifts the notice.
   useEffect(() => {
     fetchMyClearanceStatus().then(setClearance);
+    fetchSafeguardingOn(supabase).then(async (on) => setSafeguarding({ on, caps: on ? await fetchMySafeguardingCapabilities(supabase) : null }));
   }, [tutorId, retryCount]);
 
   useEffect(() => {
@@ -119,7 +124,7 @@ export const AvailableRequestsQueue: React.FC<AvailableRequestsQueueProps> = ({ 
   const { yours, board } = splitBounties(visibleRequests);
   // The bank-details box is hidden while payments are not open (CEO, 1 Nov 2026); it returns with payments.
   const needsPayoutAccount = false; // card per booking: a bank account is only needed to withdraw, not to accept (CEO, 15 Nov 2026)
-  const banner = clearanceBanner(clearance);
+  const banner = safeguarding.on ? safeguardingBanner(safeguarding.caps) : clearanceBanner(clearance);
 
   const handleAccept = async (request: AvailableSessionRequest) => {
     setError(null);

@@ -57,6 +57,7 @@ begin
     update tutor_profiles set is_verified = true, onboarding_status = 'verified' where id = any (ids);
     update tutor_profiles set credential_floor_sub_tier_id = '2C' where id = t_fl;
     update tutor_profiles set current_sub_tier_id = '3A', current_tier_id = 3 where id = t_lv;
+    perform pg_temp.seed_verified_mark(t_sj, (select name from public.subjects order by name limit 1));
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
       select t_sj, s.name, k.curriculum, 'Grade 8', 'Grade 12', 'verified' from (select name from public.subjects order by name limit 1) s, (select curriculum from public.curriculum_criteria where active order by curriculum limit 1) k;
 

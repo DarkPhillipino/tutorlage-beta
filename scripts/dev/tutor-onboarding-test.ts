@@ -367,7 +367,7 @@ async function main() {
   check('an applicant with no level is not told the top level is reached', /return tutor\.tier \? \(/.test(source('src/components/LevelProgressCard.tsx')));
   check('C5 the Teach screen shows the reminder', /<TutorDocumentsReminder tutorId=\{tutorId\} \/>/.test(source('src/components/TeachGoScreen.tsx')));
   const createAccount = source('src/pages/CreateAccount.tsx');
-  check('C6 the sign-up page only mentions the document steps when the switch is on', /FEATURES\.tutorOnboarding\s*\?\s*"Next, you'll tell us/.test(createAccount) && /role === 'tutor' && FEATURES\.tutorOnboarding && \(/.test(createAccount));
+  check('C6 the sign-up page only mentions the document steps when the switch is on', /FEATURES\.tutorOnboarding\s*\?\s*"Start by creating your account\. Next, you'll tell us/.test(createAccount) && /role === 'tutor' && FEATURES\.tutorOnboarding && \(/.test(createAccount));
 
   // The admin app is in use while the migration is not yet applied: its main queries must not name the new table or column.
   const adminQueries = source('admin/src/lib/queries.ts');

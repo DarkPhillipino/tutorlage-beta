@@ -125,6 +125,7 @@ begin
     -- Module 7 (safeguarding) and the code of conduct: from migration 20261118110000 an admin cannot approve a subject without them. The tutor does this in the app (tier1_submit_module_check);
     -- the row it writes is put in here directly, and tests/module7_subject_approval.sql proves the refusal without it.
     insert into public.tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (v_t, 7, 'complete', 'scenario_check', now());
+    perform pg_temp.seed_verified_mark(v_t, v_subj);
     t := pg_temp.run_as(v_off, format('select public.admin_review_tutor_subject(%L::uuid, %L, %L, %L::uuid[])::text', v_comp, 'approve', 'zz checked', v_crit::text));
     r := r || pg_temp.chk('W12', 'the officer approves the subject on the checklist', t, '');
     t := pg_temp.run_as(v_t, format($q$with x as (update public.tutor_profiles set is_verified = true, onboarding_status = 'verified' where id = %L returning id) select count(*)::text from x$q$, v_t));

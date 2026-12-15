@@ -60,6 +60,7 @@ begin
     select id into c_caps from curricula where code = 'CAPS';
     select id into c_ieb from curricula where code = 'IEB';
     insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Fit IEB school', 'ieb', c_ieb) returning id into s_ieb;
+    perform pg_temp.seed_verified_mark(ta, 'Zorology');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
       values (ta, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified');
     insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select ta, d, '10:00', '12:00' from generate_series(0, 6) d;

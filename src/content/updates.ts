@@ -46,6 +46,21 @@ export const UPDATES: UpdateEntry[] = [
     createdDate: '2026-12-14',
     updatedDate: '2026-12-14',
   },
+  // Safeguarding form (PM line 198). NOT LIVE: publishedDate is the day it was written; set it to the day the form opens before publishing this entry.
+  {
+    id: 'safeguarding-form-2026-12',
+    slug: 'safeguarding-form',
+    title: 'A safeguarding form for tutors',
+    summary: 'Tutors can fill in their safeguarding details and add the documents for their checks on the Teaching page, under Profile & verification.',
+    category: 'New feature',
+    audience: 'Tutors',
+    status: 'draft',
+    publishedDate: '2026-12-14',
+    relatedRoute: '/teaching',
+    relatedLabel: 'Open the Teaching page',
+    createdDate: '2026-12-14',
+    updatedDate: '2026-12-14',
+  },
   // 6a0a97b, live 11 Dec 2026.
   {
     id: 'teaching-tabs-2026-12',

@@ -42,6 +42,7 @@ begin
     delete from tutor_page_addresses where tutor_id = any (array[ta, tb, tc, td, te]);
     delete from promo_codes where owner_tutor_id = any (array[ta, tb, tc, td, te]);
     insert into promo_codes (code, label, percent_off, uses_per_account, active) values (upper(nm || 'x'), 'zz test', 10, 3, true);
+    perform pg_temp.seed_verified_mark(ta, 'Mathematics');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values (ta, 'Mathematics', 'caps', 'Grade 8', 'Grade 12', 'verified');
     insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select ta, d, '17:00', '20:00' from unnest(array[1, 3]) d;
 

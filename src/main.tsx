@@ -78,7 +78,7 @@ function HomeRoute() {
   const {session, loading} = useAuth();
   const {pathname} = useLocation();
   if (loading) return <PageLoading />;
-  if (!session) return pathname === '/teaching' ? <Navigate to="/signin/tutor" replace /> : <Landing />;
+  if (!session) return pathname === '/teaching' || pathname === '/safeguarding' ? <Navigate to="/signin/tutor" replace /> : <Landing />;
   const booking = pendingBookingCode(session.user);
   return booking ? <Navigate to={`/t/${booking}/book`} replace /> : <GuardedApp />;
 }
@@ -140,6 +140,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<HomeRoute />} />
           {/* The Teaching page (CEO, 30 Nov 2026): the same app at its own address; the same element, so moving between the two reloads nothing. */}
           <Route path="/teaching" element={<HomeRoute />} />
+          {/* Safeguarding phase 2: the same app at the tutor's safeguarding address; "not found" while the form switch is OFF. */}
+          <Route path="/safeguarding" element={<HomeRoute />} />
           {/* Any other address: a plain "we can't find that page" (it used to open the app, or bounce a visitor to sign-in). */}
           <Route path="/t/:code" element={<TutorPublicPage />} />
           {/* From a tutor's page to booking that tutor (PM line 79, 25 Nov 2026): sign-in and the booking page at /book, sign-up at /signup. */}

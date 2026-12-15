@@ -17,6 +17,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { SAFEGUARDING_SIGNUP_NOTE } from '../lib/safeguardingSwitch';
 import { getErrorMessage } from '../lib/errors';
 import { uploadProblem } from '../lib/uploadProblem';
 import { prepareFileForUpload } from '../lib/imageShrink';
@@ -88,6 +89,8 @@ interface TutorDocumentsPageProps {
   onDone: () => void;
   onSkip?: () => void;
   onSignOut: () => void;
+  // Safeguarding switch (PM line 181), read with the rest of the sign-up state so this page and the gate agree. Missing: OFF, as before.
+  safeguardingOn?: boolean;
 }
 
 export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
@@ -100,6 +103,7 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
   onDone,
   onSkip,
   onSignOut,
+  safeguardingOn = false,
 }) => {
   const today = todayIsoSAST();
   const oldestPolice = addMonthsIso(today, -POLICE_MAX_AGE_MONTHS)!;
@@ -109,10 +113,10 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
   // Asked until it is answered; a database that cannot record the answer asks nothing.
   const unanswered = !!onboarding.studyQuestionOpen && studying === null;
   const oneUpload = onboarding.oneStudentUpload === true;
-  const statuses = requirementStatuses(track, documents, today, studying, oneUpload);
+  const statuses = requirementStatuses(track, documents, today, studying, oneUpload, safeguardingOn);
   const requiredStatuses = statuses.filter((s) => s.requirement.required);
   const doneCount = requiredStatuses.filter((s) => s.done).length;
-  const complete = isOnboardingComplete(track, documents, consented, today, studying, oneUpload) && !unanswered;
+  const complete = isOnboardingComplete(track, documents, consented, today, studying, oneUpload, safeguardingOn) && !unanswered;
 
   const [consentSaving, setConsentSaving] = useState(false);
   const [generalError, setGeneralError, generalErrorRef] = useShownError();
@@ -293,6 +297,9 @@ export const TutorDocumentsPage: React.FC<TutorDocumentsPageProps> = ({
           </button>
         </p>
         <p className="text-xs text-slate-600 leading-relaxed bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 mb-5">{ONBOARDING_COPY.levelNote}</p>
+        {safeguardingOn && (
+          <p data-safeguarding-note className="text-xs text-slate-600 leading-relaxed bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 -mt-2 mb-5">{SAFEGUARDING_SIGNUP_NOTE}</p>
+        )}
 
         {/* Why the ID is kept, and the agreement. Nothing can be uploaded before it is ticked. */}
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-4 mb-4">

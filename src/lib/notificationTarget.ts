@@ -9,7 +9,7 @@
 // Wallet notices (wallets, 2 Nov 2026: a top-up added or not received, a payout requested, paid or not paid, an adjustment: types written by
 // the database that start with `wallet_`) open the Wallet page.
 // Since 30 Nov 2026 the level, the public page, the photo, the subjects and the hours are on the Teaching page, so their notices open it; requests stay on Teach.
-export type NotificationTarget = 'sessions' | 'teach' | 'terms' | 'wallet' | 'teaching';
+export type NotificationTarget = 'sessions' | 'teach' | 'terms' | 'wallet' | 'teaching' | 'safeguarding' | 'account';
 
 const TEACH_TYPES = new Set([
   'request_for_you',
@@ -29,5 +29,9 @@ export function notificationTarget(type: string): NotificationTarget {
   if (TERMS_TYPES.has(type)) return 'terms';
   if (type.startsWith('wallet_') || type === 'tutor_code_fee_short') return 'wallet';   // the second: a family joined a code whose fee needs money added
   if (TEACHING_TYPES.has(type)) return 'teaching';
+  // Safeguarding phase 2 (PM lines 187, 198): an officer asked the tutor to check their safeguarding information, so the notice opens the form itself.
+  if (type === 'safeguarding_correction') return 'safeguarding';
+  // PM line 199: notices about screening consent open the account window, where "Privacy and screening permissions" is.
+  if (type === 'safeguarding_consent') return 'account';
   return TEACH_TYPES.has(type) ? 'teach' : 'sessions';
 }

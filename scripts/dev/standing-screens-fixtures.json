@@ -1,0 +1,156 @@
+{
+ "_note": "The answers of the database functions of migration 20261223140000, printed by the rolled-back proof supabase/tests/recruitment_stage5.sql (group J) on 10 Dec 2026. Made-up fixture people.",
+ "standing": {
+  "progress": {
+   "level": "2B",
+   "window": {
+    "low": 0,
+    "rated": 1,
+    "number": 2,
+    "status": "open",
+    "opened_at": "2026-11-30T08:14:28.083908+00:00",
+    "counted_from": "2026-11-30T08:14:28.083908+00:00",
+    "after_demotion": true,
+    "level_when_opened": "2B"
+   },
+   "ceiling": {
+    "level": "2B",
+    "set_at": "2026-11-30T08:14:28.083908+00:00"
+   },
+   "last_drop": {
+    "at": "2026-12-10T08:04:28.083908+00:00",
+    "to": "2B",
+    "from": "2C"
+   },
+   "rated_lessons": 5,
+   "review_case_open": false,
+   "completed_lessons": 6
+  },
+  "subjects": [
+   {
+    "key": "zorology",
+    "name": "Zorology",
+    "rated": 5,
+    "reason": null,
+    "status": "active",
+    "completed": 6,
+    "max_grade": null,
+    "min_grade": null,
+    "decided_at": null,
+    "warning_case": "694d0483-02da-4dd2-9eab-286c20488e0d"
+   }
+  ],
+  "disputes_open": true,
+  "reinstatement_open": true
+ },
+ "requests": {
+  "disputes": [
+   {
+    "id": "7acf47e6-18b6-435a-918f-3dada0cf749e",
+    "answer": "The room log shows the lesson ran for the full hour so the rating stands",
+    "ground": "false_allegation",
+    "rating": 2,
+    "status": "kept",
+    "subject": "Zorology",
+    "asked_at": "2026-12-10T08:04:28.083908+00:00",
+    "review_id": "9290262b-ec8e-4b29-a698-47082939c31c",
+    "decided_at": "2026-12-10T08:04:28.083908+00:00"
+   }
+  ],
+  "reinstatements": [
+   {
+    "id": "a0e469c0-db23-46f7-bb3a-e213c0382193",
+    "kind": "training",
+    "answer": "Please also send two lesson plans for Grade 10 so we can see how you prepare",
+    "status": "rejected",
+    "subject": "Zorology",
+    "asked_at": "2026-12-10T08:04:28.083908+00:00",
+    "decided_at": "2026-12-10T08:04:28.083908+00:00",
+    "monitoring": null
+   }
+  ]
+ },
+ "warning": {
+  "of": 5,
+  "low": 2,
+  "answer": null,
+  "latest": [
+   {
+    "at": "2026-12-05T08:04:28.083908+00:00",
+    "low": false,
+    "grade": "Grade 10",
+    "rating": 5
+   },
+   {
+    "at": "2026-11-30T08:04:28.083908+00:00",
+    "low": true,
+    "grade": "Grade 10",
+    "rating": 2
+   },
+   {
+    "at": "2026-11-26T08:04:28.083908+00:00",
+    "low": false,
+    "grade": "Grade 10",
+    "rating": 4
+   },
+   {
+    "at": "2026-11-18T08:04:28.083908+00:00",
+    "low": true,
+    "grade": "Grade 10",
+    "rating": 2
+   },
+   {
+    "at": "2026-11-15T08:04:28.083908+00:00",
+    "low": false,
+    "grade": "Grade 10",
+    "rating": 5
+   }
+  ],
+  "status": "open",
+  "subject": "Zorology",
+  "opened_at": "2026-12-10T08:04:28.083908+00:00",
+  "rated_total": 5,
+  "resolved_at": null
+ },
+ "disputable": [
+  {
+   "rating": 1,
+   "comment": "zz fixture",
+   "rated_at": "2026-12-09T03:26:28.083908+00:00",
+   "review_id": "0b7fbda3-3e38-46c9-bb44-40e727fbb830",
+   "can_dispute": true,
+   "grade_level": "Grade 10",
+   "invalidated": false,
+   "serious_only": false,
+   "subject_name": "Zorology",
+   "dispute_until": "2026-12-16T03:26:28.083908+00:00",
+   "dispute_status": null
+  },
+  {
+   "rating": 2,
+   "comment": "zz fixture",
+   "rated_at": "2026-12-08T08:14:28.083908+00:00",
+   "review_id": "9290262b-ec8e-4b29-a698-47082939c31c",
+   "can_dispute": false,
+   "grade_level": "Grade 10",
+   "invalidated": false,
+   "serious_only": false,
+   "subject_name": "Zorology",
+   "dispute_until": "2026-12-15T08:14:28.083908+00:00",
+   "dispute_status": "kept"
+  }
+ ],
+ "ratings": {
+  "overall": {
+   "count": 1,
+   "average": 2.0
+  },
+  "subjects": [
+   {
+    "count": 1,
+    "average": 2.0,
+    "subject": "Zorology"
+   }
+  ]
+ }
+}

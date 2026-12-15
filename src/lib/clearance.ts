@@ -7,7 +7,8 @@
 import { getErrorMessage } from './errors';
 import { formatIsoLong, todayIsoSAST } from './tutorOnboarding';
 
-export type ClearanceProblem = 'police_clearance_missing' | 'police_clearance_expired';
+// Safeguarding switch ON (PM line 181): the request gates answer with a safeguarding token instead (safeguarding_booking_problem).
+export type ClearanceProblem = 'police_clearance_missing' | 'police_clearance_expired' | 'safeguarding_not_eligible' | 'safeguarding_suspended';
 
 export interface ClearanceStatus {
   problem: ClearanceProblem | null;
@@ -22,12 +23,14 @@ const WHERE = 'Open your Teaching page (the button on the Teach screen) and add 
 export const CLEARANCE_COPY: Record<ClearanceProblem, string> = {
   police_clearance_missing: `You need a police check document (SAPS 69(i) fingerprint report or police clearance certificate) on file to accept requests. Add one that was issued in the last 10 months. ${WHERE}`,
   police_clearance_expired: `Your police check document (SAPS 69(i) fingerprint report or police clearance certificate) is not current (it must have been issued in the last 10 months), so you cannot accept requests. Add a new one. ${WHERE}`,
+  safeguarding_not_eligible: 'You can accept requests once your safeguarding checks are complete. Your Teaching page, under Profile & verification, shows what to do next.',
+  safeguarding_suspended: 'Your account is on hold, so you cannot accept requests. Tutorlage will contact you.',
 };
 
 // The token anywhere in a message (the Worker passes the database's text through as it is).
 export function clearanceProblemFromMessage(message: string | null | undefined): ClearanceProblem | null {
-  const match = /\bpolice_clearance_(missing|expired)\b/.exec(message ?? '');
-  return match ? (`police_clearance_${match[1]}` as ClearanceProblem) : null;
+  const match = /\b(police_clearance_(?:missing|expired)|safeguarding_(?:not_eligible|suspended))\b/.exec(message ?? '');
+  return match ? (match[1] as ClearanceProblem) : null;
 }
 
 // What to show a tutor whose attempt to accept failed: the plain sentence for a clearance token, otherwise the message as before.

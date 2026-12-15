@@ -125,6 +125,7 @@ begin
   -- ---- telling people ---------------------------------------------------------------------------------------------
   -- Tutor 1 is approved and teaches Mathematics: this is NOT what the entries asked for.
   update tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null where id = v_tutor;
+  perform pg_temp.seed_verified_mark(v_tutor, 'Mathematics');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (v_tutor, 'Mathematics', 'Grade 8', 'Grade 12', 'verified');
   update tutor_profiles set is_verified = true where id = v_tutor;
@@ -132,6 +133,7 @@ begin
   r := r || format('W11 an approved tutor for a different subject tells nobody: notifications=%s (want 0)', v_cnt) || E'\n';
 
   -- Tutor 1 adds Astronomy for Grades 8 to 12: now the Astronomy, Grade 11 entries have a tutor.
+  perform pg_temp.seed_verified_mark(v_tutor, 'Astronomy');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (v_tutor, 'Astronomy', 'Grade 8', 'Grade 12', 'verified');
   select count(*) into v_cnt from notifications where type = 'tutor_available' and profile_id = v_l1;
@@ -147,6 +149,7 @@ begin
 
   -- A second Astronomy tutor must not tell them again.
   update tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null where id = v_tutor2;
+  perform pg_temp.seed_verified_mark(v_tutor2, 'Astronomy');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (v_tutor2, 'Astronomy', 'Grade 8', 'Grade 12', 'verified');
   update tutor_profiles set is_verified = true where id = v_tutor2;
@@ -168,6 +171,7 @@ begin
   v_old := public.join_tutor_waitlist(v_l1, 'Chess', 'Grade 9', null);
   reset role;
   update tutor_profiles set current_tier_id = 1, current_sub_tier_id = '1A', institution_id = null where id = v_tutor3;
+  perform pg_temp.seed_verified_mark(v_tutor3, 'Chess');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (v_tutor3, 'Chess', 'Grade 8', 'Grade 12', 'verified');
   select notified_at is null into t from tutor_waitlist where id = v_old;
@@ -206,6 +210,7 @@ begin
   r := r || format('W22 joining again replaces an expired entry: old rows=%s, new entry is different=%s (want 0, true)', v_cnt, v_id <> v_old) || E'\n';
   insert into tutor_waitlist (student_id, requested_by, subject, grade_level, created_at)
     values (v_l2, v_l2, 'Hebrew', 'Grade 9', now() - interval '61 days') returning id into v_old;
+  perform pg_temp.seed_verified_mark(v_tutor, 'Hebrew');
   insert into tutor_subject_competencies (tutor_id, subject_name, min_grade_level, max_grade_level, verification_status)
     values (v_tutor, 'Hebrew', 'Grade 8', 'Grade 12', 'verified');
   select notified_at is null into t from tutor_waitlist where id = v_old;

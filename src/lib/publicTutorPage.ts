@@ -1,5 +1,5 @@
 // A TUTOR'S OWN PUBLIC PAGE, /t/CODE (CEO, 24 and 25 Nov 2026; migrations 20261124120000 and 20261125150000). A visitor sees the first name only, the approved photo, the verified subjects and grades, one
-// level card (price, level, tier name and what THAT tutor's level rests on), the weekly hours in words and the Book button. NO intro, NO surname, NO contact details, NO ratings and no learner data: the
+// level card (price, level, tier name and what THAT tutor's level rests on), the weekly hours in words and the Book button. NO intro, NO surname, NO contact details and no learner data (ratings come separately, from public_tutor_ratings, only while recruitment_screens_on is ON: stage 5, PM line 174): the
 // database answers with a fixed shape (public_tutor_page) and this file only puts it into words. The basis is decided by the database: the tutor's own record where it meets the level's minimums, else the
 // tutor's own recorded credential, never the list of what could reach the level (never "vetted", "certified" or "background-checked"). The database client is passed in so
 // scripts/dev/public-tutor-page-test.ts can hand in a fake. Everything is TOLERANT: any error answers "no page".

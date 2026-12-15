@@ -41,6 +41,10 @@ begin
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status, issued_on)
     select x, 'police_clearance'::public.doc_type, 'fixture/police-' || x, 'verified'::public.verification_status, (now() at time zone tz)::date
     from unnest(array[v_a, v_b, v_n, v_d, v_g]) x;
+  perform pg_temp.seed_verified_mark(v_a, 'Quillology');
+  perform pg_temp.seed_verified_mark(v_b, 'Fennology');
+  perform pg_temp.seed_verified_mark(v_n, 'Hollowology');
+  perform pg_temp.seed_verified_mark(v_g, 'Gadology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
     (v_a, 'Quillology', 'caps', 'Grade 8', 'Grade 12', 'verified'),
     (v_b, 'Fennology', 'caps', 'Grade 8', 'Grade 12', 'verified'),

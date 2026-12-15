@@ -70,6 +70,20 @@ export const TRACK_COPY: Record<TutorTrack, { title: string; blurb: string; need
   },
 };
 
+// Safeguarding switch ON (PM line 181): the same lists without the police clearance certificate (CEO spec s9). OFF keeps TRACK_COPY as it is.
+export const TRACK_NEEDS_SAFEGUARDING: Record<TutorTrack, string> = {
+  beginner:
+    'ID or passport and proof of your results. A teaching qualification, proof that you are studying to teach, or a practicum letter is optional, ' +
+    'but it can start you at a higher level.',
+  experienced:
+    'ID or passport and proof of your experience. A teaching qualification, a SACE certificate and an ' +
+    'exam marking letter are optional, but they can start you at a higher level.',
+};
+
+export function trackNeeds(track: TutorTrack, safeguardingOn = false): string {
+  return safeguardingOn ? TRACK_NEEDS_SAFEGUARDING[track] : TRACK_COPY[track].needs;
+}
+
 const IDENTITY: Requirement = {
   key: 'identity',
   documentType: 'identity_doc',
@@ -186,7 +200,13 @@ const studyProofAlone = (today: string): Requirement => ({
 });
 
 // studying: the answer to "Are you studying to teach?" (null: not asked or not answered). oneUpload: the database's switch (false where it is off or unknown).
-export function requirementsFor(track: TutorTrack, studying: boolean | null = null, oneUpload = false, today: string = todayIsoSAST()): Requirement[] {
+// safeguardingOn: the safeguarding switch (PM line 181). ON, the police certificate leaves the list; OFF (and unknown) the list is exactly as before.
+export function requirementsFor(track: TutorTrack, studying: boolean | null = null, oneUpload = false, today: string = todayIsoSAST(), safeguardingOn = false): Requirement[] {
+  const list = baseRequirementsFor(track, studying, oneUpload, today);
+  return safeguardingOn ? list.filter((r) => r !== POLICE) : list;
+}
+
+function baseRequirementsFor(track: TutorTrack, studying: boolean | null, oneUpload: boolean, today: string): Requirement[] {
   if (oneUpload && studying && track === 'beginner') return [IDENTITY, studyProofAlone(today), POLICE, PRACTICUM];
   const qualification = studying ? STUDY_PROOF : QUALIFICATION;
   return track === 'beginner'
@@ -317,8 +337,8 @@ export interface RequirementStatus {
 
 export const REJECTED_PROBLEM = 'The document you added was not accepted. Please add a new one.';
 
-export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): RequirementStatus[] {
-  return requirementsFor(track, studying, oneUpload, today).map((requirement) => {
+export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false, safeguardingOn = false): RequirementStatus[] {
+  return requirementsFor(track, studying, oneUpload, today, safeguardingOn).map((requirement) => {
     const ofType = docs.filter((d) => d.documentType === requirement.documentType || (requirement.alsoCounts ?? []).includes(d.documentType));
     const mine = ofType.filter((d) => d.status !== 'rejected');
     // Something was added but every copy was turned down.
@@ -337,14 +357,14 @@ export function requirementStatuses(track: TutorTrack, docs: UploadedDocumentSum
   });
 }
 
-export function missingRequirements(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): Requirement[] {
-  return requirementStatuses(track, docs, today, studying, oneUpload)
+export function missingRequirements(track: TutorTrack, docs: UploadedDocumentSummary[], today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false, safeguardingOn = false): Requirement[] {
+  return requirementStatuses(track, docs, today, studying, oneUpload, safeguardingOn)
     .filter((s) => s.requirement.required && !s.done)
     .map((s) => s.requirement);
 }
 
-export function isOnboardingComplete(track: TutorTrack, docs: UploadedDocumentSummary[], consented: boolean, today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false): boolean {
-  return consented && missingRequirements(track, docs, today, studying, oneUpload).length === 0;
+export function isOnboardingComplete(track: TutorTrack, docs: UploadedDocumentSummary[], consented: boolean, today = todayIsoSAST(), studying: boolean | null = null, oneUpload = false, safeguardingOn = false): boolean {
+  return consented && missingRequirements(track, docs, today, studying, oneUpload, safeguardingOn).length === 0;
 }
 
 export const STUDY_QUESTION = {

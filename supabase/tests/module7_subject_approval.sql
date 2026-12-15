@@ -52,6 +52,7 @@ begin
       begin
         insert into public.tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level)
         values (p_tutor, p_subject, p_cur::public.curriculum_type, 'Grade 8', 'Grade 12') returning id into v;
+        perform pg_temp.seed_verified_mark(p_tutor, p_subject);
         return v;
       end $f$ $mk$;
 

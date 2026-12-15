@@ -94,7 +94,8 @@ begin
 
   v := pg_temp.pre(vo, t1, 'caps', 'Accounting', 'Grade 10', 'Grade 12', 'Accounting teacher for years');
   p3 := v::uuid;
-  perform pg_temp.run_as(t1, format('with x as (delete from public.tutor_subject_competencies where tutor_id = %L and subject_name = %L returning 1) select count(*)::text from x', t1, 'Accounting'));
+  -- stage 1 (PM line 169 (e)): a tutor can no longer DELETE a subject; "Stop offering" keeps a tombstone and takes the subject out of what families see
+  perform pg_temp.run_as(t1, format('select public.tutor_stop_offering((select id from public.tutor_subject_competencies where tutor_id = %L and subject_name = %L))::text', t1, 'Accounting'));
   r := r || pg_temp.chk('T1', 'the tutor removes it and the record says so', pg_temp.comp(t1, 'Accounting') || ' ' || (select (removed_by_tutor_at is not null)::text from admin_subject_preapprovals where id = p3), 'none true');
   r := r || pg_temp.chk('T2', 'withdrawing afterwards changes nothing and sends nothing', pg_temp.run_as(vo, format('select public.admin_withdraw_preapproval(%L, %L)', p3, 'Tidying the record up')) || ' ' || pg_temp.notes(t1, 'subject_preapproval_withdrawn'), 'already_removed 1');
 

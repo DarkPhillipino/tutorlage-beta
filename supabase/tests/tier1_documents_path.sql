@@ -182,6 +182,7 @@ begin
     r := r || format('C2 %s mark 65 (under 70) is checked and Module 7 passed: nothing verified (%s), competency=%s, academic_ok=%s',
       case when n = 0 and pg_temp.comp(tc, 'Mathematics') = 'none' and j ->> 'academic_ok' = 'false' then 'ok' else 'FAIL' end, n, pg_temp.comp(tc, 'Mathematics'), j ->> 'academic_ok') || E'\n';
     -- td: already verified (the old self-mark), Grade 11 to 12: left exactly as it is
+    perform pg_temp.seed_verified_mark(td, 'Mathematics');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
       values (td, 'Mathematics', 'caps', 'Grade 11', 'Grade 12', 'verified');
     rd := pg_temp.record(td, 'Mathematics', 75);

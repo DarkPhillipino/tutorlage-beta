@@ -82,7 +82,7 @@ export const TutorOnboardingFlow: React.FC<FlowProps> = ({ tutorId, state, reloa
     };
     return (
       <Suspense fallback={<PageLoading />}>
-        <TutorTypePage selected={selected} onSelect={setSelected} onContinue={handleContinue} isSaving={saving} error={error} onSignOut={signOut} />
+        <TutorTypePage selected={selected} onSelect={setSelected} onContinue={handleContinue} isSaving={saving} error={error} onSignOut={signOut} safeguardingOn={state.safeguardingOn === true} />
       </Suspense>
     );
   }
@@ -102,6 +102,7 @@ export const TutorOnboardingFlow: React.FC<FlowProps> = ({ tutorId, state, reloa
         onDone={onDone}
         onSkip={onSkip}
         onSignOut={signOut}
+        safeguardingOn={state.safeguardingOn === true}
       />
     </Suspense>
   );

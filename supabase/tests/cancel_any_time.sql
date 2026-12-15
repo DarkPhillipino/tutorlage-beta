@@ -98,6 +98,7 @@ begin
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status, issued_on)
     values (v_t, 'police_clearance'::public.doc_type, 'fixture/police-' || v_t, 'verified'::public.verification_status, (now() at time zone 'Africa/Johannesburg')::date);
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Cancel test school', 'caps', c_caps) returning id into s1;
+  perform pg_temp.seed_verified_mark(v_t, 'Zorology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
     values (v_t, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified');
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select v_t, d, '00:00', '24:00' from generate_series(0, 6) d;

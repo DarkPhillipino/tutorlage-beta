@@ -16,6 +16,7 @@ import { emailForPaystack, plainPaystackMessage } from './paystackEmail';
 import { cardCheckoutDecision } from './cardCheckout';
 import { callerAddress, createRateLimit } from './rateLimit';
 import { createOzowProvider, ozowConfigFromEnv } from './ozow';
+import { createSafeguardingUploads, mountSafeguardingUploadRoutes } from './safeguardingUploads';
 import { OZOW_PAYMENTS_ONLY_SECRET_NAMES, OZOW_PAYMENTS_PROVIDER, createOzowPaymentsProvider, ozowPaymentsConfigFromEnv } from './ozowPayments';
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
@@ -172,7 +173,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  // X-Document-Type, X-File-Name and X-File-Type: the safeguarding upload route (server/safeguardingUploads.ts) takes the file's raw bytes as the body.
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Document-Type, X-File-Name, X-File-Type');
   if (req.method === 'OPTIONS') {
     res.sendStatus(204);
     return;
@@ -1590,6 +1592,28 @@ app.post('/api/signup/tutor-by-link', rateLimit(8, 60_000), async (req, res) => 
 // with the shared secret WALLET_JOB_SECRET (the same value is the Vault secret wallet_job_secret). It asks Ozow about payments that never got a message.
 mountOnlineRoutes(app, onlineTopUps, { rateLimit });
 // --- ONLINE TOP-UPS: END ---
+
+// --- SAFEGUARDING UPLOADS (PM line 187, phase 2): the tutor's safeguarding documents, checked by content and stored with the server key ---
+// The database refuses every call while the switch safeguarding_form_open is OFF (as shipped), so these routes do nothing until it is on.
+mountSafeguardingUploadRoutes(app, createSafeguardingUploads({
+  userIdFromToken: async (token) => {
+    const { data, error } = await db.auth.getUser(token);
+    return error || !data.user ? null : data.user.id;
+  },
+  rpc: async (name, args) => {
+    const { data, error } = await db.rpc(name, args);
+    return { data, error: error ? { message: error.message, code: error.code } : null };
+  },
+  storeFile: async (path, bytes, mime) => {
+    const { error } = await db.storage.from('tutor-documents').upload(path, bytes, { contentType: mime, upsert: false });
+    return { error: error ? error.message : null };
+  },
+  deleteFile: async (path) => {
+    const { error } = await db.storage.from('tutor-documents').remove([path]);
+    return { error: error ? error.message : null };
+  },
+}), { rateLimit });
+// --- SAFEGUARDING UPLOADS: END ---
 
 app.listen(PORT, () => {
   console.log(`Payments API listening on http://localhost:${PORT}`);

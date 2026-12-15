@@ -119,6 +119,7 @@ begin
   update profiles set created_at = now() - interval '12 days' where id = u3;
   update profiles set created_at = now() - interval '13 days' where id = u4;
   insert into tutor_onboarding (tutor_id, track, consented_at, consent_version) values (u1, 'beginner', now() - interval '17 days', 'test');
+  perform pg_temp.seed_verified_mark(u1, 'Zz Test Subject');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status, created_at)
     values (u1, 'Zz Test Subject', 'caps', 'Grade 8', 'Grade 10', 'verified', now() - interval '17 days');
   insert into tutor_verification_documents (tutor_id, document_type, document_url, uploaded_at) values (u1, 'identity_doc', u1 || '/id.pdf', now() - interval '16 days');

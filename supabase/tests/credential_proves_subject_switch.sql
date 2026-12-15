@@ -48,6 +48,7 @@ begin
     insert into public.tier1_training (tutor_id, module, result, method, conduct_accepted_at) values (v_tut, 7, 'complete', 'scenario_check', now());
     insert into public.tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
       values (v_tut, 'Mathematics', v_cur::public.curriculum_type, 'Grade 8', 'Grade 12', 'pending');
+    perform pg_temp.seed_verified_mark(v_tut, 'Mathematics');
     insert into public.tutor_verification_documents (tutor_id, document_type, document_url, status) values (v_tut, 'teaching_qualification', 'fixture/' || v_tut, 'verified') returning id into v_doc;
     insert into public.tutor_credentials (tutor_id, credential_code, document_id, status, obtained_on, verified_by, verified_at) values (v_tut, 'exam_marker', v_doc, 'verified', current_date, v_off, now());
     r := r || 'S0 setup: a super admin, an officer, a finance manager, a tutor with Module 7, one pending subject and a verified exam-marker credential' || E'\n';
@@ -71,8 +72,8 @@ begin
     r := r || pg_temp.chk('K12', 'an unknown credential is refused', pg_temp.run_as(v_sa, format('select public.admin_set_credential_proves_subject(%L, true)::text', 'no_such_credential')), 'ERR: No such credential');
     r := r || pg_temp.chk('K13', 'the built-in assigned-by-an-admin level can never be ticked', (pg_temp.run_as(v_sa, format('select public.admin_set_credential_proves_subject(%L, true)::text', 'admin_assigned')) like 'ERR: The built-in%has no document%')::text, 'true');
     r := r || pg_temp.chk('K14', 'yes or no must be given', pg_temp.run_as(v_sa, format('select public.admin_set_credential_proves_subject(%L, null)::text', 'exam_marker')), 'ERR: Say yes or no');
-    r := r || pg_temp.chk('K15', 'every other credential keeps its flag (the nine that prove competence are still true)',
-      (select count(*)::text from credential_definitions where proves_subject_competence), '9');
+    r := r || pg_temp.chk('K15', 'every other credential keeps its flag (the seven that prove competence are still true; student_teacher_enrolled and practicum_complete were switched off by the stage 1 migration, PM line 169 (d))',
+      (select count(*)::text from credential_definitions where proves_subject_competence), '7');
   exception when others then
     r := r || E'ABORT before the end: ' || sqlerrm || E'\n';
   end;

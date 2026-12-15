@@ -65,6 +65,7 @@ begin
   update profiles set created_at = now() - interval '60 days', promo_code_id = null where id in (pa, p2);
   update tutor_profiles set is_verified = true, current_tier_id = 2, current_sub_tier_id = '2C', credential_floor_sub_tier_id = null, institution_id = null where id = ta;
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status, issued_on) values (ta, 'police_clearance', 'fixture/p-' || ta, 'verified', (now() - interval '3 months')::date);
+  perform pg_temp.seed_verified_mark(ta, 'Zorology');
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values (ta, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified');
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select ta, d, '07:00'::time, '20:00'::time from generate_series(0, 6) d;
   insert into tutor_public_profile (tutor_id, is_public) values (ta, true) on conflict (tutor_id) do update set is_public = true, withdrawn_at = null;

@@ -151,6 +151,7 @@ begin
   insert into tutor_verification_documents (tutor_id, document_type, document_url, status, issued_on)
     select tt, 'police_clearance'::public.doc_type, 'fixture/police-' || tt, 'verified'::public.verification_status, (now() at time zone 'Africa/Johannesburg')::date from unnest(array[v_t, v_t2]) tt;
   insert into schools_institutions (name, curriculum, curriculum_id) values ('ZZ Same day test school', 'caps', c_caps) returning id into s1;
+  perform pg_temp.seed_verified_mark(tt, 'Zorology') from unnest(array[v_t, v_t2]) tt;
   insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status)
     select tt, 'Zorology', 'caps', 'Grade 8', 'Grade 12', 'verified' from unnest(array[v_t, v_t2]) tt;
   insert into tutor_availability (tutor_id, day_of_week, start_time, end_time) select tt, d, '00:00', '24:00' from unnest(array[v_t, v_t2]) tt, generate_series(0, 6) d;

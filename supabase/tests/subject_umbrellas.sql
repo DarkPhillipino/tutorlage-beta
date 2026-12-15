@@ -37,6 +37,10 @@ begin
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data)
     select x, z, 'authenticated', 'authenticated', 'um.t.' || x || '@example.invalid', jsonb_build_object('role', 'tutor', 'first_name', 'Tt', 'date_of_birth', adult), '{}' from unnest(array[t1, t2, t3, t4, t5]) x;
     update tutor_profiles set is_verified = true where id = any (array[t1, t2, t3, t4, t5]);
+    perform pg_temp.seed_verified_mark(t1, 'Social Sciences');
+    perform pg_temp.seed_verified_mark(t2, 'Natural Sciences and Technology');
+    perform pg_temp.seed_verified_mark(t3, 'History');
+    perform pg_temp.seed_verified_mark(t5, 'Zz Umbrella');
     insert into tutor_subject_competencies (tutor_id, subject_name, curriculum, min_grade_level, max_grade_level, verification_status) values
       (t1, 'Social Sciences', 'caps', 'Grade 4', 'Grade 9', 'verified'),
       (t2, 'Natural Sciences and Technology', 'caps', 'Grade 4', 'Grade 9', 'verified'),
