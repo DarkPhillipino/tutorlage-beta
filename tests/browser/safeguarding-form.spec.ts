@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
-import { test, expect, signInFake } from './fixtures';
+import { test, expect, signInFake, screenSizes } from './fixtures';
 
 // SAFEGUARDING PHASE 2 (PM lines 187 (d), (e), 191 (a) and 198 (a)): the card on the Teaching page and the five-step form at /safeguarding, on a finished build with a made-up tutor.
 // Every database and server answer is given here, in the shapes the real functions returned on the dev database (rolled back, 14 Dec 2026). No real data and
@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => ({ status, contentType: 'applicati
 const ME = '00000000-0000-4000-8000-000000000001';
 const AT = '2026-12-14T07:00:00.000000+00:00';
 const SHOTS = process.env.SAFEGUARDING_SHOTS;
-const SIZES = [[375, 812], [1280, 585], [1920, 1080]] as const;
+const SIZES = screenSizes([[375, 812], [1280, 585], [1920, 1080]]);
 const AUTH_BODY = "Tutorlage facilitates independent tutoring and coaching services. Depending on the services I intend to provide and the recipients I intend to teach, applicable safeguarding verification may be required.\n\nI authorise Tutorlage and its appropriately authorised representatives, where legally permitted, to collect and process the information and documentation necessary for applicable screening enquiries, prepare and submit authorised applications concerning my particulars, receive information where disclosure is legally permitted, and assess the relevant verification outcomes for the purpose of determining my tutoring eligibility.\n\nI confirm that the information and documentation I provide are accurate to the best of my knowledge.\n\nI understand that incomplete verification may restrict the recipients I am permitted to teach.\n\nI understand that this authorisation does not grant Tutorlage unrestricted access to confidential government registers or permit processing beyond applicable law.\n\nMy information will be handled in accordance with Tutorlage's approved privacy notice and applicable South African legislation.";
 
 type Doc = { id: string; role: string; status: string; file_name: string; bytes: number | null; mime: string | null; uploaded_at: string; reused: boolean; note: null };
@@ -161,8 +161,8 @@ test('switch OFF: neither the dashboard nor the Teaching page has a safeguarding
   await page.goto('/safeguarding');
   await expect(page.getByRole('heading', { name: "We can't find that page" })).toBeVisible({ timeout: 15_000 });
   await expect(form(page)).toHaveCount(0);
-  // nothing but the form's question whether it is open: no save, no file, nothing else of the form
-  expect([...new Set(w.calls.map((c) => c.name))]).toEqual(['my_safeguarding_form']);
+  // nothing but the two questions whether there is anything to show (the checklist's and the form's): no save, no file
+  expect([...new Set(w.calls.map((c) => c.name))].sort()).toEqual(['my_safeguarding_dashboard', 'my_safeguarding_form']);
   expect(crashes(problems.pageErrors)).toEqual([]);
   expect(real(problems.consoleErrors)).toEqual([]);
 });

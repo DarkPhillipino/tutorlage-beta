@@ -318,9 +318,9 @@ begin
     r := r || pg_temp.has('R10', 'a signed-out visitor reads nothing (no grant)', pg_temp.run_anon('select count(*)::text from public.safeguarding_cases'), 'ERR:%permission denied%');
     r := r || pg_temp.has('R11', 'nor decisions', pg_temp.run_anon('select count(*)::text from public.safeguarding_verification_decisions'), 'ERR:%permission denied%');
     r := r || pg_temp.has('R12', 'nor pathways', pg_temp.run_anon('select count(*)::text from public.safeguarding_pathways'), 'ERR:%permission denied%');
-    r := r || pg_temp.chk('R13', 'row security is on for all five new tables',
-      (select string_agg(c.relname || '=' || c.relrowsecurity::text, ' ' order by c.relname) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname like 'safeguarding\_%' and c.relkind = 'r'),
-      'safeguarding_cases=true safeguarding_pathways=true safeguarding_policy_events=true safeguarding_policy_versions=true safeguarding_verification_decisions=true');
+    r := r || pg_temp.chk('R13', 'row security is on for every safeguarding table (the five of phase 1 and every later one)',
+      (select (count(*) >= 5)::text || '/' || count(*) filter (where not c.relrowsecurity)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname like 'safeguarding\_%' and c.relkind = 'r'),
+      'true/0');
     r := r || pg_temp.chk('R14', 'no signed-in user may insert, update or delete any of them',
       (select count(*)::text from information_schema.role_table_grants where table_schema = 'public' and table_name like 'safeguarding\_%' and grantee in ('authenticated', 'anon') and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')), '0');
     r := r || pg_temp.chk('R14b', 'the server key has no write right either (revoked by name)',

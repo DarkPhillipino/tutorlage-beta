@@ -48,7 +48,7 @@ interface TeachingProfilePanelProps {
   // Shown in the Level progress card, under the level itself.
   standing?: React.ReactNode;
   // The safeguarding card (draws nothing while its switch is off), under Documents on Profile & verification.
-  safeguarding?: React.ReactNode;
+  safeguarding?: (openDocuments: () => void) => React.ReactNode;
   // Tells the page which parts hold unsaved changes.
   onDirty: (key: string, dirty: boolean) => void;
 }
@@ -355,7 +355,7 @@ export const TeachingProfilePanel: React.FC<TeachingProfilePanelProps> = ({ tuto
     <div className="teaching-grid" data-tab-panel="profile-verification">
       <div className="teaching-column">
         <DocumentsSummaryCard facts={docFacts} failed={docsFailed} onManage={() => setDocsOpen(true)} />
-        {safeguarding}
+        {safeguarding?.(() => setDocsOpen(true))}
         {receipts && <div className="empty:hidden">{receipts}</div>}
       </div>
       <div className="teaching-column">

@@ -22,6 +22,8 @@ const TEACHING_TYPES = new Set([
   'tier_promotion', 'tier_demotion', 'tier_freeze', 'public_page_live', 'weekly_post_ready', 'hours_autofilled',
   // subjects approved or not, and an approval made in advance or withdrawn
   'subject_verified', 'subject_rejected', 'subject_preapproved', 'subject_preapproval_withdrawn',
+  // safeguarding phase 4: a check recorded, something more needed, or an enquiry sent (the Profile & verification tab holds the checklist)
+  'safeguarding',
 ]);
 const TERMS_TYPES = new Set(['terms_updated']);
 

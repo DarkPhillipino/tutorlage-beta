@@ -35,7 +35,21 @@ export interface PublicTutorPage {
   plans: boolean;
   // Her approved photo as a small JPEG data address, or null (no photo, or not yet approved: the database answers it only for an approved photo on a page that is on).
   photo: string | null;
+  // Safeguarding (CEO spec s14 to s19): null while enforcement is off, which is the page exactly as before.
+  safeguarding?: 'complete' | 'pending' | null;
 }
+
+// Safeguarding words, kept apart from the page's own copy: they are the CEO specification's sentences and show only while enforcement is on.
+export const SAFEGUARDING_PUBLIC_COPY = {
+  pendingHeading: 'Currently completing verification.',
+  pending: 'This tutor is currently completing safeguarding verification and is not yet available for bookings.',
+  pendingShort: 'Not yet available for bookings',
+  completeHeading: 'Available for eligible bookings.',
+  completeLabel: 'Safeguarding checks completed',
+  complete: 'This tutor has completed Tutorlage\u2019s applicable safeguarding screening and training requirements.',
+  recipient: 'Recipient eligibility will be checked before booking.',
+  limit: 'Screening verifies specific requirements at the relevant time. It does not constitute a guarantee of future conduct.',
+} as const;
 
 export const PUBLIC_PAGE_COPY = {
   notFound: 'This page is not available.',
@@ -171,6 +185,7 @@ export function parsePublicPage(data: unknown): PublicTutorPage | null {
     booksOnConfirm: d.books_on_confirm === true,
     plans: d.books_on_confirm === true && d.plans === true,
     photo: safePhoto(d.photo),
+    safeguarding: d.safeguarding === 'complete' || d.safeguarding === 'pending' ? d.safeguarding : null,
   };
 }
 

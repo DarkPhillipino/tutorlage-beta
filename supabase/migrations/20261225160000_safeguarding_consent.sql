@@ -338,7 +338,7 @@ begin
     -- neutral on purpose: nothing about screening, consent or checks reaches the family
     insert into public.notifications (profile_id, type, title, body, related_session_id)
     select distinct p, 'safeguarding_lesson', 'A lesson cannot go ahead as booked',
-           'Your lesson with ' || v_name || ' on ' || to_char(s.scheduled_start at time zone 'Africa/Johannesburg', 'FMDy FMDD Mon "at" HH24:MI')
+           'Your lesson with ' || v_name || ' on ' || to_char(s.scheduled_start at time zone 'Africa/Johannesburg', 'FMDy FMDD Mon "at" HH24:MI') || ' SAST'
            || ' cannot go ahead as booked. You can cancel it' || case when v_free then '' else ' for a full refund' end
            || ' and book another tutor. If nothing changes, it is cancelled' || case when v_free then '' else ' and refunded in full' end || ' at its start time.', s.id
       from unnest(array[s.student_id, s.booked_by_profile_id]) as p where p is not null;
@@ -584,7 +584,7 @@ begin
     -- a lesson the family was told about goes ahead only if the tutor is eligible again
     insert into public.notifications (profile_id, type, title, body, related_session_id)
     select distinct p, 'safeguarding_lesson', 'Your lesson can go ahead as booked',
-           'Your lesson on ' || to_char(s.scheduled_start at time zone 'Africa/Johannesburg', 'FMDy FMDD Mon "at" HH24:MI') || ' can go ahead as booked.', s.id
+           'Your lesson on ' || to_char(s.scheduled_start at time zone 'Africa/Johannesburg', 'FMDy FMDD Mon "at" HH24:MI') || ' SAST' || ' can go ahead as booked.', s.id
       from public.safeguarding_consent_events e
       join public.sessions s on s.id = (e.detail ->> 'session')::uuid
       cross join lateral unnest(array[s.student_id, s.booked_by_profile_id]) as p

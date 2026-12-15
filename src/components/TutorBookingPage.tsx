@@ -42,6 +42,7 @@ import { BankMainCheckout } from './BankMainCheckout';
 import { TutorPageMissing } from './TutorPageMissing';
 import { PageLoading } from './PageLoading';
 import { LINK_BUTTON, LINK_CARD, LINK_HEADING, LINK_INPUT, LINK_LABEL, LinkShell, TutorHero } from './LinkShell';
+import TutorSafeguardingStatus from './TutorSafeguardingStatus';
 
 const client = supabase as unknown as PublicPageClient;
 const headerLink = 'text-sm font-bold text-slate-200 hover:text-white py-2 cursor-pointer';
@@ -390,6 +391,19 @@ export function TutorBookingPage({ code, shown }: { code: string; shown: PublicT
     return frame(
       <ConfirmBooking lesson={step.lesson} price={step.price} promoLine={step.promoLine} creditLeft={step.left} busy={isSending} error={stepError} onConfirm={() => void confirm()} onChange={() => { setStep(null); setStepError(null); }} cancelSelf={cancelRule.sentence} />,
       true,
+    );
+  }
+
+  // A tutor whose safeguarding checks are not complete cannot be booked: no lesson form and no price to pay, only why, the way back and the family's own earlier requests.
+  if (page.safeguarding === 'pending') {
+    return frame(
+      <>
+        {plan.mine}
+        <section className={`${LINK_CARD} space-y-3`}>
+          <TutorSafeguardingStatus status="pending" />
+          <Link to={pagePath(code)} className="inline-block text-sm font-bold text-[#15803D] hover:underline">Back to {name}&apos;s page</Link>
+        </section>
+      </>,
     );
   }
 

@@ -58,7 +58,7 @@ const queue = read('src/components/AvailableRequestsQueue.tsx');
 const data = read('src/lib/clearanceData.ts');
 const detail = read('admin/src/pages/TutorVerificationDetail.tsx');
 const panel = read('src/components/VerificationDocumentsPanel.tsx');
-check('E1 the tokens the app knows are exactly the ones the migration raises', Object.keys(CLEARANCE_COPY).every((t) => migration.includes(`'${t}'`)) && /return 'police_clearance_expired'/.test(migration) && /return 'police_clearance_missing'/.test(migration));
+check('E1 the tokens the app knows are exactly the ones the migration raises', Object.keys(CLEARANCE_COPY).every((t) => (t.startsWith('safeguarding_') ? read('supabase/migrations/20261224120000_safeguarding_capabilities.sql') : migration).includes(`'${t}'`)) && /return 'police_clearance_expired'/.test(migration) && /return 'police_clearance_missing'/.test(migration));
 check('E2 the approval token the admin reads is the one the migration raises', /raise exception 'approval_needs_documents:%'/.test(migration) && /'identity_missing'/.test(migration));
 check('E3 both accept functions call the shared check and raise its token', (migration.match(/v_problem := public\.police_clearance_problem\(/g) ?? []).length === 2 && (migration.match(/raise exception '%', v_problem using errcode = '42501'/g) ?? []).length === 2);
 check('E4 the accept functions are the only functions the migration replaces', ['claim_session_request', 'accept_session_request'].every((f) => new RegExp(`create or replace function public\\.${f}\\(`).test(migration)) && (migration.match(/create or replace function public\.(?!police_clearance_problem|enforce_tutor_documents_on_verify|my_police_clearance_status|claim_session_request|accept_session_request)/g) ?? []).length === 0);

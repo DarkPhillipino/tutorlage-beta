@@ -13,6 +13,7 @@ import { TutorShell, type TutorSection } from './components/TutorShell';
 import { useWalletVisible } from './lib/walletHooks';
 import { TEACHING_PATH, confirmLeaveTeaching, opensOnTeach, teachingTabHref } from './lib/teachingPage';
 import { SAFEGUARDING_PATH } from './lib/safeguardingForm';
+import { COURSE_PATH } from './lib/safeguardingCourse';
 import NotFound from './pages/NotFound';
 import { FoundingTeachGate } from './components/FoundingGate';
 import { AboutPage } from './components/AboutPage';
@@ -51,6 +52,7 @@ import { institutionSaveTarget, institutionMessage, savesOnOwnProfile } from './
 
 // Loaded only on the safeguarding address, so the app's first load is as it was.
 const SafeguardingForm = React.lazy(() => import('./pages/SafeguardingForm'));
+const SafeguardingCourse = React.lazy(() => import('./pages/SafeguardingCourse'));
 
 export default function App() {
   const navigate = useNavigate();
@@ -255,8 +257,9 @@ export default function App() {
   // SAFEGUARDING PHASE 2: the five-step form has its own address inside the tutor's frame. The form says when the switch is OFF, and the address is then "not found".
   const onSafeguardingPage = location.pathname === SAFEGUARDING_PATH;
   const [safeguardingClosed, setSafeguardingClosed] = useState(false);
+  const onCoursePage = location.pathname === COURSE_PATH;
   const leaveTeachingPage = () => {
-    if (window.location.pathname.endsWith(TEACHING_PATH) || window.location.pathname.endsWith(SAFEGUARDING_PATH)) navigate('/');
+    if (window.location.pathname.endsWith(TEACHING_PATH) || window.location.pathname.endsWith(SAFEGUARDING_PATH) || window.location.pathname.endsWith(COURSE_PATH)) navigate('/');
   };
   // `section` (from the tutor dashboard's buttons) opens the page at a tab of it (11 Dec 2026): /teaching?tab=availability, or /teaching?tab=profile-verification#public-page. The type check
   // matters because this function is also given to click handlers.
@@ -303,6 +306,12 @@ export default function App() {
     if (role !== 'tutor') navigate('/', { replace: true });
     else { setActiveNav('teach'); setView('teach'); }
   }, [onSafeguardingPage, role]);
+
+  useEffect(() => {
+    if (!onCoursePage || !role) return;
+    if (role !== 'tutor') navigate('/', { replace: true });
+    else { setActiveNav('teach'); setView('teach'); }
+  }, [onCoursePage, role]);
 
   // Left-nav clicks (Learn/Teach/About, and Schools/Resources while they're
   // hidden in Header.tsx) double as view switches: Teach and About jump to
@@ -524,10 +533,10 @@ export default function App() {
   };
 
   // The Learn dashboard (booking hero + Ways to learn): cool-grey page, wide layout. Every other screen keeps the usual look.
-  const onDashboard = view === 'home' && activeNav === 'learn' && !((onTeachingPage || onSafeguardingPage) && role === 'tutor');
+  const onDashboard = view === 'home' && activeNav === 'learn' && !((onTeachingPage || onSafeguardingPage || onCoursePage) && role === 'tutor');
   // THE TUTOR'S FRAME (9 Dec 2026): a tutor's own screens (dashboard, Teaching page, Sessions & history, Wallet) sit beside the navy sidebar.
-  const inTutorShell = role === 'tutor' && !!user && (onTeachingPage || onSafeguardingPage || view === 'teach' || view === 'sessions' || view === 'wallet');
-  const tutorSection: TutorSection = onTeachingPage ? 'teaching' : onSafeguardingPage ? 'teaching' : view === 'sessions' ? 'sessions' : view === 'wallet' ? 'wallet' : 'dashboard';
+  const inTutorShell = role === 'tutor' && !!user && (onTeachingPage || onSafeguardingPage || onCoursePage || view === 'teach' || view === 'sessions' || view === 'wallet');
+  const tutorSection: TutorSection = onTeachingPage ? 'teaching' : onSafeguardingPage || onCoursePage ? 'teaching' : view === 'sessions' ? 'sessions' : view === 'wallet' ? 'wallet' : 'dashboard';
   const { visible: walletVisible } = useWalletVisible(user?.id, role !== 'tutor');
   const tutorFirstName = (profile?.fullName ?? '').trim().split(/\s+/)[0] || undefined;
   const frame = (children: React.ReactNode) => inTutorShell ? (
@@ -580,7 +589,11 @@ export default function App() {
       {/* The About page (redesign 10 Dec 2026) runs its sections the full width of the window, so it gets no side padding or width limit here. */}
       <main className={`main-tight flex-1 ${view === 'about' && !(onTeachingPage && role === 'tutor') ? 'max-w-none px-0! py-0!' : inTutorShell ? 'max-w-none px-4 sm:px-6 lg:px-6 py-5 lg:py-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 py-6 sm:py-8 lg:py-10' : 'max-w-7xl lg:px-8 py-8 sm:py-12'} w-full mx-auto px-4 sm:px-6`}>
 
-        {onSafeguardingPage && role === 'tutor' ? (
+        {onCoursePage && role === 'tutor' ? (
+          <Suspense fallback={null}>
+            <SafeguardingCourse onBack={() => { navigate(teachingTabHref('profile-verification')); window.scrollTo({ top: 0 }); }} />
+          </Suspense>
+        ) : onSafeguardingPage && role === 'tutor' ? (
           <Suspense fallback={null}>
             <SafeguardingForm onBack={() => { navigate(teachingTabHref('profile-verification')); window.scrollTo({ top: 0 }); }} onClosed={() => setSafeguardingClosed(true)} />
           </Suspense>
@@ -726,7 +739,7 @@ export default function App() {
       {/* Suggestions box (CEO, 5 Nov 2026): on both sides since 9 Nov 2026 (the learn page and the Teach page), for a signed-in person only, just above the footer.
           Not on the wallet, sessions, prices, tiers or about screens. One component and one 5-a-day limit for both. Not on the Teaching page (11 Dec 2026, specification section 19): it is
           a box for ideas about the whole platform, not part of managing teaching, so it stays on the dashboards. */}
-      {(view === 'home' || view === 'teach') && user && !onTeachingPage && !onSafeguardingPage && (
+      {(view === 'home' || view === 'teach') && user && !onTeachingPage && !onSafeguardingPage && !onCoursePage && (
         <div className={`w-full ${inTutorShell ? 'px-4 sm:px-6 lg:px-6' : onDashboard ? 'max-w-[1680px] lg:px-10 xl:px-12 mx-auto px-4 sm:px-6' : 'max-w-7xl lg:px-8 mx-auto px-4 sm:px-6'} pb-10`}>
           <PlatformSuggestionBox client={suggestionDb} audience={role === 'tutor' ? 'tutor' : 'learner'} accountRole={role} />
         </div>

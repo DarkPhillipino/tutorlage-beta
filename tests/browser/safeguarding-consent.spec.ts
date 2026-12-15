@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, Route } from '@playwright/test';
-import { test, expect, signInFake } from './fixtures';
+import { test, expect, signInFake, screenSizes } from './fixtures';
 
 // SAFEGUARDING CONSENT WITHDRAWAL (PM line 199 (b), (d), (e)): "Privacy and screening permissions" in the account window, on a finished build with a
 // made-up tutor. Every database answer is given here, in the shape of my_safeguarding_consent (proved on the dev database, rolled back:
@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) => ({ status, contentType: 'applicati
 const ME = '00000000-0000-4000-8000-000000000001';
 const AT = '2026-12-14T07:00:00.000000+00:00';
 const SHOTS = process.env.SAFEGUARDING_SHOTS;
-const SIZES = [[375, 812], [1280, 585], [1920, 1080]] as const;
+const SIZES = screenSizes([[375, 812], [1280, 585], [1920, 1080]]);
 const WORDS = 'Tutorlage is committed to maintaining a responsible and trusted learning environment (test copy of the stored wording).\n\nWithdrawal of consent\nWhere Tutorlage relies on my consent, I may withdraw it (test copy).\n\nBy accepting this authorisation, I confirm that I have read and understood its contents.';
 const TITLE = 'Tutorlage Safeguarding Screening Authorisation';
 

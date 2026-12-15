@@ -8,6 +8,8 @@ import { useAuth } from '../lib/AuthContext';
 import { formatSaTime } from '../lib/saTime';
 import { RoomCall } from '../lib/roomCall';
 import { supabaseTransport } from '../lib/roomTransport';
+import ReportConcern from '../components/ReportConcern';
+import { CONCERN_WORDS } from '../lib/lessonConcern';
 import {
   RoomError,
   admitMember,
@@ -27,7 +29,7 @@ import {
 import type { Heartbeat, HeartbeatStatus, MyRoom, RoomJoin, RoomPerson, RoomState } from '../lib/videoRooms';
 
 // 'replaced': the same person opened the room in another tab or on another device, which now holds their place.
-type Phase = 'starting' | 'lobby' | 'in-call' | 'ended' | 'error' | 'replaced';
+type Phase = 'starting' | 'lobby' | 'in-call' | 'ended' | 'error' | 'replaced' | 'reported';
 
 const POLL_MS = 2500;
 const ICE_REFRESH_MS = 20 * 60 * 1000;
@@ -645,6 +647,13 @@ const RoomView: React.FC<{ code: string }> = ({ code }) => {
     await teardown();
     navigate('/', { replace: true });
   };
+  // The database has closed the room already: stop this visit's polling and let go of the camera.
+  const reported = async () => {
+    stopVisitRef.current?.();
+    enteredRef.current = false;
+    setPhase('reported');
+    await teardown();
+  };
   const endForEveryone = async () => {
     if (!window.confirm('End this room for everyone?')) return;
     stopVisitRef.current?.();
@@ -654,6 +663,15 @@ const RoomView: React.FC<{ code: string }> = ({ code }) => {
     navigate('/', { replace: true });
   };
 
+  if (phase === 'reported') {
+    return (
+      <Message
+        title={CONCERN_WORDS.sentTitle}
+        body={CONCERN_WORDS.sent}
+        action={<Link to="/" className="text-sm font-semibold text-[#15803D]">Back to Tutorlage</Link>}
+      />
+    );
+  }
   if (phase === 'error') {
     return (
       <Message
@@ -840,6 +858,7 @@ const RoomView: React.FC<{ code: string }> = ({ code }) => {
           <PhoneOff className="h-4 w-4" />
           Leave
         </button>
+        {isHost && isSessionRoom && join?.sessionId && <ReportConcern sessionId={join.sessionId} onSent={() => void reported()} />}
         {canManage && (
           <button type="button" onClick={endForEveryone} className="rounded-full bg-slate-700 px-4 py-3 text-sm font-semibold">
             End for everyone

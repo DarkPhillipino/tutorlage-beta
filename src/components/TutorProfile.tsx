@@ -159,10 +159,12 @@ export function HoursTiles({ heading, hours, note }: { heading: string; hours: s
         ))}
       </ul>
       {/* Laptops and larger: the reference's compact notice, a light grey strip like the tiles. Phones keep the approved outlined box. */}
-      <p className="mt-3 lg:mt-2 flex items-start lg:items-center gap-2.5 lg:gap-3 rounded-xl border border-[#E2E8F0] lg:border-transparent lg:bg-[#F1F5F9] px-4 py-3 lg:px-5 lg:py-2.5 text-sm lg:text-[15px] text-[#475569]" data-hours-note>
-        <Info className="w-5 h-5 shrink-0 mt-px lg:mt-0 text-[#475569]" aria-hidden="true" />
-        <span>{note}</span>
-      </p>
+      {note && (
+        <p className="mt-3 lg:mt-2 flex items-start lg:items-center gap-2.5 lg:gap-3 rounded-xl border border-[#E2E8F0] lg:border-transparent lg:bg-[#F1F5F9] px-4 py-3 lg:px-5 lg:py-2.5 text-sm lg:text-[15px] text-[#475569]" data-hours-note>
+          <Info className="w-5 h-5 shrink-0 mt-px lg:mt-0 text-[#475569]" aria-hidden="true" />
+          <span>{note}</span>
+        </p>
+      )}
     </section>
   );
 }

@@ -80,3 +80,8 @@ export async function signInFake(page: Page): Promise<void> {
 }
 
 export { expect };
+
+// The twelve window sizes of the safeguarding specification (s114: ten of them) plus the CEO's two laptop/desktop sizes. A normal run uses the spec file's own
+// three; with SAFEGUARDING_ALL_SIZES=1 every safeguarding screen is checked (and pictured) at all of them.
+const ALL_SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [768, 1024], [1024, 768], [1280, 585], [1366, 768], [1440, 900], [1920, 1080]] as const;
+export const screenSizes = (usual: readonly (readonly [number, number])[]) => (process.env.SAFEGUARDING_ALL_SIZES ? ALL_SIZES : usual);

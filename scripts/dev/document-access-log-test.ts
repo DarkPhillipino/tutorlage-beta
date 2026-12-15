@@ -105,7 +105,9 @@ async function main() {
   };
   const adminFiles = walk('admin/src');
   const signers = adminFiles.filter((f) => /createSignedUrls?\(/.test(read(f)));
-  check('in the admin app only documentAccess.ts calls createSignedUrl', signers.length === 1 && /documentAccess\.ts$/.test(signers[0]), signers.join(', '));
+  // organisationPaper.ts reads Tutorlage's own two papers (not a tutor's document), from its own restricted store only
+  const tutorSigners = signers.filter((f) => !(/organisationPaper\.ts$/.test(f) && (read(f).match(/storage\.from\('[^']*'\)/g) ?? []).join() === "storage.from('safeguarding-organisation')"));
+  check('in the admin app only documentAccess.ts opens a tutor\'s file with createSignedUrl', tutorSigners.length === 1 && /documentAccess\.ts$/.test(tutorSigners[0]), signers.join(', '));
   const openers = adminFiles.filter((f) => /openStoredDocument\(/.test(read(f)));
   check('the three places that open a stored file go through openStoredDocument (verification detail, Tier 1, school results)',
     ['TutorVerificationDetail.tsx', 'tier1.ts', 'schoolResults.ts'].every((n) => openers.some((f) => f.endsWith(n))), openers.join(', '));

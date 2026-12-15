@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, CircleHelp, Receipt, Ticket } from 'lucide-react';
 import { TeachingProfilePanel } from './TeachingProfilePanel';
 import { PublicPageCard } from './PublicPageCard';
-import { SafeguardingFormCard } from './SafeguardingFormCard';
+import { SafeguardingChecklist } from './SafeguardingChecklist';
 import { StandingCards } from './StandingCards';
 import { realStandingApi } from '../lib/standingData';
 import { PriceSliderCard } from './PriceSliderCard';
@@ -226,7 +226,7 @@ export const TeachingPage: React.FC<{ tutorId: string; onSessions: () => void }>
           help={<SessionsHelp />}
           // recruitment standards, stage 5: the progress of the first ratings, each subject's status, low ratings and requests, under Level progress (draws nothing while the switch recruitment_screens_on is off)
           standing={<StandingCards api={realStandingApi} />}
-          safeguarding={<SafeguardingFormCard />}
+          safeguarding={(openDocuments) => <SafeguardingChecklist onDocuments={openDocuments} onSubjects={() => goTab('subjects-pricing')} />}
         />
       </FoundingTeachingGate>
     </div>

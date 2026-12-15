@@ -10,6 +10,7 @@ import { BASE_PATH } from '../lib/siteUrl';
 import { TutorLevelCard, moneyFor, offerPrice } from '../components/TutorLevelCard';
 import { BOOK_BUTTON, BookLabel, HoursTiles, MobileBookBar, PROFILE_WIDTH, ProfileHero, ProfileTopBar, SubjectTiles, useScrolledPast } from '../components/TutorProfile';
 import { TutorPageMissing } from '../components/TutorPageMissing';
+import TutorSafeguardingStatus, { TutorPendingBarNote } from '../components/TutorSafeguardingStatus';
 
 // A tutor's own public page, /t/CODE (CEO, 24 Nov 2026; job P slice 1; reworked 25 Nov 2026, PM line 79; redesigned to the CEO's "Public tutor profile" specification, 10 Dec 2026). Public: no sign-in.
 // It is NEVER indexed by search engines: this page says noindex, nofollow itself, the static 404 page the host serves for this address says noindex, robots.txt disallows /t/ and the sitemap has no /t/
@@ -25,6 +26,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
   const { session, loading } = useAuth();
   const page = usePublicTutor(client, code);
   const bookRef = useRef<HTMLAnchorElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   useNoIndex();
 
@@ -46,8 +48,10 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
     document.title = page ? `${page.firstName} | Tutor on Tutorlage` : 'Page not available | Tutorlage';
   }, [page]);
 
-  const canBook = !!page && page.takingRequests;
-  const barShown = useScrolledPast(bookRef, canBook);
+  // A tutor whose safeguarding checks are not complete has no Book action at all (the database refuses the booking too).
+  const pending = page?.safeguarding === 'pending';
+  const canBook = !!page && page.takingRequests && !pending;
+  const barShown = useScrolledPast(pending ? noticeRef : bookRef, canBook || pending);
 
   if (page === undefined) {
     return (
@@ -63,7 +67,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
   // booked; a card with nothing in it is not drawn (and with no card on the left the Book card stands alone, centred).
   const hasSubjects = page.subjects.length > 0;
   const hasLeft = hasSubjects || !!page.hours;
-  const missing = [canBook ? null : COPY.notTaking(page.firstName, page.booksOnConfirm), hasSubjects ? null : COPY.subjectsPending(page.firstName)].filter(Boolean).join(' ');
+  const missing = [canBook || pending ? null : COPY.notTaking(page.firstName, page.booksOnConfirm), hasSubjects ? null : COPY.subjectsPending(page.firstName)].filter(Boolean).join(' ');
   const money = moneyFor(page);
 
   // Count the tap, then go on (at most 0.7 seconds is spent waiting for the count).
@@ -98,7 +102,8 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
           <div className={`${hasLeft ? 'lg:col-start-2' : 'lg:col-start-1'} lg:row-start-1 lg:sticky lg:top-4 min-w-0`} data-book-column>
             <TutorLevelCard page={page}>
               <div className="mt-5 xl:mt-6 space-y-3">
-                {canBook ? (
+                {page.safeguarding && <TutorSafeguardingStatus status={page.safeguarding} anchor={noticeRef} />}
+                {pending ? null : canBook ? (
                   <Link ref={bookRef} to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON} data-book>
                     <BookLabel label={COPY.book}>
                       {page.discount && (
@@ -129,7 +134,7 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
           {hasLeft && (
             <div className="space-y-4 lg:space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
               {hasSubjects && <SubjectTiles heading={COPY.subjectsHeading(page.firstName)} subjects={page.subjects} overall={overallRatingWords(ratings)} ratingFor={(subject) => subjectRatingWords(ratings, subject)} />}
-              {page.hours && <HoursTiles heading={COPY.hoursHeading(page.firstName)} hours={page.hours} note={COPY.hoursNote(page.firstName, page.booksOnConfirm)} />}
+              {page.hours && <HoursTiles heading={COPY.hoursHeading(page.firstName)} hours={page.hours} note={pending ? '' : COPY.hoursNote(page.firstName, page.booksOnConfirm)} />}
             </div>
           )}
         </div>
@@ -144,9 +149,13 @@ export default function TutorPublicPage({ client = supabase as unknown as Public
             </>
           }
         >
-          <Link to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON.replace('min-h-[60px]', 'min-h-[52px]').replace('text-lg', 'text-base').replace('gap-3', 'gap-2')} data-book-bar-button>
-            <BookLabel label={COPY.book} />
-          </Link>
+          {pending ? (
+            <TutorPendingBarNote />
+          ) : (
+            <Link to={bookPath(page.code)} onClick={book} className={BOOK_BUTTON.replace('min-h-[60px]', 'min-h-[52px]').replace('text-lg', 'text-base').replace('gap-3', 'gap-2')} data-book-bar-button>
+              <BookLabel label={COPY.book} />
+            </Link>
+          )}
         </MobileBookBar>
       )}
     </div>
