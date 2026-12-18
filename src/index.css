@@ -300,6 +300,9 @@ input[type="password"]::-ms-clear {
 .tutor-signup .google-signup-button svg { width: 20px; height: 20px; }
 .tutor-signup .reg-foot { margin: 22px 0 0; text-align: center; font-size: 15px; color: #101828; }
 
+.tutor-signup .reg-forgot { display: flex; justify-content: flex-end; margin-top: 8px; font-size: 14px; }
+.tutor-signup .reg-small { margin: 12px 0 0; text-align: center; font-size: 13px; color: #475569; }
+.tutor-signup .reg-small .reg-link { font-weight: 600; }
 .tutor-signup .reg-alert { margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; color: #be123c; }
 
 @media (max-width: 480px) {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarDays, Coins, GraduationCap, LockKeyhole, Menu, Send, ShieldCheck, Users, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Coins, GraduationCap, Layers, LockKeyhole, Menu, Send, ShieldCheck, Users, UsersRound, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { ROLE_LABELS, type SignupRole } from '../lib/accountRules';
 
@@ -24,7 +24,7 @@ const navLinks = (role: SignupRole): { to: string; label: string; current?: 'pag
   { to: '/about', label: 'How it Works' },
 ];
 
-const TopBar: React.FC<{ role: SignupRole }> = ({ role }) => {
+const TopBar: React.FC<{ role: SignupRole; signUpTo?: string }> = ({ role, signUpTo = '/login' }) => {
   const [open, setOpen] = useState(false);
   const NAV_LINKS = navLinks(role);
   return (
@@ -47,7 +47,7 @@ const TopBar: React.FC<{ role: SignupRole }> = ({ role }) => {
 
         <div className="ts-nav-buttons">
           <Link to={`/signin/${role}`} className="ts-btn-outline">Sign In</Link>
-          <Link to="/login" className="ts-btn-solid">Sign Up</Link>
+          <Link to={signUpTo} className="ts-btn-solid">Sign Up</Link>
         </div>
 
         <button
@@ -71,7 +71,7 @@ const TopBar: React.FC<{ role: SignupRole }> = ({ role }) => {
           ))}
           <div className="ts-mobile-buttons">
             <Link to={`/signin/${role}`} className="ts-btn-outline">Sign In</Link>
-            <Link to="/login" className="ts-btn-solid">Sign Up</Link>
+            <Link to={signUpTo} className="ts-btn-solid">Sign Up</Link>
           </div>
         </nav>
       )}
@@ -114,8 +114,20 @@ const PANEL = {
   },
 } as const;
 
-const RecruitmentPanel: React.FC<{ role: SignupRole }> = ({ role }) => {
-  const panel = PANEL[role];
+// The sign-in pages (10 Dec follow-up, CEO's reference image of 18 Dec 2026): the same words for every role, because the person has an account already.
+const SIGNIN_PANEL = {
+  label: 'Welcome back to Tutorlage',
+  lines: ['Welcome back to', 'Tutorlage.'],
+  intro: 'Sign in to continue teaching, learning, and growing with South Africa\u2019s tutoring platform.',
+  benefits: [
+    { Icon: CalendarDays, title: 'Manage your schedule', text: 'View and edit your upcoming sessions' },
+    { Icon: Layers, title: 'Track your progress', text: 'Sessions, payments and performance in one place' },
+    { Icon: UsersRound, title: 'Teach or learn anywhere', text: 'Connect with verified tutors and students across SA' },
+  ],
+} as const;
+
+const RecruitmentPanel: React.FC<{ role: SignupRole; mode: LayoutMode }> = ({ role, mode }) => {
+  const panel = mode === 'signin' ? SIGNIN_PANEL : PANEL[role];
   return (
   <aside className="ts-recruit" style={{ ['--ts-photo' as string]: `url("${PHOTO_URL}")` }} aria-label={panel.label}>
     <div className="ts-recruit-content">
@@ -155,8 +167,12 @@ const Progress: React.FC<{ step: number }> = ({ step }) => (
   </ol>
 );
 
+export type LayoutMode = 'signup' | 'signin';
+
 interface Props {
   role?: SignupRole;
+  // 'signin' puts the same bar, photograph and panel round the sign-in pages: their own words on the left, no steps, "Sign Up" in the bar goes to this role's sign-up.
+  mode?: LayoutMode;
   backTo: string;
   step?: number;
   children: React.ReactNode;
@@ -165,13 +181,13 @@ interface Props {
 const ROLE_ICON = { tutor: GraduationCap, student: BookOpen, parent: Users } as const;
 
 // (The name stays TutorSignupLayout: it was the tutor's first, and the class names in src/index.css keep the "ts-" prefix.)
-export const TutorSignupLayout: React.FC<Props> = ({ role = 'tutor', backTo, step = 1, children }) => {
-  const RoleIcon = ROLE_ICON[role];
+export const TutorSignupLayout: React.FC<Props> = ({ role = 'tutor', mode = 'signup', backTo, step = 1, children }) => {
+  const RoleIcon = mode === 'signin' ? GraduationCap : ROLE_ICON[role];
   return (
-  <div className="tutor-signup" data-signup-role={role}>
-    <TopBar role={role} />
+  <div className="tutor-signup" data-signup-role={role} data-auth-mode={mode}>
+    <TopBar role={role} signUpTo={mode === 'signin' ? `/signup/${role}` : undefined} />
     <div className="ts-layout">
-      <RecruitmentPanel role={role} />
+      <RecruitmentPanel role={role} mode={mode} />
       <main className="ts-register">
         <div className="ts-register-content">
           <Link to={backTo} className="ts-back">
@@ -179,10 +195,10 @@ export const TutorSignupLayout: React.FC<Props> = ({ role = 'tutor', backTo, ste
             <span>Back</span>
           </Link>
           {/* Only the tutor's sign-up has later pages (type, then documents); a student or parent account is made on this one page, so no steps are shown. */}
-          {role === 'tutor' && <Progress step={step} />}
+          {mode === 'signup' && role === 'tutor' && <Progress step={step} />}
           <div className="ts-kicker">
             <span className="ts-kicker-icon"><RoleIcon aria-hidden="true" /></span>
-            <span>Creating a {role === 'tutor' ? 'Tutor' : ROLE_LABELS[role]} account</span>
+            <span>{mode === 'signin' ? 'Signing in to Tutorlage' : `Creating a ${role === 'tutor' ? 'Tutor' : ROLE_LABELS[role]} account`}</span>
           </div>
           {children}
         </div>
