@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronRight, CircleHelp, Receipt, Ticket } from 'lucide-
 import { TeachingProfilePanel } from './TeachingProfilePanel';
 import { PublicPageCard } from './PublicPageCard';
 import { SafeguardingChecklist } from './SafeguardingChecklist';
+import { StageNotice } from './StageNotice';
 import { StandingCards } from './StandingCards';
 import { realStandingApi } from '../lib/standingData';
 import { PriceSliderCard } from './PriceSliderCard';
@@ -171,6 +172,7 @@ export const TeachingPage: React.FC<{ tutorId: string; onSessions: () => void }>
       <header className="mb-0">
         <h1 className="text-[26px] md:text-[30px] font-extrabold text-[#0D1728] leading-tight">Teaching</h1>
         <p className="text-sm md:text-[15px] text-slate-600 mt-1">Manage your teaching services on Tutorlage.</p>
+        <StageNotice />
       </header>
       <nav aria-label="Teaching sections" className="teaching-tabs" data-teaching-tabs>
         <ul ref={listRef} className="teaching-tabs__list">

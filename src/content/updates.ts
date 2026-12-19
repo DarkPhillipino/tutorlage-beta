@@ -204,4 +204,17 @@ export const UPDATES: UpdateEntry[] = [
     createdDate: '2026-12-14',
     updatedDate: '2026-12-14',
   },
+  // Tutor training, Foundations page (Academy 1B, PM line 208). NOT LIVE: it sits behind a database switch and shows nothing until a course is approved. Set publishedDate to the day it opens before publishing.
+  {
+    id: 'tutor-training-foundations-2026-12',
+    slug: 'tutor-training-foundations',
+    title: 'Learning for tutors on Tutorlage',
+    summary: 'A place for tutors to learn and grow with Tutorlage, at their own pace.',
+    category: 'New feature',
+    audience: 'Tutors',
+    status: 'draft',
+    publishedDate: '2026-12-18',
+    createdDate: '2026-12-18',
+    updatedDate: '2026-12-18',
+  },
 ];

@@ -9,6 +9,7 @@ import { TutorNextSessions } from './TutorNextSessions';
 import { FEATURES } from '../lib/features';
 import { TutorDocumentsReminder } from './TutorOnboardingGate';
 import { TutorStatusCard } from './TutorStatusCard';
+import { AcademyCard } from './AcademyCard';
 import { TurnOnAlertsCard } from './TurnOnAlertsCard';
 import { WAITING_COPY, fetchTeachingWaiting, type WaitingClient } from '../lib/teachingWaiting';
 import { DASH_COPY, ratingText, setupComplete, setupProgress, setupSteps } from '../lib/tutorDashboard';
@@ -108,6 +109,7 @@ export const TeachGoScreen: React.FC<TeachGoScreenProps> = ({ tutorId, onViewTea
       {/* Master 7cx: only when FEATURES.tutorOnboarding is on and the tutor chose "finish later". */}
       <TutorDocumentsReminder tutorId={tutorId} />
       <TutorStatusCard />
+      <AcademyCard />
 
       {/* The welcome banner: the picture is the background only; every word on it is live text. */}
       <section className="tutor-welcome-banner" data-tutor-banner>
