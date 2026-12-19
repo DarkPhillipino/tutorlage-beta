@@ -76,6 +76,12 @@ try {
   check('what it builds sits on origin/main, keeps their release and leaves the private file out',
     hasPublicMain() && git(work, 'rev-parse', 'public-main^') === before && files.includes('live.txt') && files.includes('app.txt') && !files.includes('Drake/note.md'), files.join(' '));
 
+  check('the published commit is under the Tutorlage identity, though git on this computer says otherwise',
+    hasPublicMain() && git(work, 'log', '-1', '--format=%an|%ae|%cn|%ce', 'public-main') === 'Tutorlage|noreply@tutorlage.com|Tutorlage|noreply@tutorlage.com');
+  const byHand = git(work, 'commit-tree', 'public-main^{tree}', '-p', 'public-main^', '-m', 'made by hand');
+  const pushed = spawnSync('git', ['push', '-q', 'origin', `${byHand}:main`], { cwd: work, env, encoding: 'utf8' });
+  check('pushing a commit under any other identity is refused', pushed.status !== 0 && /Tutorlage identity/.test(pushed.stderr) && live() === before, `status ${pushed.status} ${pushed.stderr}`);
+
   // After it is pushed, the branch it came from does not contain the public commit yet.
   git(work, 'push', '-q', 'origin', 'public-main:main');
   commit(work, 'app.txt', 'three\n', 'my next change');

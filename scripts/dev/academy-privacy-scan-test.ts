@@ -81,11 +81,11 @@ const loaderTracked = tracked.filter((f) => /academy[-_]?loader/i.test(f));
 check('the private course loader is not tracked', loaderTracked.length === 0, loaderTracked.join(' '));
 
 // ---- 4. how the apps reach Academy data ----
-const TUTOR_ENTRY = /^(my_academy_[a-z0-9_]+|start_my_academy_[a-z0-9_]+|submit_my_academy_[a-z0-9_]+|complete_my_academy_[a-z0-9_]+|log_my_academy_[a-z0-9_]+|appeal_my_academy_[a-z0-9_]+)$/;
+const TUTOR_ENTRY = /^(my_academy_[a-z0-9_]+|start_my_academy_[a-z0-9_]+|submit_my_academy_[a-z0-9_]+|complete_my_academy_[a-z0-9_]+|log_my_academy_[a-z0-9_]+|appeal_my_academy_[a-z0-9_]+|book_my_academy_practical|cancel_my_academy_practical|register_my_academy_demonstration|set_my_academy_training_consent|delete_my_academy_recording)$/;
 const appFiles = [...walk('src'), ...walk('server')];
 const rpcNames = new Set<string>();
 // Two quoted words that carry the word but are not database functions: an error code the app recognises, an event name the app logs, and the bell notice types (rows of notifications, not functions).
-const NOT_FUNCTION_WORDS = new Set(['academy_not_available', 'academy_opened', 'academy_stage_changed', 'academy_appeal_received', 'academy_appeal_decided', 'academy_review_waiting', 'academy_appeal_waiting', 'academy_spot_check_waiting']);
+const NOT_FUNCTION_WORDS = new Set(['academy_not_available', 'academy_opened', 'academy_stage_changed', 'academy_appeal_received', 'academy_appeal_decided', 'academy_review_waiting', 'academy_appeal_waiting', 'academy_spot_check_waiting', 'academy_live_link']);
 const tableReads: string[] = [];
 const internalCalls: string[] = [];
 const tutorIdArgs: string[] = [];

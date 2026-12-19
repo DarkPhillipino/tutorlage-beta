@@ -28,6 +28,9 @@ const KEY_CONTENT = 'insert into (public\\.)?tier1_items';
 const keepArg = process.argv.find((a) => a.startsWith('--keep-published='));
 const keepPublished = keepArg ? keepArg.slice('--keep-published='.length).split(',').filter(Boolean) : [];
 const git = (args, opts = {}) => execFileSync('git', args, { encoding: 'utf8', ...opts }).trim();
+// PM line 223 (CEO, 19 Dec 2026): the public repository carries no personal address. The published commit is always this identity, whatever
+// this computer's git settings say; the pre-push hook refuses any other.
+const PUBLISHER = { name: 'Tutorlage', email: 'noreply@tutorlage.com' };
 
 // --allow-dirty: publish the current commit even though other tracked files have uncommitted changes (work in
 // progress that is not ready, for example). Only the commit is ever published; the changes stay local. Say so
@@ -101,7 +104,10 @@ try {
     (process.argv[2] ?? `Publish app code from ${head}`) +
     `\n\nBuilt by scripts/publish-app.mjs from ${head}, without Drake/, CLAUDE.md or CONTEXT.md files.` +
     '\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>';
-  const commit = git(['commit-tree', tree, '-p', 'origin/main', '-m', message]);
+  const identity = { ...process.env, GIT_AUTHOR_NAME: PUBLISHER.name, GIT_AUTHOR_EMAIL: PUBLISHER.email, GIT_COMMITTER_NAME: PUBLISHER.name, GIT_COMMITTER_EMAIL: PUBLISHER.email };
+  const commit = git(['commit-tree', tree, '-p', 'origin/main', '-m', message], { env: identity });
+  const wrote = git(['log', '-1', '--format=%an|%ae|%cn|%ce', commit]);
+  if (wrote !== [PUBLISHER.name, PUBLISHER.email, PUBLISHER.name, PUBLISHER.email].join('|')) throw new Error('Stopped: the commit did not come out under the Tutorlage identity, so nothing is published.');
   git(['update-ref', 'refs/heads/public-main', commit]);
 
   console.log(`public-main = ${commit.slice(0, 7)} (on top of origin/main), ${remove.length} private files left out.`);

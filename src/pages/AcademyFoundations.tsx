@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient';
 import { ProgressBar } from '../components/ProgressBar';
 import { MarkdownText } from '../lib/miniMarkdown';
 import { AssessmentView } from './SafeguardingCourse';
+import AcademyPractical from './AcademyPractical';
 import {
   ACADEMY_COPY, completeUnit, courseState, isAdvanced, isFoundations, loadCourse, loadCourses, logEvent, nextUnit, progressOfRow,
   startAssessment, startReadiness, startReview, submitAssessment,
@@ -72,7 +73,7 @@ const CourseListItem: React.FC<{ c: CourseRow; onOpen: (code: string) => void }>
   );
 };
 
-const CourseListView: React.FC<{ list: Extract<CourseList, { available: true }>; onOpen: (code: string) => void }> = ({ list, onOpen }) => {
+const CourseListView: React.FC<{ list: Extract<CourseList, { available: true }>; onOpen: (code: string) => void; onPractical: () => void }> = ({ list, onOpen, onPractical }) => {
   const foundations = list.courses.filter((c) => isFoundations(c.code));
   const advanced = list.courses.filter((c) => isAdvanced(c.code));
   const doneCount = foundations.filter((c) => c.done).length;
@@ -82,6 +83,15 @@ const CourseListView: React.FC<{ list: Extract<CourseList, { available: true }>;
         <p className="text-[15px] text-[#334155]">{ACADEMY_COPY.intro}</p>
         {foundations.length > 0 && <ProgressBar label="Courses complete" done={doneCount} total={foundations.length} />}
       </section>
+      {list.courses.some((c) => c.knowledge_passed) && (
+        <section className={`${CARD} flex flex-col gap-3 sm:flex-row sm:items-center`} data-practical-entry>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-[17px] font-bold text-[#0D1728]">Your practical task</h2>
+            <p className="text-[14px] text-[#475569]">{ACADEMY_COPY.practicalNext}</p>
+          </div>
+          <button type="button" className={PRIMARY} onClick={onPractical}>Open the practical task</button>
+        </section>
+      )}
       {foundations.length === 0 && advanced.length === 0 && <div className={CARD}><p className="text-[15px] text-[#334155]">The first courses are not open yet.</p></div>}
       {foundations.length > 0 && <ul className="space-y-3" aria-label="Foundations courses">{foundations.map((c) => <CourseListItem key={c.code} c={c} onOpen={onOpen} />)}</ul>}
       {advanced.length > 0 && (
@@ -186,7 +196,7 @@ const CardsView: React.FC<{ course: Loaded; busy: boolean; onReady: () => void }
   </div>
 );
 
-const ResultView: React.FC<{ result: Result; busy: boolean; onNext: () => void; onCards: () => void; onBackToCourse: () => void }> = ({ result, busy, onNext, onCards, onBackToCourse }) => {
+const ResultView: React.FC<{ result: Result; busy: boolean; onNext: () => void; onCards: () => void; onBackToCourse: () => void; onPractical: () => void }> = ({ result, busy, onNext, onCards, onBackToCourse, onPractical }) => {
   const heading = result.route === 'review' ? 'Review finished'
     : result.route === 'readiness' ? (result.passed ? 'You are ready' : 'Not quite yet')
       : result.passed ? 'Knowledge check passed' : 'Not passed yet';
@@ -203,6 +213,7 @@ const ResultView: React.FC<{ result: Result; busy: boolean; onNext: () => void; 
         <p className="text-[15px] text-[#334155]">{body}</p>
         {result.practical_next && <p className="text-[14px] text-[#334155] bg-[#F0FAF5] rounded-lg px-3 py-2">{ACADEMY_COPY.practicalNext}</p>}
         <div className="flex flex-col sm:flex-row gap-3">
+          {result.practical_next && <button type="button" className={PRIMARY} onClick={onPractical}>Open the practical task</button>}
           {(result.route === 'course' || result.route === 'test_out') && !result.passed && <button type="button" className={PRIMARY} disabled={busy} onClick={onCards}>See the topics to work on</button>}
           {result.route === 'readiness' && result.passed && <button type="button" className={PRIMARY} disabled={busy} onClick={onNext}>Take the knowledge check again</button>}
           {result.route === 'readiness' && !result.passed && <button type="button" className={PRIMARY} disabled={busy} onClick={onCards}>Back to the cards</button>}
@@ -220,11 +231,12 @@ const ResultView: React.FC<{ result: Result; busy: boolean; onNext: () => void; 
   );
 };
 
-const PassedView: React.FC<{ course: Loaded; busy: boolean; onReview: (id: string) => void }> = ({ course, busy, onReview }) => (
+const PassedView: React.FC<{ course: Loaded; busy: boolean; onReview: (id: string) => void; onPractical: () => void }> = ({ course, busy, onReview, onPractical }) => (
   <div className={`${CARD} flex-1 max-w-[800px] space-y-3`} data-academy-passed>
     <CircleCheck className="w-10 h-10 text-[#008C32]" aria-hidden="true" />
     <h2 className="text-[22px] md:text-[26px] font-bold text-[#0D1728]">{course.done ? 'Course complete' : 'Knowledge check passed'}</h2>
     {!course.done && <p className="text-[15px] text-[#334155]">{ACADEMY_COPY.practicalNext}</p>}
+    {!course.done && <button type="button" className={PRIMARY} onClick={onPractical}>Open the practical task</button>}
     {course.reviews_due.length > 0 && (
       <div className="border-t border-[#E0E6ED] pt-3 space-y-2">
         <h3 className="text-[16px] font-bold text-[#0D1728]">Quick reviews waiting</h3>
@@ -239,7 +251,7 @@ const PassedView: React.FC<{ course: Loaded; busy: boolean; onReview: (id: strin
   </div>
 );
 
-const CourseView: React.FC<{ code: string; onList: () => void }> = ({ code, onList }) => {
+const CourseView: React.FC<{ code: string; onList: () => void; onPractical: () => void }> = ({ code, onList, onPractical }) => {
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -334,9 +346,10 @@ const CourseView: React.FC<{ code: string; onList: () => void }> = ({ code, onLi
           <ResultView result={view.result} busy={busy}
             onNext={() => begin('course')}
             onCards={() => { void afterResult(); }}
-            onBackToCourse={() => { void afterResult(); }} />
+            onBackToCourse={() => { void afterResult(); }}
+            onPractical={onPractical} />
         )}
-        {view.kind === 'passed' && <PassedView course={course} busy={busy} onReview={beginReview} />}
+        {view.kind === 'passed' && <PassedView course={course} busy={busy} onReview={beginReview} onPractical={onPractical} />}
       </div>
     </Frame>
   );
@@ -345,6 +358,7 @@ const CourseView: React.FC<{ code: string; onList: () => void }> = ({ code, onLi
 export default function AcademyFoundations({ onBack }: { onBack: () => void }) {
   const [list, setList] = useState<CourseList | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [practical, setPractical] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -355,13 +369,15 @@ export default function AcademyFoundations({ onBack }: { onBack: () => void }) {
     void logEvent(supabase, 'academy_opened');
   }, [load]);
 
-  if (code) return <CourseView key={code} code={code} onList={() => { setCode(null); load(); window.scrollTo({ top: 0 }); }} />;
+  const openPractical = () => { setCode(null); setPractical(true); window.scrollTo({ top: 0 }); };
+  if (practical) return <AcademyPractical onBack={() => { setPractical(false); load(); window.scrollTo({ top: 0 }); }} />;
+  if (code) return <CourseView key={code} code={code} onList={() => { setCode(null); load(); window.scrollTo({ top: 0 }); }} onPractical={openPractical} />;
   return (
     <Frame onBack={onBack} backLabel="Back to my dashboard" title={ACADEMY_COPY.title}>
       <ErrorLine text={error} />
       {!list && !error && <p className="flex items-center gap-2 text-sm text-[#475569] py-10"><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Loading…</p>}
       {list && !list.available && <div className={CARD}><p className="text-[15px] text-[#334155]">This is not open yet.</p></div>}
-      {list && list.available && <CourseListView list={list} onOpen={(c) => { setCode(c); window.scrollTo({ top: 0 }); }} />}
+      {list && list.available && <CourseListView list={list} onOpen={(c) => { setCode(c); window.scrollTo({ top: 0 }); }} onPractical={openPractical} />}
     </Frame>
   );
 }

@@ -96,17 +96,17 @@ begin
   r := r || pg_temp.chk('P1', 'anonymous can execute NO Academy function', coalesce(lst, 'none'), 'none');
   select string_agg(p.proname, ' ' order by p.proname) into lst from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname like '%academy%' and has_function_privilege('authenticated', p.oid, 'execute')
-     and p.proname !~ '^(admin_academy_|my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_)';
+     and p.proname !~ '^(admin_academy_|my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_|set_my_academy_|delete_my_academy_|academy_may_upload_recording$|academy_may_read_recording$)';
   r := r || pg_temp.chk('P2', 'a signed-in user can execute ONLY the named tutor and admin entry points (no internal helper, including academy_switch and academy_gate_readiness)', coalesce(lst, 'none'), 'none');
   select string_agg(p.proname, ' ' order by p.proname) into lst from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname ~ '^admin_academy_' and has_function_privilege('authenticated', p.oid, 'execute') and p.prosrc not like '%admin_role_in(%' and p.prosrc not like '%academy_practical_reviewer()%' and p.prosrc not like '%academy_stage_actor()%';
   r := r || pg_temp.chk('P3', 'every admin entry point checks the administrator role, or the reviewer authorisation, in its own body', coalesce(lst, 'none'), 'none');
   r := r || pg_temp.chk('P3b', 'the stage actor check reads the administrator row and the role or a live reviewer authorisation', ((select prosrc from pg_proc where proname = 'academy_stage_actor' and pronamespace = 'public'::regnamespace) like '%academy_practical_admin()%' and (select prosrc from pg_proc where proname = 'academy_stage_actor' and pronamespace = 'public'::regnamespace) like '%academy_reviewer_authorisations%')::text, 'true');
   select string_agg(p.proname, ' ' order by p.proname) into lst from pg_proc p
-   where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_)' and has_function_privilege('authenticated', p.oid, 'execute')
+   where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_|set_my_academy_|delete_my_academy_)' and has_function_privilege('authenticated', p.oid, 'execute')
      and p.prosrc not like '%academy_caller_tutor()%';
   r := r || pg_temp.chk('P4', 'every tutor entry point resolves the caller as a tutor (never a parameter) in its own body', coalesce(lst, 'none'), 'none');
-  r := r || pg_temp.chk('P4b', 'no tutor entry point takes a tutor id argument', coalesce((select string_agg(p.proname, ' ') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_)'
+  r := r || pg_temp.chk('P4b', 'no tutor entry point takes a tutor id argument', coalesce((select string_agg(p.proname, ' ') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(my_academy_|start_my_academy_|submit_my_academy_|complete_my_academy_|log_my_academy_|abandon_my_academy_|book_my_academy_|register_my_academy_|cancel_my_academy_|appeal_my_academy_|set_my_academy_|delete_my_academy_)'
                         and pg_get_function_arguments(p.oid) ~* '(tutor|profile|user)_?id'), 'none'), 'none');
   select string_agg(c.relname, ' ' order by c.relname) into lst from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname like 'academy\_%' and not c.relrowsecurity;
@@ -126,7 +126,9 @@ begin
     'select public.my_academy_practicals()::text', 'select public.book_my_academy_practical(''at08'', ''live_scenario'', null, null, null, now() + interval ''1 day'')::text',
     format('select public.register_my_academy_demonstration(%L, ''x/y'', ''v1'')::text', att), format('select public.cancel_my_academy_practical(%L)::text', att),
     format('select public.appeal_my_academy_practical(%L, ''a reason that is long enough'')::text', att),
-    'select public.my_academy_stage_appeal()::text', 'select public.appeal_my_academy_stage(''a statement that is long enough'')::text'];
+    'select public.my_academy_stage_appeal()::text', 'select public.appeal_my_academy_stage(''a statement that is long enough'')::text',
+    'select public.my_academy_practical_screen()::text', format('select public.set_my_academy_training_consent(%L, true)::text', att), format('select public.delete_my_academy_recording(%L)::text', att),
+    format('select public.my_academy_recording_views(%L)::text', att)];
   admin_calls := array[
     'select public.admin_academy_overview()::text', 'select public.admin_academy_courses()::text', 'select public.admin_academy_course(''at08'')::text',
     'select public.admin_academy_course_stats(''at08'')::text', 'select public.admin_academy_offers()::text', 'select public.admin_academy_progression_policies()::text',
@@ -141,6 +143,7 @@ begin
     'select public.admin_academy_practical_disagreements()::text', format('select public.admin_academy_claim_appeal(%L)::text', att),
     format('select public.admin_academy_decide_practical(%L, ''nothing to see here'')::text', att), format('select public.admin_academy_decide_appeal(%L, ''nothing to see here'')::text', att),
     format('select public.admin_academy_submit_practical_scores(%L, ''[]''::jsonb)::text', att),
+    format('select public.admin_academy_open_recording(%L)::text', att), 'select public.admin_academy_live_scenarios()::text', format('select public.admin_academy_set_meeting_link(%L, ''https://example.invalid/call'')::text', att),
     'select public.admin_academy_stage_board()::text', format('select public.admin_academy_decide_stage(%L, ''suspend'', ''nothing to see here'')::text', ta),
     'select public.admin_academy_spot_check_queue()::text', format('select public.admin_academy_tutor_lessons(%L)::text', ta), 'select public.admin_academy_stage_appeal_queue()::text', format('select public.admin_academy_claim_stage_appeal(%L)::text', att),
     format('select public.admin_academy_decide_stage_appeal(%L, ''dismissed'', ''nothing to see here'')::text', att), format('select public.admin_academy_check_evidence(%L, ''confirmed'', ''nothing to see here'')::text', att),

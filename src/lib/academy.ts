@@ -127,6 +127,6 @@ export const ACADEMY_COPY = {
   intro: 'Six short courses on how to teach one learner well. They are free. Each ends with a knowledge check, and your progress is saved so you can carry on from any device.',
   advancedTitle: 'Advanced training',
   advancedIntro: 'Optional. You do not need these before your first lesson.',
-  practicalNext: 'The practical task is the next step. It is not open yet; we will tell you here when it is.',
+  practicalNext: 'The practical task is the next step: a recorded demonstration and a live scenario with a reviewer. The recorded demonstration is a required part of the assessment.',
   reviewNote: 'A review is for practice. It never changes your result.',
 };

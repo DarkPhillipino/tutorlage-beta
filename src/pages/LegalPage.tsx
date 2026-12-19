@@ -16,8 +16,8 @@ import paiaText from '../content/legal/paia.md?raw';
 // app that the terms were updated (CEO, 17 Oct 2026: nobody is signed out or stopped by a change).
 //
 // One product (CEO, 16 Oct 2026): these replaced the "tester notice" (version 2026-10-phase1-c) on 16 Oct 2026.
-export const LEGAL_VERSION = '2026-12-14';
-const LAST_UPDATED = '14 December 2026';
+export const LEGAL_VERSION = '2026-12-19';
+const LAST_UPDATED = '19 December 2026';
 // (17 Oct 2026: the "closed test" box that sat above the text was removed at the CEO's request. The closed-test data deletion
 // promise stays in the Privacy Policy, §14, last row.)
 

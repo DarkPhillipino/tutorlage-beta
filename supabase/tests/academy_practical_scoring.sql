@@ -1,5 +1,6 @@
 -- Rolled-back test of 20261228180000_academy_practical_scoring.sql (Tutorlage Academy, phase 1C). Made-up people, made-up course content, made-up ratings.
 -- Chain: the level/assessment migrations a database lacks, then 20261228100000 to 20261228170000, then 180000, then this file.
+-- With 20261229100000 a practical is passed only when both parts are: tutors ta and tb are given a passed demonstration up front, so the live-scenario checks still show the pass.
 do $$
 declare
   r text := '';
@@ -200,14 +201,20 @@ begin
   s6 := pg_temp.book(tf, 'f01', 'live_scenario', 'Grade 12', now() + interval '1 day');
   r := r || pg_temp.chk('B10', 'a future live scenario is not yet reviewable', pg_temp.score(r1, s1, pg_temp.rate_all(4)), 'ERR: not_reviewable');
 
+  insert into public.academy_practical_submissions (tutor_id, completion_id, course_code, kind, status, outcome, decided_at, created_at)
+  select c.tutor_id, c.id, c.course_code, 'demonstration', 'decided', 'passed', now(), now() - interval '1 day'
+    from public.academy_course_completions c where c.tutor_id in (ta, tb) and c.course_code = 'f01';
+
   -- 3. the recorded demonstration (upload stays off until BOTH approvals) -------------------------------------------------------------------------------
   update public.system_settings set setting_value = 'true'::jsonb where setting_key in ('academy_consent_text_approved', 'academy_retention_schedule_approved');
   s5 := pg_temp.book(tc, 'f01', 'demonstration', 'Grade 9', null);
   r := r || pg_temp.chk('U1', 'with both approvals a demonstration books and waits for its upload', pg_temp.st(s5), 'awaiting_upload');
   r := r || pg_temp.chk('U2', 'a path outside the tutors own folder is refused', pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, ta::text || '/clip.mp4')), 'ERR: bad_path');
-  r := r || pg_temp.chk('U3', 'the consent version is required', pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, '' '')::text', s5, tc::text || '/clip.mp4')), 'ERR: consent_needed');
+  r := r || pg_temp.chk('U3', 'the consent version is required', pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, '' '')::text', s5, tc::text || '/' || s5::text || '-abcd1234.mp4')), 'ERR: consent_needed');
+  r := r || pg_temp.chk('U3b', 'a file that is not in the bucket cannot be registered', pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, tc::text || '/' || s5::text || '-abcd1234.mp4')), 'ERR: file_not_uploaded');
+  insert into storage.objects (bucket_id, name, metadata) values ('academy-demonstrations', tc::text || '/' || s5::text || '-abcd1234.mp4', '{"size": 1000}'::jsonb);
   r := r || pg_temp.chk('U4', 'another tutor cannot register it', pg_temp.run_as(ta, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, ta::text || '/clip.mp4')), 'ERR: not_found');
-  perform pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, tc::text || '/clip.mp4'));
+  perform pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, tc::text || '/' || s5::text || '-abcd1234.mp4'));
   r := r || pg_temp.chk('U5', 'the tutor registers it: status ready, consent version kept', pg_temp.st(s5) || ' ' || (select consent_version from public.academy_practical_submissions where id = s5), 'ready v1');
   update public.system_settings set setting_value = 'false'::jsonb where setting_key = 'academy_retention_schedule_approved';
   r := r || pg_temp.chk('U6', 'with one approval withdrawn, registering is refused again', pg_temp.run_as(tc, format('select public.register_my_academy_demonstration(%L, %L, ''v1'')::text', s5, tc::text || '/clip2.mp4')), 'ERR: upload_not_open');
@@ -275,6 +282,7 @@ begin
   perform pg_temp.score(r1, s3, pg_temp.rate_all(4));
   perform pg_temp.score(r2, s3, pg_temp.rate_all(3));
   r := r || pg_temp.chk('N5', 'a gap of one point is not a disagreement; the lower rating stands', pg_temp.decide(r3, s3, 'Two reviews agree, lower rating of record'), '{"basis": "two_reviews_agree", "outcome": "passed", "weak_competencies": []}');
+  r := r || pg_temp.chk('N5b', 'a live scenario alone does not pass the practical: the recorded demonstration is required', (select (practical_passed_at is null)::text from public.academy_course_completions where tutor_id = te and course_code = 'f01'), 'true');
   r := r || pg_temp.chk('N6', 'ratings of record are all 3', (select count(*)::text from public.academy_practical_decisions d, jsonb_each_text(d.ratings) t(k, val) where d.submission_id = s3 and val = '3'), '11');
   -- the demonstration (tc): both fail on explanation
   perform pg_temp.score(r1, s5, pg_temp.rate(array[4, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4]));
@@ -361,7 +369,7 @@ begin
   r := r || pg_temp.chk('P7', 'the tables cannot be read directly', pg_temp.run_as(r1, 'select count(*)::text from public.academy_practical_scores'), 'ERR: permission denied for table academy_practical_scores');
   r := r || pg_temp.chk('P8', 'a tutor cannot read the tables either', pg_temp.run_as(ta, 'select count(*)::text from public.academy_practical_submissions'), 'ERR: permission denied for table academy_practical_submissions');
   j := (pg_temp.run_as(vo, 'select public.admin_academy_practical_overview()::text'))::jsonb;
-  r := r || pg_temp.chk('P9', 'the overview counts, and names nobody', (j -> 'by_status' ->> 'decided') || ' ' || (position(ta::text in j::text) = 0)::text, '5 true');
+  r := r || pg_temp.chk('P9', 'the overview counts, and names nobody', (j -> 'by_status' ->> 'decided') || ' ' || (position(ta::text in j::text) = 0)::text, '7 true');
 
   nlines := (length(r) - length(replace(r, E'\n', '')));
   nfail := (length(r) - length(replace(r, 'FAIL', ''))) / 4;

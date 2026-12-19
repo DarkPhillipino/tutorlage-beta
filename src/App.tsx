@@ -395,6 +395,7 @@ export default function App() {
     else if (target === 'teaching') openTeachingPage();
     else if (target === 'safeguarding') openSafeguardingPage();
     else if (target === 'stage') { setIsManageAccountOpen(false); setBookAgain(null); navigate(STAGE_PATH); window.scrollTo({ top: 0 }); }
+    else if (target === 'academy') { setIsManageAccountOpen(false); setBookAgain(null); navigate(ACADEMY_PATH); window.scrollTo({ top: 0 }); }
     else if (target === 'account') openManageAccount('profile');
     else if (target === 'terms') window.open(siteUrl('/terms'), '_blank', 'noopener');
     else openSessionsPage();
